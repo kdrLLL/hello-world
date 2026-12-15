@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HELLO WORLD</title>
+<meta name="description" content="HELLO WORLD — 온라인 협동 생활 어드벤처 웹게임">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@400;700;900&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/hw.css">
+</head>
+<body class="gridbg">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="star" viewBox="0 0 40 40"><path d="M20 0 C21 14 26 19 40 20 C26 21 21 26 20 40 C19 26 14 21 0 20 C14 19 19 14 20 0Z" fill="none" stroke="currentColor" stroke-width="1"/></symbol>
+  <symbol id="starf" viewBox="0 0 40 40"><path d="M20 0 L22.5 17.5 L40 20 L22.5 22.5 L20 40 L17.5 22.5 L0 20 L17.5 17.5Z" fill="currentColor"/></symbol>
+</svg>
+
+<!-- ===================== 01 TITLE ===================== -->
+<section class="screen" id="title" aria-label="타이틀">
+  <div class="t-meta" data-anno="빌드/서버 메타 정보 (참고1 좌상단 3줄 텍스트 구조)">
+    HELLO WORLD — <b>ONLINE</b><br>Build 0.1.0 / Server KR-01<br><b>2026</b> edition.
+  </div>
+  <div class="t-top">
+    <button class="icon-btn" data-open="notice" aria-label="공지">공지</button>
+    <button class="icon-btn" data-open="settings" aria-label="설정">설정</button>
+    <button class="icon-btn" data-toast="계정 연동 화면(미구현)" aria-label="계정">계정</button>
+  </div>
+  <div class="t-left">
+    <h1 class="t-title" data-anno="게임 로고. 세리프 + 외곽선 이탤릭 혼용">HELLO<br><em>World</em>
+      <span class="sub">헬로 월드 — CO-OP LIFE ADVENTURE</span></h1>
+    <div class="t-tick" aria-hidden="true"></div>
+    <p class="t-copy" data-anno="세계관 도입 카피 4줄">낯선 세계에 처음 인사를 건넨 날<br>우리는 함께 땅을 일구고<br>함께 싸우는 법을 배웠다<br>안녕, 세계.</p>
+    <button class="btn solid start" data-go="lobby" data-anno="주요 CTA. 클릭/Enter로 서버 접속 후 로비 진입"><span class="blink">TOUCH TO START</span> →</button>
+  </div>
+  <div class="t-col" aria-hidden="true">
+    <div class="c c-planet ph dark"><span>BG 텍스처</span></div>
+    <svg class="c c-orbit" viewBox="0 0 100 100" preserveAspectRatio="none"><ellipse cx="50" cy="52" rx="46" ry="38" transform="rotate(-18 50 52)" fill="none" stroke="#3a3a3a" stroke-width=".25"/></svg>
+    <div class="c c-main frame"><div class="ph"><span>KEY VISUAL 01<br>16:10</span></div></div>
+    <div class="c c-pol frame"><div class="ph"><span>SUB<br>VISUAL</span></div></div>
+    <div class="c c-emb ph hatch"><span>EMBLEM</span></div>
+    <div class="c c-cap ph"><span>OBJECT</span></div>
+    <svg class="spark" style="left:2%;top:0;width:44px;height:44px"><use href="#star"/></svg>
+    <svg class="spark" style="left:30%;top:2%;width:64px;height:64px"><use href="#star"/></svg>
+    <svg class="spark" style="right:10%;top:52%;width:90px;height:90px"><use href="#starf"/></svg>
+    <svg class="spark" style="left:16%;bottom:2%;width:50px;height:50px"><use href="#star"/></svg>
+  </div>
+  <div class="t-foot">
+    <div style="display:flex;gap:18px;align-items:flex-end;flex-wrap:wrap">
+      <div><div class="barcode"></div><div class="mono" style="margin-top:4px">v0.1.0 / 2026</div></div>
+      <div class="links">
+        <button data-toast="고객지원(외부 링크)">고객지원</button>
+        <button data-toast="이용약관(외부 링크)">이용약관</button>
+        <button data-toast="리소스 확인 중… (미구현)">리소스 복구</button>
+      </div>
+    </div>
+    <div class="bignum">03<small>CURRENT CHAPTER</small></div>
+  </div>
+</section>
+
+<!-- ===================== 02 LOBBY ===================== -->
+<section class="screen" id="lobby" aria-label="로비">
+  <div data-header="lobby"></div>
+  <div class="lb-body">
+    <div class="lb-sky ph hatch" aria-hidden="true"><span>BACKGROUND SCENE — 마을 광장 (다른 캐릭터 표시)</span></div>
+    <div class="lb-left" data-anno="파티 확인창(참고3 박스 구조). Character 01~04 상태 표시, 파티원 클릭 시 파티 상세 / 빈 자리 클릭 시 협동 전투">
+      <div class="lp-head"><span class="eyebrow">PARTY</span><span class="mono" id="lpCount">1 / 4</span></div>
+      <div class="lp-list" id="lobbyParty"></div>
+      <div class="lb-rail" aria-hidden="true"></div>
+    </div>
+    <nav class="lb-menu" aria-label="메인 메뉴" data-anno="번호형 메인 메뉴 5개. 대각선 지그재그 배치, 시선은 01→05">
+      <button class="mi m1" data-open="save" data-mode="load"><span class="lbl">CONT.</span><span class="n">01</span><span class="t"><b>이어하기</b>챕터 3-2 · 마지막 저장 2시간 전</span></button>
+      <button class="mi m2" data-open="save" data-mode="new"><span class="lbl">NEW</span><span class="n">02</span><span class="t"><b>새로운 기록</b>처음부터 시작합니다</span></button>
+      <button class="mi m3" data-go="coop"><span class="lbl">CO-OP</span><span class="n">03</span><span class="t"><b>협동 전투</b>온라인 2~4인 · 빠른 매칭</span></button>
+      <button class="mi m4" data-go="life"><span class="lbl">LIFE</span><span class="n">04</span><span class="t"><b>생활 활동</b>농사 · 낚시 · 탐사 · 채광 · 제작</span></button>
+      <button class="mi m5" data-go="archive"><span class="lbl">DATA</span><span class="n">05</span><span class="t"><b>아카이브</b>인물 · 기록 · 도감</span></button>
+    </nav>
+    <div class="lb-right">
+      <div class="lb-quote">— 챕터를 여는 한 줄 인용문이 놓입니다.</div>
+      <h2 class="lb-title" data-anno="현재 챕터 타이틀. 화면에서 가장 큰 타이포"><small>CHAPTER 03</small>챕터의<br>제목 영역</h2>
+      <div class="lb-sub">— 부제 한 줄은 여기<br>두 번째 줄로 여운을 남긴다.</div>
+      <div class="ladder" aria-hidden="true"><span>NOW</span><span>ON</span><span>THE</span><span>WAY</span><span>TO</span><span>CH.04</span></div>
+    </div>
+    <button class="fig f1" data-go="coop" data-anno="FIG 콜아웃(참고2). 주간 협동 보스 진행도 → 협동 전투">
+      <header><span>FIG.01</span><span>WEEKLY</span></header><b>주간 협동 보스 2 / 3</b><div class="meter"><i style="width:66%"></i></div>
+    </button>
+    <button class="fig f2" data-go="life" data-act="farm" data-anno="FIG 콜아웃. 농장 수확 알림 → 생활-농사">
+      <header><span>FIG.02</span><span>FARM</span></header><b>수확 가능한 작물 4</b><div style="color:var(--ink2)">감자 밭 · 2구역</div>
+    </button>
+    <div class="lb-ov" data-anno="OVERVIEW: 이벤트/공지 요약 2단 + 페이저. 우측은 채팅 영역을 비워둠">
+      <div class="ov-h">OVERVIEW</div>
+      <div class="ov-col" id="ovA"></div>
+      <div class="rule-v"></div>
+      <div class="ov-col" id="ovB"></div>
+      <div class="pager" role="tablist" aria-label="공지 페이지"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== 03 CO-OP ===================== -->
+<section class="screen" id="coop" aria-label="협동 전투">
+  <div data-header="coop"></div>
+  <div class="co-body">
+    <div class="co-list" id="coList" role="group" aria-label="콘텐츠 선택" data-anno="협동 콘텐츠 선택. 권장 레벨·인원·난이도 표시"></div>
+    <div class="co-main">
+      <div class="co-head">
+        <div><div class="eyebrow">CO-OP OPERATION</div><h2 class="h-serif" id="coName">콘텐츠명</h2></div>
+        <div class="info" id="coInfo"></div>
+      </div>
+      <div class="party" id="party" data-anno="파티 슬롯 4칸. 01은 본인(방장). 빈 슬롯은 초대 또는 매칭으로 채움"></div>
+      <div class="co-acts" data-anno="매칭/준비/출발. 2인 이상 + 전원 준비 시 출발 활성화">
+        <button class="btn" id="matchBtn">빠른 매칭</button>
+        <button class="btn ghost" data-toast="친구 목록 패널(미구현)">친구 초대</button>
+        <button class="btn ghost" data-go="skillwin">스킬 편성</button>
+        <span class="grow mono" id="matchState">대기 중</span>
+        <button class="btn" id="readyBtn" aria-pressed="false">준비</button>
+        <button class="btn solid" id="departBtn" disabled>출발 →</button>
+      </div>
+    </div>
+    <aside class="co-rooms" aria-label="공개 방" data-anno="공개 방 목록. 참가 시 해당 방 인원으로 파티 구성">
+      <div class="eyebrow">OPEN ROOMS</div>
+      <div id="rooms"></div>
+      <button class="btn ghost sm" id="roomsRefresh">새로고침</button>
+    </aside>
+  </div>
+</section>
+
+<!-- ===================== 04 LIFE ===================== -->
+<section class="screen" id="life" aria-label="생활 활동">
+  <div data-header="life"></div>
+  <div class="lf-body">
+    <div class="lf-side"><div class="vtext">생활</div><div class="vtext sm">FARM · FISH · EXPLORE · MINE · CRAFT</div></div>
+    <div class="lf-cards" id="lfCards" role="group" aria-label="생활 활동" data-anno="생활 활동 5종 카드. 비대칭 높이 배치, 숙련도 레벨과 경험치 표시"></div>
+    <aside class="lf-det" id="lfDet" aria-live="polite" data-anno="선택한 활동 상세: 숙련도, 스태미나, 획득 재료(보유 수량), 활동하기 버튼. 제작은 레시피 목록"></aside>
+  </div>
+</section>
+
+<!-- ===================== HOUSING ===================== -->
+<section class="screen" id="house" aria-label="하우징">
+  <div data-header="house"></div>
+  <div class="hs-body">
+    <div class="hs-side">
+      <div><div class="eyebrow" id="hsAddr">HOUSE · 마을 언덕 12번지</div><h2 class="h-serif" id="hsName">우리 집</h2></div>
+      <div data-anno="보유한 집 목록. 눌러서 이동, ★는 대표 집(동거인이 함께 사는 집)">
+        <div class="lp-head" style="margin:0 0 6px"><span class="eyebrow">MY HOUSES</span><button class="btn sm" data-open="estate">+ 집 구매</button></div>
+        <div class="hs-owned" id="hsOwned"></div>
+        <button class="btn sm ghost" id="hsMain" style="margin-top:6px;width:100%">이 집을 대표 집으로 설정</button>
+      </div>
+      <div data-anno="쾌적도: 배치한 가구 수·종류로 계산. 동거인과 함께 쓰는 수치">
+        <div class="room-cap"><span>쾌적도</span><span id="hsComfort">0</span></div><div class="meter"><i id="hsComfortBar" style="width:0"></i></div>
+      </div>
+      <div class="hs-rooms" role="tablist" aria-label="방 선택" id="hsRooms" data-anno="방 선택: 거실/침실/작업실/마당. 방마다 배치 따로 저장"></div>
+      <div data-anno="동거인: 단짝·연인·가족 관계인 유저만 초대 가능, 최대 4인">
+        <div class="lp-head" style="margin:0 0 8px"><span class="eyebrow">RESIDENTS</span><span class="mono" id="hsResCount">1 / 4</span></div>
+        <div class="res-list" id="hsRes"></div>
+        <button class="btn sm" style="margin-top:8px;width:100%" data-open="cohab">+ 동거 초대</button>
+        <div class="switch"><button role="switch" aria-checked="true" id="coDeco" aria-label="동거인 꾸미기 허용"></button>동거인 꾸미기 허용</div>
+      </div>
+    </div>
+    <div class="hs-main">
+      <div class="hs-tool" data-anno="꾸미기 모드: 오른쪽 가구 선택 → 빈 칸 클릭으로 배치. 배치된 가구 선택 후 회전/보관">
+        <button class="btn" id="decoBtn" aria-pressed="false">꾸미기 모드</button>
+        <button class="btn sm ghost" id="rotBtn" disabled>회전</button>
+        <button class="btn sm ghost" id="stashBtn" disabled>보관함으로</button>
+        <span class="grow mono" id="hsHint">꾸미기 모드를 켜면 가구를 배치할 수 있습니다</span>
+        <button class="btn sm" data-open="interior">인테리어</button>
+        <button class="btn sm ghost" data-toast="친구 집 방문 목록(미구현)">이웃 집 방문</button>
+        <div class="fu-style" id="fuStyle" aria-label="선택한 가구 스타일"></div>
+      </div>
+      <div class="hwrap"><div class="hwallbox" id="hWall"></div><div class="hroom" id="room" aria-label="방 배치도"></div></div>
+      <div class="room-cap"><span id="roomCap">거실 · 10 × 7</span><span>마지막 수정: 나</span></div>
+    </div>
+    <aside class="palette off" id="palette" aria-label="가구 보관함" data-anno="가구 보관함: 보유 수량 − 배치 수량. 상점에서 가구 구매 시 추가">
+      <div class="eyebrow">FURNITURE · 보관함 · 스타일 <b id="palStyle">기본</b></div>
+      <div id="palList" style="display:flex;flex-direction:column;gap:6px"></div>
+      <button class="btn sm ghost" data-go="shop" data-shcat="가구">상점에서 가구 구매</button>
+    </aside>
+  </div>
+</section>
+
+<!-- ===================== CUSTOM ===================== -->
+<section class="screen" id="custom" aria-label="캐릭터 꾸미기">
+  <div data-header="custom"></div>
+  <div class="cz-body">
+    <div class="cz-stage">
+      <div><div class="eyebrow">CHARACTER EMBLEM</div><h2 class="h-serif">하루</h2></div>
+      <div class="cz-big" id="czBig" aria-label="미리보기"></div>
+      <div class="cz-dirs" id="czDirs"></div>
+      <div class="cz-acts"><button class="btn sm ghost" id="czWalk" aria-pressed="true">회전 멈춤</button><button class="btn sm ghost" id="czRand">랜덤</button><button class="btn sm ghost" id="czReset">되돌리기</button><button class="btn solid" id="czSave">저장</button></div>
+    </div>
+    <div class="cz-opts" id="czOpts"></div>
+  </div>
+</section>
+
+<!-- ===================== CHARACTER INFO (스탯 · 인벤토리) ===================== -->
+<section class="screen" id="char" aria-label="캐릭터 정보">
+  <div data-header="char"></div>
+  <div class="ch-body">
+    <aside class="ch-left">
+      <div class="lp-head" style="margin:0"><span class="eyebrow">CHARACTER</span><span class="mono" id="chLv">하루 · Lv.12</span></div>
+      <div class="ci-slot" id="ciSlot" tabindex="0" role="button" aria-label="캐릭터 이미지 넣기 — 클릭하거나 파일을 끌어다 놓기"></div>
+      <input type="file" id="ciFile" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+      <div class="ci-acts"><button class="btn sm" id="ciPick">이미지 넣기</button><button class="btn sm ghost" id="ciDel">삭제</button><button class="btn sm ghost" data-go="custom">엠블럼</button></div>
+      <div class="lp-head" style="margin:6px 0 0"><span class="eyebrow">EQUIPMENT</span><span class="mono">클릭하면 해제</span></div>
+      <div class="eq-grid" id="eqGrid"></div>
+    </aside>
+    <div class="ch-main">
+      <div class="tabs ci-tabs" role="tablist" id="ciTabs"></div>
+      <div id="chPane"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== TRADE (플레이어 간 거래) ===================== -->
+<section class="screen" id="trade" aria-label="거래">
+  <div data-header="trade"></div>
+  <div class="tr-body">
+    <div class="tr-head">
+      <div><div class="eyebrow">PLAYER TRADE</div><h2 class="h-serif">거래</h2></div>
+      <div class="tabs tr-tabs" role="tablist" id="trTabs"></div>
+      <span class="mono">보유 <b data-gold>0</b> 골드 · 거래소 수수료 5%</span>
+    </div>
+    <div id="trPane"></div>
+  </div>
+</section>
+
+<!-- ===================== MINI GAMES ===================== -->
+<section class="screen" id="mini" aria-label="미니게임">
+  <div data-header="mini"></div>
+  <div class="mg-body">
+    <nav class="mg-list" id="mgList" aria-label="미니게임 목록" data-anno="미니게임 목록: 스도쿠 · 지뢰찾기 · 요트 다이스. 최고 기록 표시"></nav>
+    <div class="mg-main" id="mgMain" data-anno="선택한 미니게임. 클리어 시 골드 보상"></div>
+  </div>
+</section>
+
+<!-- ===================== CUSTOM PAGE (관리자가 추가한 메뉴) ===================== -->
+<section class="screen" id="cpage" aria-label="페이지">
+  <div data-header="cpage"></div>
+  <main class="hwp" id="hwPage"></main>
+</section>
+
+<!-- ===================== STORY ===================== -->
+<section class="screen" id="story" aria-label="스토리">
+  <div data-header="story"></div>
+  <div class="st-body">
+    <nav class="st-rail" id="stRail" aria-label="챕터" data-anno="챕터 목록. 번호·제목·진행률. 미공개 챕터는 LOCKED"></nav>
+    <div class="st-main">
+      <div class="st-hero" id="stHero" data-anno="챕터 타이틀 · 인용문 · 줄거리"></div>
+      <div class="st-track" id="stTrack" role="list" data-anno="에피소드 노드. ○ 스토리 · ◇ 전투 · ⬡ 보스. 완료/진행 가능(NEW)/잠김"></div>
+      <div class="st-recap" id="stRecap" data-anno="지난 줄거리: 이 챕터에서 클리어한 에피소드 요약"></div>
+    </div>
+    <aside class="st-det" id="stDet" aria-live="polite" data-anno="에피소드 상세: 요약, 전투 정보, 첫 클리어 보상, 내가 고른 선택지, 읽기/출격"></aside>
+  </div>
+</section>
+
+<!-- ===================== SOCIAL (채팅 · 친구 · 활동) ===================== -->
+<section class="screen" id="social" aria-label="소셜">
+  <div data-header="social"></div>
+  <div class="sc-body">
+    <nav class="sc-left" id="scNav" aria-label="채널" data-anno="채널: 월드 · 파티 · 1:1 대화 목록 · 그룹 목록(만들기). 읽지 않은 메시지 수 표시"></nav>
+    <div class="sc-mid">
+      <div class="sc-head" id="scHead"></div>
+      <ul class="sc-log" id="scLog" aria-live="polite"></ul>
+      <form class="sc-form" id="scForm" autocomplete="off"><input id="scInput" maxlength="200" aria-label="메시지"><button class="btn solid" type="submit">전송</button></form>
+    </div>
+    <aside class="sc-right" data-anno="친구: 검색·신청·수락, 접속 상태와 현재 활동(전투·낚시·하우징 등), 활동 피드">
+      <div class="tabs fr-tabs" role="tablist" id="frTabs"></div>
+      <div class="fr-body" id="frBody"></div>
+    </aside>
+  </div>
+</section>
+
+<!-- ===================== SKILLS ===================== -->
+<section class="screen" id="skillwin" aria-label="스킬">
+  <div data-header="skillwin"></div>
+  <div class="sw-body">
+    <div class="br-side" id="skCats" aria-label="가지별 투자 포인트"></div>
+    <div class="sw-main">
+      <div class="lp-head" style="margin:0"><span class="eyebrow">SKILL TREE</span><span class="mono">스킬 포인트 <b id="skPts">0</b></span></div>
+      <div class="sky" id="skList" data-anno="스킬트리: 5개 가지(검술·마법·수호·생명·유틸), 선행 스킬을 배워야 다음 단계가 열림"></div>
+      <div class="lp-head" style="margin:8px 0 0"><span class="eyebrow">LOADOUT · 전투 스킬 바</span><span class="mono">1~3 일반 · 4 궁극기 · Space 회피(고정)</span></div>
+      <div class="sw-load" id="skLoad"></div>
+    </div>
+    <aside class="sw-det" id="skDet" aria-live="polite"></aside>
+  </div>
+</section>
+
+<!-- ===================== SHOP ===================== -->
+<section class="screen" id="shop" aria-label="상점">
+  <div data-header="shop"></div>
+  <div class="sh-body">
+    <div class="sh-cats" role="tablist" aria-label="상점 분류" id="shCats" data-anno="상점 분류: 추천/가구/재료/소모품/패키지 + 판매 탭"></div>
+    <div class="sh-main">
+      <div class="deal" id="deal" data-anno="오늘의 특가: 하루 1개 할인 상품, 남은 시간 카운트다운"></div>
+      <div class="lp-head" style="margin:0"><span class="eyebrow" id="shTitle">추천</span><span class="mono" id="shCount"></span></div>
+      <div id="shGrid" data-anno="상품 카드: 가격·재화 종류·구매 제한. 누르면 수량 선택 후 구매"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== RELATIONSHIP ===================== -->
+<section class="screen" id="rel" aria-label="관계">
+  <div data-header="rel"></div>
+  <div class="rl-body">
+    <div class="rl-list">
+      <div class="lp-head" style="margin:0"><span class="eyebrow">REQUESTS</span><span class="mono" id="rqCount">0</span></div>
+      <div id="rqList" style="display:flex;flex-direction:column;gap:6px" data-anno="받은 관계 신청: 수락/거절"></div>
+      <div class="lp-head" style="margin:10px 0 0"><span class="eyebrow">CHARACTERS</span><span class="mono" id="prCount"></span></div>
+      <div id="prList" style="display:flex;flex-direction:column;gap:6px" data-anno="다른 유저의 캐릭터 목록: 접속 상태, 관계, 친밀도 레벨"></div>
+      <button class="btn sm ghost" data-toast="유저 검색(미구현)">+ 유저 검색</button>
+    </div>
+    <div class="rl-det" id="rlDet" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ===================== 05 ARCHIVE ===================== -->
+<section class="screen" id="archive" aria-label="아카이브">
+  <div data-header="archive"></div>
+  <div class="ar-band" aria-hidden="true"></div>
+  <div class="ar-body">
+    <div class="ar-tabs" role="tablist" aria-label="아카이브 분류" data-anno="분류 탭: 인물/기록 + 물고기·광물·작물 도감(생활 활동과 연동)"></div>
+    <div class="ar-main">
+      <div class="ar-tool">
+        <div class="search">⌕ 이름 또는 키워드 검색</div>
+        <div class="seg" role="group" aria-label="정렬"><button aria-pressed="true">획득순</button><button aria-pressed="false">이름순</button></div>
+        <button class="btn ghost" data-go="lobby">← 로비</button>
+      </div>
+      <div class="mono" id="arCount"></div>
+      <div class="ar-grid" id="arGrid" data-anno="카드 그리드. 미해금 항목은 빗금 + ???"></div>
+    </div>
+    <aside class="ar-det" id="arDet" aria-label="상세 정보">
+      <button class="icon-btn ar-close" data-close="det" aria-label="닫기">✕</button>
+      <div class="mono" id="dCode">ENTRY —</div>
+      <div class="ph" id="dImg"><span>일러스트 / 3:4</span></div>
+      <h3 id="dName">항목명</h3>
+      <dl class="kv"><dt>분류</dt><dd id="dType">—</dd><dt>최초 발견</dt><dd id="dFound">챕터 0-0</dd><dt>장소</dt><dd id="dPlace">지역명</dd></dl>
+      <div class="lines" id="dLines"><i></i><i></i><i></i><i></i><i></i></div><div class="hw-desc" id="dDesc" hidden></div>
+      <blockquote id="dQuote">“항목을 대표하는 문장이 이탤릭 세리프로 놓입니다.”</blockquote>
+    </aside>
+  </div>
+</section>
+
+<!-- ===================== 06 BATTLE ===================== -->
+<section class="screen" id="battle" aria-label="전투">
+  <div class="b-scene ph hatch" aria-hidden="true"><span>BATTLE ARENA</span></div>
+  <div class="b-top">
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <div class="b-stat" data-anno="내 상태: HP, SP(스킬 자원). SP는 시간에 따라 회복">
+        <div class="who">하루 (나) <small id="myRole">딜러 · Lv.12</small></div>
+        <div class="bar">HP<div class="meter"><i id="hpBar" style="width:100%"></i></div><span id="hpTxt">100</span></div>
+        <div class="bar">SP<div class="meter"><i id="spBar" style="width:100%"></i></div><span id="spTxt">100</span></div>
+      </div>
+      <div class="b-obj" id="bObj"><small>CO-OP</small>목표</div>
+    </div>
+    <div class="b-right" data-anno="경과 시간 · 일시정지(ESC). 온라인 전투는 일시정지해도 멈추지 않음">
+      <div class="b-timer" id="bTimer">00:00<small>ELAPSED</small></div>
+      <button class="icon-btn" data-open="pause" aria-label="일시정지">II</button>
+    </div>
+  </div>
+  <div class="b-mid" id="bMid">
+    <div class="b-boss" data-anno="보스 이름 · 페이즈 · 체력. 아래 시전 바가 보이면 Space로 회피">
+      <b id="bossName">보스명</b>
+      <div class="meter"><i id="bossBar" style="width:100%"></i></div>
+      <div class="row2"><span id="bossPhase">PHASE 1</span><span id="bossTxt">100%</span></div>
+      <div class="b-cast" id="bCast">⚠ 내려찍기 시전 중 — [Space] 회피<div class="meter"><i id="castBar" style="width:0"></i></div></div>
+    </div>
+    <div class="b-party" id="bParty" data-anno="파티원 상태 (Character 02~04)"></div>
+    <div class="b-enemy ph dark" aria-hidden="true"><span>BOSS</span></div>
+    <div class="b-me ph" id="bMe" aria-hidden="true"><span>ME</span></div>
+  </div>
+  <div class="b-bottom">
+    <div class="skills" id="skills" role="toolbar" aria-label="스킬" data-anno="스킬 바: 1 기본 공격 · 2 강타 · 3 치유 · 4 궁극기(게이지) · Space 회피. 쿨타임 오버레이 표시"></div>
+  </div>
+</section>
+
+<!-- ===================== CHAT (공통) ===================== -->
+<aside class="chat min" id="chat" aria-label="온라인 채팅" data-anno="온라인 채팅(공통). 월드/파티/1:1/그룹 채널, ⤢로 소셜 화면 열기, 최소화 시 최근 메시지 미리보기. 전투 중에는 Enter로 입력">
+  <div class="ch-h">
+    <span class="ttl">CHAT</span><span class="ch-badge" id="chBadge">0</span>
+    <div class="ch-tabs" role="tablist" id="chTabs"></div>
+    <span class="ch-peek" id="chPeek"></span>
+    <button class="ch-tog" id="chFull" aria-label="소셜 화면으로 크게 보기" title="크게 보기">⤢</button>
+    <button class="ch-tog" id="chTog" aria-label="채팅 펼치기">▲</button>
+  </div>
+  <div class="ch-target" id="chTarget" hidden></div>
+  <ul class="ch-log" id="chLog" aria-live="polite"></ul>
+  <form class="ch-form" id="chForm" autocomplete="off">
+    <input id="chInput" maxlength="120" placeholder="메시지 입력 (Enter 전송)" aria-label="채팅 메시지">
+    <button type="submit">전송</button>
+  </form>
+</aside>
+
+<!-- ===================== LAYERS ===================== -->
+<div class="scrim" id="scrim"></div>
+
+<aside class="layer panel" id="save" role="dialog" aria-modal="true" aria-labelledby="saveH">
+  <div class="pn-h"><div><small id="saveMode">LOAD</small><h2 id="saveH">기록 보관함</h2></div><button class="icon-btn" data-close aria-label="닫기">✕</button></div>
+  <div class="slots" id="slots"></div>
+</aside>
+
+<div class="layer modal" id="settings" role="dialog" aria-modal="true" aria-labelledby="setH">
+  <div class="pn-h"><div><small>SYSTEM / CONFIG</small><h2 id="setH">설정</h2></div><button class="icon-btn" data-close aria-label="닫기">✕</button></div>
+  <div class="tabs" role="tablist" id="setTabs"></div>
+  <div class="md-body" id="setBody"></div>
+  <div class="md-foot"><button class="btn ghost" id="setReset">기본값</button><button class="btn" data-close>취소</button><button class="btn solid" id="setApply">적용</button></div>
+</div>
+
+<div class="layer modal" id="bag" role="dialog" aria-modal="true" aria-labelledby="bagH">
+  <div class="pn-h"><div><small>INVENTORY / I</small><h2 id="bagH">가방</h2></div><button class="icon-btn" data-close aria-label="닫기">✕</button></div>
+  <div class="tabs" role="tablist" id="bagTabs"></div>
+  <div class="md-body" id="bagBody"></div>
+</div>
+
+<div class="layer modal" id="mail" role="dialog" aria-modal="true" aria-labelledby="mlH">
+  <div class="pn-h"><div><small id="mlSub">MAIL</small><h2 id="mlH">우편함</h2></div><button class="icon-btn" data-close aria-label="닫기">✕</button></div>
+  <div class="md-body split" style="display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px">
+    <div class="ml-list" id="mlList"></div>
+    <div class="ml-det" id="mlDet"></div>
+  </div>
+  <div class="md-foot"><span class="mono" style="margin-right:auto;align-self:center">보관 기간이 지난 우편은 자동 삭제됩니다</span><button class="btn" id="mlAll">모두 받기</button><button class="btn solid" data-close>닫기</button></div>
+</div>
+
+<div class="layer modal small" id="cohab" role="dialog" aria-modal="true" aria-labelledby="chH">
+  <div class="pn-h"><div><small>HOUSE / COHABIT</small><h2 id="chH">동거 초대</h2></div><button class="icon-btn" data-close aria-label="닫기">✕</button></div>
+  <div class="md-body"><p class="mono" style="margin:0 0 10px">단짝 · 연인 · 가족 관계인 캐릭터만 초대할 수 있습니다.</p><div class="res-list" id="chList"></div></div>
+  <div class="md-foot"><button class="btn ghost" data-go="rel">관계 화면으로</button><button class="btn solid" data-close>닫기</button></div>
+</div>
+
+<div class="layer modal small" id="gift" role="dialog" aria-modal="true" aria-labelledby="gfH">
+  <div class="pn-h"><div><small id="gfSub">GIFT</small><h2 id="gfH">선물하기</h2></div><button class="icon-btn" data-close aria-label="닫기">✕</button></div>
+  <div class="md-body"><div class="inv" id="gfList"></div></div>
+</div>
+
+<div class="layer modal small" id="buy" role="dialog" aria-modal="true" aria-labelledby="byH">
+  <div class="pn-h"><div><small id="bySub">SHOP / PURCHASE</small><h2 id="byH">상품명</h2></div><button class="icon-btn" data-close aria-label="닫기">✕</button></div>
+  <div class="md-body" id="byBody"></div>
+  <div class="md-foot"><button class="btn" data-close>취소</button><button class="btn solid" id="byOk">구매</button></div>
+</div>
+
+<div class="layer modal" id="interior" role="dialog" aria-modal="true" aria-labelledby="inH">
+  <div class="pn-h"><div><small id="inSub">INTERIOR</small><h2 id="inH">인테리어</h2></div><button class="icon-btn" data-close aria-label="닫기">✕</button></div>
+  <div class="tabs" role="tablist" id="inTabs"></div>
+  <div class="md-body" id="inBody"></div>
+</div>
+
+<div class="layer modal lg-modal" id="lfGame" role="dialog" aria-modal="true" aria-labelledby="lgH">
+  <div class="pn-h"><div><small id="lgK"></small><h2 id="lgH"></h2></div><button class="icon-btn" data-close aria-label="닫기">✕</button></div>
+  <div class="md-body" id="lgBody"></div>
+  <div class="md-foot"><button class="btn ghost sm" id="lgSkip" title="실제 대기 시간을 확인하기 위한 개발용 버튼">개발용 · 시간 10분 앞으로</button><button class="btn" data-close>닫기</button></div>
+</div>
+
+<div class="layer reader" id="reader" role="dialog" aria-modal="true" aria-labelledby="rdTitle">
+  <div class="rd-bg" id="rdBg" aria-hidden="true"></div>
+  <div class="rd-top"><div><small class="mono" id="rdCode"></small><b id="rdTitle"></b></div>
+    <div class="rd-btns"><button class="rd-b" id="rdLogBtn">LOG</button><button class="rd-b" id="rdAuto" aria-pressed="false">AUTO</button><button class="rd-b" id="rdSkip">SKIP</button><button class="rd-b" id="rdExit" aria-label="에피소드 닫기">✕</button></div></div>
+  <div class="rd-stage" id="rdStage">
+    <div class="rd-por" id="rdPor" aria-hidden="true"></div>
+    <div class="rd-choice" id="rdChoice" role="group" aria-label="선택지"></div>
+    <div class="rd-box" id="rdBox"><div class="rd-name" id="rdName"></div><p class="rd-text" id="rdText" aria-live="polite"></p><span class="rd-next mono" aria-hidden="true">▼ 클릭 · Space</span></div>
+  </div>
+  <div class="rd-log" id="rdLog"></div>
+</div>
+
+<div class="layer modal small" id="grpNew" role="dialog" aria-modal="true" aria-labelledby="gnH">
+  <div class="pn-h"><div><small>GROUP CHAT</small><h2 id="gnH">그룹 만들기</h2></div><button class="icon-btn" data-close aria-label="닫기">✕</button></div>
+  <div class="md-body"><label class="mono" for="grpName">그룹 이름</label><input id="grpName" maxlength="20" placeholder="예: 주말 낚시팟" class="gn-in">
+    <div class="mono" style="margin:12px 0 6px">초대할 친구</div><div id="grpPick" class="gp-list"></div></div>
+  <div class="md-foot"><button class="btn" data-close>취소</button><button class="btn solid" id="grpMake">만들기</button></div>
+</div>
+
+<div class="layer modal" id="estate" role="dialog" aria-modal="true" aria-labelledby="esH">
+  <div class="pn-h"><div><small>HOUSING / REAL ESTATE · 보유 <b id="esGold">0</b> 골드</small><h2 id="esH">부동산 · 집 구매</h2></div><button class="icon-btn" data-close aria-label="닫기">✕</button></div>
+  <div class="md-body"><div class="es-list" id="esList"></div></div>
+</div>
+
+<div class="layer modal" id="notice" role="dialog" aria-modal="true" aria-labelledby="ntH">
+  <div class="pn-h"><div><small>NOTICE / 2026.12</small><h2 id="ntH">공지</h2></div><button class="icon-btn" data-close aria-label="닫기">✕</button></div>
+  <div class="md-body split" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:18px">
+    <div style="display:flex;flex-direction:column;gap:8px" id="ntList"></div>
+    <div><div class="ph" id="ntImg" style="height:160px"><span>공지 배너</span></div><small class="mono hw-ntmeta" id="ntMeta"></small><h3 class="serif" id="ntTitle" style="margin:12px 0 4px">공지 제목</h3><div class="lines" id="ntLines"><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="hw-desc" id="ntBody" hidden></div></div>
+  </div>
+  <div class="md-foot"><button class="btn solid" data-close>확인</button></div>
+</div>
+
+<div class="layer modal" id="partyView" role="dialog" aria-modal="true" aria-labelledby="pvH">
+  <div class="pn-h"><div><small id="pvSub">PARTY / 1 · 4</small><h2 id="pvH">파티 확인</h2></div><button class="icon-btn" data-close aria-label="닫기">✕</button></div>
+  <div class="md-body" id="pvBody"></div>
+  <div class="md-foot"><button class="btn ghost" id="pvLeave">파티 나가기</button><button class="btn solid" data-go="coop">협동 전투로 →</button></div>
+</div>
+
+<div class="layer modal small" id="confirm" role="alertdialog" aria-modal="true" aria-labelledby="cfH">
+  <div class="md-body"><small class="mono" id="cfK">CONFIRM</small><h3 class="serif" id="cfH" style="margin:6px 0 8px">정말 진행할까요?</h3><p id="cfMsg" style="margin:0;color:var(--ink2);font-size:14px"></p></div>
+  <div class="md-foot"><button class="btn" data-close id="cfCancel">취소</button><button class="btn solid" id="cfOk">확인</button></div>
+</div>
+
+<div class="layer pause" id="pause" role="dialog" aria-modal="true" aria-label="일시정지">
+  <div class="ps-l"><div class="vtext">一時停止</div><div class="info">PAUSED<br>※ 온라인 협동 전투는<br>일시정지 중에도 진행됩니다<br>ESC — 재개</div></div>
+  <nav class="ps-r" aria-label="일시정지 메뉴">
+    <button data-close><span>01</span>계속하기</button>
+    <button data-open="settings"><span>02</span>설정</button>
+    <button data-confirm="coop"><span>03</span>전투 포기</button>
+    <button data-confirm="title"><span>04</span>타이틀로</button>
+  </nav>
+</div>
+
+<div class="layer drawer" id="drawer" aria-label="모바일 메뉴"></div>
+<div class="toast" id="toast" role="status"></div>
+<div class="snd-pop" id="sndPop" hidden role="dialog" aria-label="사운드 설정"></div>
+<div class="anno-list" id="annoList"><h5 id="annoH">ANNOTATIONS</h5><ol id="annoOl"></ol></div>
+
+<div class="wf" role="toolbar" aria-label="와이어프레임 도구">
+  <b>HELLO WORLD · HI-FI</b>
+  <button data-go="title">01 타이틀</button>
+  <button data-go="lobby">02 로비</button>
+  <button data-go="coop">03 협동 전투</button>
+  <button data-go="life">04 생활</button>
+  <button data-go="house">05 하우징</button>
+  <button data-go="rel">06 관계</button>
+  <button data-go="shop">07 상점</button>
+  <button data-go="archive">08 아카이브</button>
+  <button data-go="battle">09 전투</button>
+  <button data-go="custom">10 캐릭터</button>
+  <button data-go="skillwin">11 스킬</button>
+  <button data-go="char">12 스탯·인벤</button>
+  <button data-go="trade">13 거래</button>
+  <button data-go="social">14 소셜</button>
+  <button data-go="story">15 스토리</button>
+  <button data-go="mini">16 미니게임</button>
+  <span class="sp"></span>
+  <button id="annoBtn" aria-pressed="false">주석 보기</button>
+</div>
+<div class="hw-boot" id="hwBoot" aria-live="polite"><b>HELLO WORLD</b><span class="mono">LOADING</span></div>
+
+<!-- 설정(Supabase 키) → 코어(콘텐츠 로드 후 game.js · art.js를 순서대로 불러옴) -->
+<script src="js/config.js"></script>
+<script src="js/hw-core.js"></script>
+</body>
+</html>

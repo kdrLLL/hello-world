@@ -1,0 +1,189 @@
+/* =====================================================
+   HELLO WORLD — 관리자 패널 스타일 (관리자에게만 로드)
+   게임 톤: 울트라마린 블루 · 종이 화이트 · 모노 라벨
+===================================================== */
+.hwa{--a-blue:#1d3ce0;--a-blue2:#0b1f8f;--a-ink:#0c0f1e;--a-ink2:#3a3f55;--a-mid:#80859a;--a-line:#d4d6de;--a-paper:#f3f2ee;--a-white:#fdfdfb;--a-red:#c8322b;
+  font:13px/1.5 "IBM Plex Sans KR",system-ui,sans-serif;color:var(--a-ink);letter-spacing:0}
+.hwa *{box-sizing:border-box}
+.hwa button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+.hwa button:disabled{opacity:.35;cursor:not-allowed}
+.hwa :focus-visible{outline:2px solid var(--a-blue);outline-offset:2px}
+
+/* 도크 */
+.hwa-dock{position:fixed;left:12px;bottom:calc(var(--bar,0px) + 12px);z-index:2147482600;display:flex;align-items:center;gap:6px;padding:5px;background:var(--a-white);box-shadow:0 0 0 1px var(--a-blue),0 14px 30px -14px rgba(5,10,44,.55)}
+.hwa-dock-b{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 12px;font-weight:600;color:var(--a-blue)!important}
+.hwa-dock-b.main{background:var(--a-blue);color:#fff!important;font:600 11px "IBM Plex Mono",monospace;letter-spacing:.16em}
+.hwa-dock-b[aria-pressed=true]{background:var(--a-ink);color:#fff!important}
+.hwa-dock-b .ic{font-size:15px}
+.hwa-stat{display:inline-flex;align-items:center;gap:6px;padding:0 8px 0 4px;font:500 11px "IBM Plex Mono",monospace;color:var(--a-mid);white-space:nowrap}
+.hwa-stat i{width:7px;height:7px;border-radius:50%;background:var(--a-line)}
+.hwa-dock[data-state=saved] .hwa-stat i{background:#1fa35b}
+.hwa-dock[data-state=saving] .hwa-stat i,.hwa-dock[data-state=pending] .hwa-stat i,.hwa-dock.busy .hwa-stat i{background:#e0a21d;animation:hwaPulse .8s infinite}
+.hwa-dock[data-state=error] .hwa-stat i{background:var(--a-red)}
+.hwa-dock[data-state=error] .hwa-stat{color:var(--a-red)}
+@keyframes hwaPulse{50%{opacity:.3}}
+body.hwa-panel-on .hwa-dock{left:12px}
+
+/* 패널 */
+.hwa-panel{position:fixed;top:0;right:0;bottom:0;width:min(460px,100vw);z-index:2147482550;background:var(--a-paper);display:flex;flex-direction:column;box-shadow:-1px 0 0 var(--a-blue),-30px 0 60px -40px rgba(5,10,44,.6)}
+.hwa-panel[hidden]{display:none}
+.hwa-ph{display:flex;align-items:center;gap:10px;padding:14px 16px;background:var(--a-blue);color:#fff}
+.hwa-ph>div{flex:1;display:flex;flex-direction:column}
+.hwa-ph small{font:500 10px "IBM Plex Mono",monospace;letter-spacing:.2em;color:#cdd8ff}
+.hwa-ph b{font:700 18px "Noto Serif KR",serif}
+.hwa-mode{font:600 10px "IBM Plex Mono",monospace;letter-spacing:.1em;padding:4px 8px;background:#fff;color:var(--a-blue)}
+.hwa-mode.local{background:#ffe9b3;color:#6b4b00}
+.hwa-x{width:32px;height:32px;display:grid;place-items:center;font-size:15px}
+.hwa-ph .hwa-x{color:#fff}
+.hwa-tabs{display:flex;overflow-x:auto;background:var(--a-white);border-bottom:1px solid var(--a-line);scrollbar-width:thin}
+.hwa-tabs button{flex:none;padding:11px 12px;font-weight:600;color:var(--a-ink2);border-bottom:2px solid transparent;white-space:nowrap}
+.hwa-tabs button[aria-selected=true]{color:var(--a-blue);border-bottom-color:var(--a-blue)}
+.hwa-body{flex:1;overflow-y:auto;padding:14px 14px 80px}
+.hwa-sticky{position:sticky;top:-14px;z-index:2;background:var(--a-paper);padding:4px 0 10px}
+
+.hwa-sec{background:var(--a-white);box-shadow:0 0 0 1px var(--a-line);padding:14px;margin-bottom:12px}
+.hwa-sec-h{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.hwa-sec-h h4{flex:1;margin:0;font:700 14px "IBM Plex Sans KR",sans-serif}
+.hwa-sec-h h4 em{font:500 11px "IBM Plex Mono",monospace;color:var(--a-blue);font-style:normal;margin-left:4px}
+.hwa-sub{font:600 10px "IBM Plex Mono",monospace;letter-spacing:.14em;color:var(--a-blue);margin:14px 0 6px;text-transform:uppercase}
+.hwa-p{margin:0 0 10px;color:var(--a-ink2);font-size:12px;line-height:1.65}
+.hwa-p kbd{font:500 11px "IBM Plex Mono",monospace;padding:1px 4px;border:1px solid var(--a-line)}
+.hwa-mut{color:var(--a-mid);font-size:11px}
+.hwa-err{color:var(--a-red);font-size:12px;margin:6px 0 0}
+.hwa-kv{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:12px}
+.hwa-kv span{color:var(--a-mid)}.hwa-kv b{font-weight:600}
+.st-saved{color:#1a8a4d}.st-error{color:var(--a-red)}
+
+/* 입력 */
+.hwa-in{width:100%;min-height:32px;padding:5px 9px;font:inherit;color:var(--a-ink);background:#fff;border:1px solid var(--a-line);border-radius:0}
+.hwa-in:focus{outline:none;border-color:var(--a-blue);box-shadow:0 0 0 1px var(--a-blue)}
+textarea.hwa-in{resize:vertical;line-height:1.6}
+.hwa-in.mono,textarea.mono{font:12px/1.6 "IBM Plex Mono",monospace}
+.hwa-in.sm{width:auto;min-width:70px}
+.hwa-in.bad{border-color:var(--a-red);box-shadow:0 0 0 1px var(--a-red)}
+select.hwa-in{padding-right:4px}
+.hwa-search{margin-bottom:8px}
+.hwa-chk{display:inline-flex;align-items:center;gap:6px;font-size:12px;cursor:pointer}
+.hwa-chk input{accent-color:var(--a-blue);width:16px;height:16px}
+.hwa-lab{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:600;margin-bottom:10px}
+
+/* 버튼 */
+.hwa-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:32px;padding:0 12px;font-weight:600!important;font-size:12px!important;border:1px solid var(--a-blue)!important;color:var(--a-blue)!important;background:#fff!important;white-space:nowrap}
+.hwa-btn:hover:not(:disabled){background:#eef1ff!important}
+.hwa-btn.pri{background:var(--a-blue)!important;color:#fff!important}
+.hwa-btn.pri:hover:not(:disabled){background:var(--a-blue2)!important}
+.hwa-btn.danger{border-color:var(--a-red)!important;color:var(--a-red)!important}
+.hwa-btn.danger:hover:not(:disabled){background:#fdeeee!important}
+.hwa-btn.ghost{border-style:dashed!important}
+.hwa-btn.sm{min-height:28px;padding:0 9px;font-size:11px!important}
+.hwa-ib{width:28px;height:28px;flex:none;display:grid;place-items:center;color:var(--a-ink2);border:1px solid transparent}
+.hwa-ib:hover:not(:disabled){border-color:var(--a-line);background:#fff}
+.hwa-ib.del:hover:not(:disabled){color:var(--a-red);border-color:var(--a-red)}
+.hwa-ib.play{border:1px solid var(--a-blue);color:var(--a-blue);border-radius:50%}
+.hwa-ib.play.on{background:var(--a-blue);color:#fff}
+.hwa-mv{display:inline-flex}
+.hwa-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.hwa-line{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:6px}
+.hwa-line>.hwa-in{flex:1}
+.hwa-line.end{justify-content:flex-end}
+.hwa-chips{display:flex;flex-wrap:wrap;gap:5px}
+.hwa-chip{padding:4px 9px;font-size:11px;font-weight:600;border:1px dashed var(--a-blue);color:var(--a-blue)}
+.hwa-chip:hover{background:#eef1ff}
+.hwa-seg{display:flex;margin-bottom:12px;box-shadow:0 0 0 1px var(--a-blue)}
+.hwa-seg button{flex:1;padding:8px;font-weight:600;color:var(--a-blue)}
+.hwa-seg button.on{background:var(--a-blue);color:#fff}
+.hwa-lnk{text-align:left;font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hwa-lnk:hover{color:var(--a-blue)}
+
+/* 목록 */
+.hwa-list{display:flex;flex-direction:column;gap:4px}
+.hwa-li{display:flex;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid #eeeef2;min-height:38px}
+.hwa-li.on{background:#eef1ff;box-shadow:-3px 0 0 var(--a-blue);padding-left:4px}
+.hwa-li>.hwa-in{flex:1}
+.hwa-li[hidden],.hwa-det[hidden],.hwa-tx[hidden],.hwa-card[hidden],.hwa-blk[hidden]{display:none}
+.hwa-sp{flex:1}
+.hwa-badge{flex:none;font:600 10px "IBM Plex Mono",monospace;padding:2px 6px;background:#eef1ff;color:var(--a-blue);white-space:nowrap}
+.hwa-badge.pg{background:var(--a-blue);color:#fff}
+.hwa-fixed{flex:1;font-weight:600;padding:0 9px}
+.hwa-key{font:600 12px "IBM Plex Mono",monospace;flex:1}
+.hwa-dot{width:8px;height:8px;border-radius:50%;background:var(--a-line);flex:none}.hwa-dot.on{background:#1fa35b}
+.hwa-sel{flex:1;min-width:0;font:11px "IBM Plex Mono",monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--a-ink2)}
+
+.hwa-det{border-bottom:1px solid #eeeef2}
+.hwa-det>summary{display:flex;align-items:center;gap:8px;padding:8px 2px;cursor:pointer;list-style:none;min-height:40px}
+.hwa-det>summary::-webkit-details-marker{display:none}
+.hwa-det>summary::before{content:"▸";color:var(--a-blue);font-size:11px;flex:none}
+.hwa-det[open]>summary::before{content:"▾"}
+.hwa-det>summary b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hwa-det-b{padding:4px 0 14px 16px}
+.hwa-row{display:grid;grid-template-columns:92px 1fr;gap:8px;align-items:start;margin:7px 0}
+.hwa-rl{font-size:11px;font-weight:600;color:var(--a-ink2);padding-top:7px}
+.hwa-rc{display:flex;flex-direction:column;gap:3px}
+.hwa-hint{font-size:10.5px;color:var(--a-mid)}
+.hwa-blk{border:1px solid var(--a-line);padding:8px 10px;margin:8px 0;background:#fff}
+.hwa-blk-h{display:flex;align-items:center;gap:6px}
+.hwa-blk-h b{flex:none}.hwa-blk-h .hwa-mut{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* 텍스트 탭 */
+.hwa-txl{display:flex;flex-direction:column;gap:8px;max-height:none}
+.hwa-tx{display:flex;flex-direction:column;gap:3px}
+.hwa-tx small{font-size:10.5px;color:var(--a-mid);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* 미디어 */
+.hwa-th{display:inline-grid;place-items:center;flex:none;width:40px;height:40px;background:#e8e9ee center/cover no-repeat;box-shadow:0 0 0 1px var(--a-line);font:500 9px "IBM Plex Mono",monospace;color:var(--a-mid)}
+.hwa-th.sm{width:28px;height:28px}
+.hwa-th.lg{width:100%;height:auto;aspect-ratio:4/3}
+.hwa-th.none{background:#eceef3}
+.hwa-media{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.hwa-mn{flex:1;min-width:60px;font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hwa-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.hwa-card{display:flex;flex-direction:column;gap:6px;padding:8px;border:1px solid var(--a-line);background:#fff}
+
+/* 대본 */
+.hwa-script{margin-top:10px}
+.hwa-script textarea{margin-top:6px;white-space:pre;overflow-x:auto}
+.hwa-help summary{cursor:pointer;font-size:11px;color:var(--a-blue);margin-top:6px}
+.hwa-help pre{font:11px/1.65 "IBM Plex Mono",monospace;background:#f6f7fb;padding:10px;white-space:pre-wrap;margin:6px 0 0;color:var(--a-ink2)}
+
+/* 대화상자 · 파일 선택 */
+.hwa-dlg{position:fixed;inset:0;z-index:2147483200;background:rgba(5,10,44,.45);display:grid;place-items:center;padding:16px}
+.hwa-dlg-card{width:min(420px,100%);max-height:calc(100vh - 32px);overflow:auto;background:var(--a-white);padding:20px;box-shadow:0 30px 80px -30px rgba(5,10,44,.7)}
+.hwa-dlg-card.wide{width:min(680px,100%)}
+.hwa-dlg-card h3{margin:0 0 12px;font:700 17px "Noto Serif KR",serif}
+.hwa-dlg-msg{margin:0 0 6px;line-height:1.7}
+.hwa-dlg-acts{display:flex;justify-content:flex-end;gap:6px;margin-top:14px}
+.hwa-pick-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.hwa-pick-h h3{margin:0}
+.hwa-pick-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.hwa-pick-it{display:flex;flex-direction:column;gap:5px;padding:6px;border:1px solid var(--a-line)!important;background:#fff!important;text-align:left}
+.hwa-pick-it:hover{border-color:var(--a-blue)!important}
+.hwa-pick-it.on{box-shadow:0 0 0 2px var(--a-blue)}
+.hwa-pick-it .hwa-th{width:100%;height:auto;aspect-ratio:4/3}
+.hwa-pick-it b{font-size:11px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* 접속코드 */
+.hwa-code{flex:none;font:600 13px "IBM Plex Mono",monospace;letter-spacing:.08em;color:var(--a-blue);background:#eef1ff;padding:3px 7px}
+.hwa-st{flex:none;display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;color:var(--a-mid);white-space:nowrap}
+.hwa-st.st-used{color:#1a8a4d}.hwa-st.st-revoked,.hwa-st.st-expired{color:var(--a-red)}
+.hwa-chip.on{background:var(--a-blue);color:#fff;border-style:solid}
+.hwa-chk.big{font-size:14px;font-weight:600}.hwa-chk.big input{width:20px;height:20px}
+.hwa-codes-new .hwa-code{font-size:15px}
+
+/* 편집 모드 */
+body.hwa-editing{cursor:crosshair}
+body.hwa-editing *:not(.hwa):not(.hwa *){cursor:crosshair!important}
+.hwa-hi{position:fixed;z-index:2147483000;pointer-events:none;display:none;box-shadow:0 0 0 2px var(--a-blue),0 0 0 4px rgba(255,255,255,.8);background:rgba(29,60,224,.06);transition:all .06s}
+.hwa-pop{position:fixed;z-index:2147483100;background:var(--a-white);box-shadow:0 0 0 1px var(--a-blue),0 24px 50px -20px rgba(5,10,44,.6);padding:0 12px 12px;max-height:calc(100vh - 16px);overflow:auto}
+.hwa-pop-h{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--a-line);margin-bottom:8px}
+.hwa-pop-h b{font:600 11px "IBM Plex Mono",monospace;letter-spacing:.18em;color:var(--a-blue)}
+.hwa-pop-sec{display:flex;flex-direction:column;gap:6px;padding:8px 0;border-bottom:1px dashed var(--a-line)}
+.hwa-pop-sec:last-child{border-bottom:0}
+.hwa-pop-sec>small{font:600 10px "IBM Plex Mono",monospace;letter-spacing:.08em;color:var(--a-ink2)}
+
+@media (max-width:640px){
+  .hwa-panel{width:100vw}
+  .hwa-stat span{display:none}
+  .hwa-row{grid-template-columns:1fr}
+  .hwa-rl{padding-top:0}
+  .hwa-grid{grid-template-columns:1fr 1fr}
+}

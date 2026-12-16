@@ -847,6 +847,29 @@ do $$ begin
   alter publication supabase_realtime add table public.hw_group_members;
 exception when duplicate_object then null; end $$;
 
+-- 11) 피드 대댓글 (댓글에 답글 · 한 단계) ---------------------------
+alter table public.hw_comments add column if not exists parent_id bigint references public.hw_comments(id) on delete cascade;
+create index if not exists hw_comments_parent_idx on public.hw_comments(parent_id);
+drop function if exists public.hw_comment_add(bigint, text);
+create or replace function public.hw_comment_add(p_post bigint, p_body text, p_parent bigint default null) returns json language plpgsql volatile security definer set search_path = public as $$
+declare b text := btrim(coalesce(p_body, '')); me record; nid bigint; c integer; par record;
+begin
+  if not public.hw_is_user() or not public.hw_can_play() or public.hw_banned() then return json_build_object('ok', false, 'reason', 'login'); end if;
+  if char_length(b) < 1 or char_length(b) > 150 then return json_build_object('ok', false, 'reason', 'length'); end if;
+  if not exists (select 1 from public.hw_posts where id = p_post) then return json_build_object('ok', false, 'reason', 'nopost'); end if;
+  if p_parent is not null then
+    select id, post_id, parent_id into par from public.hw_comments where id = p_parent;
+    if not found or par.post_id <> p_post then return json_build_object('ok', false, 'reason', 'noparent'); end if;
+    if par.parent_id is not null then p_parent := par.parent_id; end if;   -- 답글의 답글은 같은 댓글 아래로
+  end if;
+  if exists (select 1 from public.hw_comments where user_id = auth.uid() and created_at > now() - interval '5 seconds') then return json_build_object('ok', false, 'reason', 'slow'); end if;
+  select * into me from public.hw_my_name();
+  insert into public.hw_comments (post_id, user_id, nick, title, body, parent_id) values (p_post, auth.uid(), me.nick, me.title, b, p_parent) returning id into nid;
+  update public.hw_posts set comments = comments + 1 where id = p_post returning comments into c;
+  return json_build_object('ok', true, 'id', nid, 'comments', c, 'parent', p_parent);
+end; $$;
+grant execute on function public.hw_comment_add(bigint, text, bigint) to authenticated;
+
 -- =====================================================
 -- 6) 관리자 등록 — Authentication → Users → [Add user] 로 계정을 만든 뒤,
 --    아래 이메일을 그 계정 이메일로 바꿔서 이 한 줄만 다시 실행하세요.

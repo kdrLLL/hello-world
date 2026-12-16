@@ -208,7 +208,7 @@ function renderHeaders(){
         <button class="mark" data-go="title" aria-label="타이틀로"><b>HW</b></button>
         <small>Hello<br>World<br>Online</small></div>
       <nav class="nav" aria-label="주요 메뉴">${navBtns(cur)}</nav>
-      <div class="res"><span class="online">접속 1,204</span><button class="chip" data-go="shop" aria-label="글라디 · 상점으로"><i></i><span data-gold>12,480</span></button>
+      <div class="res"><span class="online">접속 ${((window.HW&&window.HW.onlineN)?window.HW.onlineN():1).toLocaleString('ko-KR')}</span><button class="chip" data-go="shop" aria-label="글라디 · 상점으로"><i></i><span data-gold>12,480</span></button>
         <button class="icon-btn" data-go="custom" aria-label="캐릭터 꾸미기"><svg width="18" height="20" viewBox="0 0 9 10" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M2 0h5v1h1v4H7v1H2V5H1V1h1zM3 3h1v1H3zM5 3h1v1H5zM1 7h7v3H1z" fill-rule="evenodd"/></svg></button><button class="icon-btn" data-go="social" aria-label="채팅·친구"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5H20V16H10L5 20V16H4Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 10H16M8 13H13" stroke="currentColor" stroke-width="1.6"/></svg></button><button class="icon-btn" data-go="skillwin" aria-label="스킬창"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3L5 13H11L10 21L19 10H13Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button><button class="icon-btn" data-open="mail" aria-label="우편" data-anno="우편함(공지와 분리). 받지 않은 보상 수 배지"><svg width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><rect x=".75" y=".75" width="18.5" height="14.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M1 1.5l9 7 9-7" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span class="badge" data-mailbadge></span></button><button class="icon-btn" data-go="char" data-chtab="inv" aria-label="인벤토리">가방</button><button class="icon-btn" data-sndbtn aria-label="사운드 설정">${sndIcon()}</button><button class="icon-btn" data-open="settings" aria-label="설정"><span class="gear">⚙</span></button></div>
     </header>`;
   });
@@ -1448,7 +1448,7 @@ function openDM(n){ dmSel=n; scTab='whisper'; chTab='whisper'; if($('#social').c
 function renderSocial(keepInput){
   const k=keyOf(scTab,scTab==='whisper'?dmSel:grpSel); markSeen(k);
   const nav=(id,l,sub,cnt,on)=>`<button class="sc-nav ${on?'on':''}" ${id}><b>${l}</b>${sub?`<small>${sub}</small>`:''}${cnt?`<em>${cnt}</em>`:''}</button>`;
-  $('#scNav').innerHTML=`<div class="sc-sec">채널</div>${nav('data-sctab="all"','월드',`접속 ${fmt(1204)}명`,unreadOf('all'),scTab==='all')}${nav('data-sctab="party"','파티',`${party.filter(Boolean).length} / 4`,unreadOf('party'),scTab==='party')}
+  $('#scNav').innerHTML=`<div class="sc-sec">채널</div>${nav('data-sctab="all"','월드',`접속 <span data-onlinen>${fmt((window.HW&&window.HW.onlineN)?window.HW.onlineN():1)}</span>명`,unreadOf('all'),scTab==='all')}${nav('data-sctab="party"','파티',`${party.filter(Boolean).length} / 4`,unreadOf('party'),scTab==='party')}
     <div class="sc-sec">1:1 대화 <button class="sc-plus" data-scnewdm aria-label="새 1:1 대화">+</button></div>${dmThreads().map(n=>{const l=lastOf(n);return nav(`data-scdm="${esc(n)}"`,`<i class="dot ${STATUS[n]?.on?'on':''}"></i>${esc(n)}`,l?esc(l.t.slice(0,18)):'새 대화',unreadOf(n),scTab==='whisper'&&dmSel===n)}).join('')}
     <div class="sc-sec">그룹 <button class="sc-plus" data-open="grpNew" aria-label="그룹 만들기">+</button></div>${GROUPS.map(g=>{const l=lastOf(g.id);return nav(`data-scgrp="${g.id}"`,`# ${esc(g.n)}`,`${g.members.length+1}명${l?' · '+esc(l.t.slice(0,12)):''}`,unreadOf(g.id),scTab==='group'&&grpSel===g.id)}).join('')}`;
   const g=GROUPS.find(x=>x.id===grpSel);
@@ -1465,9 +1465,9 @@ function renderFriends(){
   $('#frTabs').innerHTML=[['friends',`친구 ${onN}/${fl.length}`],['reqs',`요청 ${FREQS.length}`],['feed','활동']].map(([k,l])=>`<button role="tab" aria-selected="${k===frTab}" data-frtab="${k}">${l}</button>`).join('');
   let h='';
   if(frTab==='friends'){
-    const found=frQuery?USER_POOL.filter(n=>n.includes(frQuery)&&!FRIENDS.has(n)):[];
-    h=`<form class="fr-search" id="frForm"><input id="frQ" value="${esc(frQuery)}" placeholder="캐릭터 이름으로 친구 찾기" aria-label="친구 검색"><button class="btn sm">검색</button></form>
-      ${frQuery?`<div class="fr-res">${found.length?found.map(n=>`<div class="fr"><i class="dot ${STATUS[n]?.on?'on':''}"></i><div><b>${esc(n)}</b><small>${stTxt(n)}</small></div><button class="btn sm solid" data-fradd="${esc(n)}" ${SENT_REQ.has(n)?'disabled':''}>${SENT_REQ.has(n)?'신청됨':'친구 신청'}</button></div>`).join(''):'<span class="mono">검색 결과가 없습니다</span>'}</div>`:''}
+    const PP=window.HW_PEOPLE, found=frQuery?(PP?PP.find(frQuery):USER_POOL.filter(n=>n.includes(frQuery)&&!FRIENDS.has(n))):[];
+    h=`<form class="fr-search" id="frForm"><input id="frQ" value="${esc(frQuery)}" placeholder="닉네임으로 시드 찾기" aria-label="시드 검색"><button class="btn sm">검색</button></form>
+      ${frQuery?`<div class="fr-res">${PP?(PP.loading()?'<span class="mono">찾는 중…</span>':found.length?found.map(p=>`<div class="fr"><i class="dot ${p.on?'on':''}"></i><div><b>${p.title?`<span class="hw-title">${esc(p.title)}</span>`:''}${esc(p.nick||'이름 없는 시드')}</b><small>${p.on?'접속 중':'최근 접속 '+esc(PP.ago(p.updated_at))}</small></div><button class="btn sm solid" data-plprof="${esc(p.user_id)}">프로필</button></div>`).join(''):`<span class="mono">${PP.online()?'검색 결과가 없습니다':'로그인하면 다른 시드를 찾을 수 있어요'}</span>`):(found.length?found.map(n=>`<div class="fr"><i class="dot ${STATUS[n]?.on?'on':''}"></i><div><b>${esc(n)}</b><small>${stTxt(n)}</small></div><button class="btn sm solid" data-fradd="${esc(n)}" ${SENT_REQ.has(n)?'disabled':''}>${SENT_REQ.has(n)?'신청됨':'친구 신청'}</button></div>`).join(''):'<span class="mono">검색 결과가 없습니다</span>')}</div>`:''}
       ${fl.map(n=>`<div class="fr ${STATUS[n]?.on?'':'off'}"><i class="dot ${STATUS[n]?.on?'on':''}"></i><div><b>${esc(n)}</b><small>${stTxt(n)}</small></div>
         <div class="fr-acts"><button class="btn sm" data-scdm="${esc(n)}" title="1:1 대화">1:1</button><button class="btn sm ghost" data-frmore="${esc(n)}" aria-label="${esc(n)} 더보기">⋯</button></div></div>`).join('')}`;
   }else if(frTab==='reqs'){
@@ -2853,7 +2853,7 @@ window.HW_API={
   addItems(o){ Object.entries(o||{}).forEach(([k,v])=>INV[k]=(INV[k]||0)+(+v||0)); try{ refreshInvViews() }catch(e){} }, startBattle(co){ coSel=Math.max(0,Math.min(COOP.length-1,+co||0)); go('battle') },
   mails:MAILS, refreshMail(){ renderMailBadge(); if($('#mail').classList.contains('on')) renderMail() },
   addGold(n){ WALLET.gold=Math.max(0,WALLET.gold+(+n||0)); renderWallet() }, stories:()=>ST_ALL.map(e=>({id:e.id,type:e.type,ch:e.ch,lock:e.chLock,t:e.t})), coopNames:()=>COOP.map(c=>c.n),
-  farmFig:()=>hwFarmFig(), closeAll:()=>closeAll(), get coSel(){ return coSel }, raidLock:co=>hwRaidLock(+co||0), raidNeed:()=>hwRaidNeed(),
+  farmFig:()=>hwFarmFig(), closeAll:()=>closeAll(), get coSel(){ return coSel }, raidLock:co=>hwRaidLock(+co||0), renderFriends:()=>{ try{ if($('#social').classList.contains('on')) renderFriends() }catch(e){} }, raidNeed:()=>hwRaidNeed(),
   getState:hwGetState, setState:hwSetState, freshState:hwFreshState, setName:hwSetName, get name(){ return ME }, hwName:s=>hwName(s),
   itemNames:()=>[...new Set([...Object.keys(INV),...Object.keys(ITEM)])].sort(), houses:()=>HOUSES.map(h=>[h.id,h.n]),
   snapshot(k){ return k==='nav'?hwClone(NAV):k==='shop'?{cats:[...SH_CATS],items:SHOP.map(({bought,...p})=>hwClone(p)),dealOff:DEAL_OFF}

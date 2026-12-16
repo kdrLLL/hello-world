@@ -625,11 +625,16 @@ function presenceTrack(now){
   clearTimeout(presT);
   presT=setTimeout(()=>{ HW.presCh.track({nick:HW.isAdmin?'관리자':HW.nick(),screen:document.body.dataset.screen||'',admin:!!HW.isAdmin,guest:!HW.user,at:new Date().toISOString()}).catch(()=>{}) },now?0:800);
 }
+/* 실제 접속자 수 (Supabase Presence) · 로컬 모드는 나 혼자 */
+HW.onlineN=()=>HW.sb&&HW.presence?Math.max(1,Object.keys(HW.presence).length):1;
+HW.isOnline=uid=>!!(uid&&HW.presence&&HW.presence[uid]);
 function onlineCount(){
-  const n=Object.keys(HW.presence||{}).length;
-  $$('.hdr .online').forEach(el=>{ el.textContent=`접속 ${n.toLocaleString('ko-KR')}` });
+  const n=HW.onlineN().toLocaleString('ko-KR');
+  $$('.hdr .online').forEach(el=>{ el.textContent=`접속 ${n}` });
+  $$('[data-onlinen]').forEach(el=>{ el.textContent=n });
 }
 HW.onlineCount=onlineCount;
+HW.on('screen',()=>setTimeout(onlineCount,0));
 function guestKey(){ let k=''; try{ k=sessionStorage.getItem('hw-guest-key')||'' }catch(e){} if(!k){ k='guest-'+uid('g'); try{ sessionStorage.setItem('hw-guest-key',k) }catch(e){} } return k }
 async function startOnline(){
   if(!HW.sb) return;

@@ -358,13 +358,61 @@ function startGifts(){
   setInterval(loadGifts,120000);
 }
 
+
+/* ---------------- 시드 명단 · 유저 검색 ---------------- */
+const PPL={list:null,at:0,loading:false,err:'',q:'',onlyOn:false};
+async function loadPeople(force){
+  if(!online()||PPL.loading) return;
+  if(!force&&PPL.list&&Date.now()-PPL.at<60000) return;
+  PPL.loading=true;
+  try{ const {data,error}=await HW.sb.from('hw_profiles').select('user_id,nick,title,look,ach_pts,ach_n,wins,story,hearts,streak,updated_at').order('updated_at',{ascending:false}).limit(1000); if(error) throw error; PPL.list=data||[]; PPL.err='' }
+  catch(e){ PPL.err=e.message||String(e); PPL.list=PPL.list||[] }
+  finally{ PPL.loading=false; PPL.at=Date.now() }
+  if(document.body.dataset.screen==='plaza'&&tab==='people') renderPeople();
+  API.renderFriends&&API.renderFriends();
+}
+const isOn=uid=>HW.isOnline?HW.isOnline(uid):false;
+function peopleFilter(q,onlyOn){
+  const k=String(q||'').trim().toLowerCase();
+  return (PPL.list||[]).map(p=>({...p,on:isOn(p.user_id)}))
+    .filter(p=>(!k||String(p.nick||'').toLowerCase().includes(k)||String(p.title||'').toLowerCase().includes(k))&&(!onlyOn||p.on))
+    .sort((a,b)=>(b.on-a.on)||(new Date(b.updated_at)-new Date(a.updated_at)));
+}
+window.HW_PEOPLE={
+  find(q){ if(!online()) return []; if(!PPL.list) loadPeople(); return peopleFilter(q).slice(0,30) },
+  loading:()=>online()&&!PPL.list&&PPL.loading,
+  online, ago:t=>t?ago(t):'기록 없음', reload:()=>loadPeople(true)
+};
+const personCard=p=>`<button class="pl-person ${p.on?'on':''}" data-plprof="${esc(p.user_id)}">
+    <span class="pl-person-em" aria-hidden="true">${emblem(p.look)}</span>
+    <span class="pl-person-tx"><b>${p.title?`<span class="hw-title">${esc(p.title)}</span>`:''}${esc(p.nick||'이름 없는 시드')}${HW.user&&p.user_id===HW.user.id?' <span class="pl-mut" style="font-weight:400">(나)</span>':''}</b>
+      <small><i class="pl-dot ${p.on?'on':''}"></i>${p.on?'접속 중':'최근 접속 '+ago(p.updated_at)}</small>
+      <small class="mono pl-mut">업적 ${fmt(p.ach_n)} · 승리 ${fmt(p.wins)} · ♥ ${fmt(p.hearts)}</small></span></button>`;
+function peopleListHTML(){
+  if(PPL.err) return `<p class="hw-err">불러오기 실패: ${esc(PPL.err)}</p>`;
+  if(!PPL.list) return '<p class="mono pl-mut">불러오는 중…</p>';
+  const L=peopleFilter(PPL.q,PPL.onlyOn);
+  return L.length?`<div class="pl-people">${L.slice(0,300).map(personCard).join('')}</div>${L.length>300?`<p class="pl-mut">${fmt(L.length)}명 중 300명만 보여요. 검색으로 좁혀 보세요.</p>`:''}`:`<p class="pl-mut">${PPL.q?`「${esc(PPL.q)}」에 맞는 시드가 없어요.`:PPL.onlyOn?'지금 접속 중인 시드가 없어요.':'아직 명단에 오른 시드가 없어요.'}</p>`;
+}
+function peopleSummary(){ const all=(PPL.list||[]).length, on=(PPL.list||[]).filter(p=>isOn(p.user_id)).length; return `전체 <b>${fmt(all)}</b>명 · 지금 접속 <b>${fmt(on)}</b>명` }
+function renderPeople(){ const el=$('#plPeople'); if(el) el.innerHTML=peopleListHTML(); const sm=$('#plPeopleSum'); if(sm) sm.innerHTML=peopleSummary() }
+function peopleHTML(){
+  if(!online()) return needLogin('시드 명단');
+  if(!PPL.list&&!PPL.loading) loadPeople();
+  return `<div class="pl-card"><div class="pl-h"><div><small class="eyebrow">SEED REGISTRY</small><h3>시드 명단</h3><small class="pl-mut" id="plPeopleSum">${peopleSummary()}</small></div><button class="btn sm ghost" data-plpplreload>새로고침</button></div>
+      <div class="pl-psearch"><input type="search" data-plpq value="${esc(PPL.q)}" placeholder="닉네임이나 호칭으로 검색" aria-label="시드 검색" autocomplete="off"><label class="pl-chk"><input type="checkbox" data-plpon ${PPL.onlyOn?'checked':''}> 접속 중만</label></div>
+      <div id="plPeople">${peopleListHTML()}</div>
+      <p class="pl-mut">이름을 누르면 프로필을 볼 수 있고, 하트·방명록·선물을 보낼 수 있어요. 명단은 한 번이라도 광장에 들른 시드가 올라가요.</p></div>`;
+}
+if(HW&&HW.on) HW.on('presence',()=>{ if(document.body.dataset.screen==='plaza'&&tab==='people') renderPeople() });
+
 /* ---------------- 광장 화면 ---------------- */
-const TABS=[['attend','출석 체크'],['quest','퀘스트'],['boss','주간 보스'],['lounge','라운지'],['rank','랭킹'],['coupon','쿠폰']];
+const TABS=[['attend','출석 체크'],['quest','퀘스트'],['boss','주간 보스'],['lounge','라운지'],['people','시드 명단'],['rank','랭킹'],['coupon','쿠폰']];
 function needLogin(what){ return `<div class="pl-card pl-need"><b>${esc(what)}은(는) 로그인한 계정에서 쓸 수 있어요</b><p class="pl-mut">${HW.sb?'로그인하거나 가입하면 다른 시드들과 함께할 수 있어요.':'서버(Supabase)를 연결하면 열리는 기능이에요. (관리자: README의 「Supabase 연결」)'}</p>${HW.sb&&!HW.user?'<button class="btn solid" data-acc="login">로그인 · 가입하기</button>':''}</div>` }
 function render(){
   const box=$('#plMain'); if(!box) return; if(ready) rollover();
   const n=claimableCount(), ds=todays(), qd=ds.filter(q=>S.q.dc[q.id]).length;
-  const body=tab==='attend'?attendHTML():tab==='quest'?questHTML():tab==='boss'?bossHTML():tab==='lounge'?loungeHTML():tab==='rank'?rankHTML():couponHTML();
+  const body=tab==='attend'?attendHTML():tab==='quest'?questHTML():tab==='boss'?bossHTML():tab==='lounge'?loungeHTML():tab==='rank'?rankHTML():tab==='people'?peopleHTML():couponHTML();
   box.innerHTML=`<div class="pl-wrap"><header class="pl-head"><div><small class="eyebrow">PLAZA</small><h1 class="serif">광장</h1><p class="pl-mut">매일 들러 출석하고, 퀘스트와 주간 보스로 보상을 받고, 다른 시드들과 이야기 나누는 곳</p></div>
       <div class="pl-chips"><span><b>${S.att.streak}</b>일 연속 출석</span><span>오늘 퀘스트 <b>${qd}</b>/${ds.length}</span>${n?`<span class="hot">받을 보상 <b>${n}</b></span>`:''}</div></header>
     <nav class="pl-tabs" role="tablist">${TABS.map(([k,l])=>`<button role="tab" aria-selected="${k===tab}" data-pltab="${k}">${l}</button>`).join('')}</nav>
@@ -381,9 +429,10 @@ document.addEventListener('click',async e=>{
   const ht=e.target.closest('[data-plheart]'); if(ht){ try{ const r=await rpc('hw_heart',{p_to:ht.dataset.plheart}); if(r.ok){ say('♥ 하트를 보냈어요'); window.HW_ev('heart',1); openProfile(ht.dataset.plheart) } else say(r.reason==='today'?'오늘은 이미 하트를 보냈어요':r.reason==='self'?'나에게는 보낼 수 없어요':'보낼 수 없어요') }catch(x){ say('실패: '+(x.message||x)) } return }
   const gf=e.target.closest('[data-plgift]'); if(gf){ giftForm(gf.dataset.plgift,gf.dataset.n); return }
   const gd=e.target.closest('[data-plgdel]'); if(gd){ const uid=$('#hwProf').dataset.uid; const {error}=await HW.sb.from('hw_guestbook').delete().eq('id',gd.dataset.plgdel); if(error) say('삭제 실패: '+error.message); openProfile(uid); return }
+  const pr2=e.target.closest('[data-plpplreload]'); if(pr2){ loadPeople(true); return }
   const b=e.target.closest('[data-pltab],[data-plattend],[data-plq],[data-plqall],[data-plboss],[data-plbr],[data-plreload],[data-pldel],[data-plrk]'); if(!b||!b.closest('#plaza')) return;
   const d=b.dataset;
-  if(d.pltab){ tab=d.pltab; if(tab==='boss') BOSS=null; if(tab==='lounge'&&Array.isArray(LOUNGE)) loadLounge(); if(tab==='rank') RK={}; render(); return }
+  if(d.pltab){ tab=d.pltab; if(tab==='boss') BOSS=null; if(tab==='people') loadPeople(); if(tab==='lounge'&&Array.isArray(LOUNGE)) loadLounge(); if(tab==='rank') RK={}; render(); return }
   if('plattend' in d){ attend(); return }
   if(d.plq){ claimQuest(d.plq,d.d==='1'); return }
   if('plqall' in d){ if(S.q.dc.all||!todays().every(q=>S.q.dc[q.id])) return; S.q.dc.all=Date.now(); API.addGold(DALL_GOLD); say(`일일 퀘스트 완료 보상 ${fmt(DALL_GOLD)} 글라디`); window.SFX&&window.SFX('coin'); save(); render(); badge(); return }
@@ -393,6 +442,7 @@ document.addEventListener('click',async e=>{
   if(d.plrk){ rkTab=d.plrk; render(); return }
   if(d.pldel){ if(!confirm('이 글을 삭제할까요?')) return; const {error}=await HW.sb.from('hw_lounge').delete().eq('id',d.pldel); if(error) return say('삭제 실패: '+error.message); LOUNGE=Array.isArray(LOUNGE)?LOUNGE.filter(x=>String(x.id)!==String(d.pldel)):LOUNGE; renderList(); return }
 });
+document.addEventListener('change',e=>{ const c=e.target.closest&&e.target.closest('[data-plpon]'); if(c){ PPL.onlyOn=c.checked; renderPeople() } });
 document.addEventListener('submit',e=>{
   const f=e.target;
   if(f.matches('[data-plpost]')){ e.preventDefault(); postLounge(f); return }
@@ -405,5 +455,5 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){ const el=$('#hwProf'); if(el&&!el.hidden) el.hidden=true }
   const ta=e.target.closest&&e.target.closest('[data-plpost] textarea'); if(ta&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing){ e.preventDefault(); ta.form.requestSubmit() }
 });
-document.addEventListener('input',e=>{ const ta=e.target.closest&&e.target.closest('[data-plpost] textarea'); if(ta){ const c=ta.form.querySelector('[data-plcnt]'); if(c) c.textContent=`${ta.value.length} / 300` } });
+document.addEventListener('input',e=>{ const pq=e.target.closest&&e.target.closest('[data-plpq]'); if(pq){ PPL.q=pq.value; renderPeople(); return } const ta=e.target.closest&&e.target.closest('[data-plpost] textarea'); if(ta){ const c=ta.form.querySelector('[data-plcnt]'); if(c) c.textContent=`${ta.value.length} / 300` } });
 })();

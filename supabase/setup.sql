@@ -870,6 +870,154 @@ begin
 end; $$;
 grant execute on function public.hw_comment_add(bigint, text, bigint) to authenticated;
 
+-- 12) 거래소 (실제 판매·구매 — 판매 대금은 판매자 우편함으로) -------------------
+create table if not exists public.hw_market (
+  id bigserial primary key,
+  seller uuid not null references auth.users(id) on delete cascade,
+  seller_nick text,
+  item text not null check (char_length(item) between 1 and 30),
+  qty integer not null check (qty between 1 and 999),
+  price integer not null check (price between 1 and 100000),
+  status text not null default 'open' check (status in ('open','sold','cancel')),
+  buyer uuid references auth.users(id) on delete set null,
+  buyer_nick text,
+  created_at timestamptz not null default now(),
+  done_at timestamptz
+);
+create index if not exists hw_market_open_idx on public.hw_market(status, id desc);
+create index if not exists hw_market_seller_idx on public.hw_market(seller, id desc);
+-- 판매 등록 (한 사람당 20건까지 · 총액 100,000 글라디까지 · 10초에 3건)
+create or replace function public.hw_market_list(p_item text, p_qty integer, p_price integer) returns json language plpgsql volatile security definer set search_path = public as $$
+declare me record; nid bigint;
+begin
+  if not public.hw_is_user() or not public.hw_can_play() or public.hw_banned() then return json_build_object('ok', false, 'reason', 'login'); end if;
+  if p_item is null or char_length(btrim(p_item)) < 1 or char_length(p_item) > 30 or p_item = '글라디' then return json_build_object('ok', false, 'reason', 'bad'); end if;
+  if p_qty is null or p_qty < 1 or p_qty > 999 or p_price is null or p_price < 1 or p_price::bigint * p_qty > 100000 then return json_build_object('ok', false, 'reason', 'price'); end if;
+  if (select count(*) from public.hw_market where seller = auth.uid() and status = 'open') >= 20 then return json_build_object('ok', false, 'reason', 'limit'); end if;
+  if (select count(*) from public.hw_market where seller = auth.uid() and created_at > now() - interval '10 seconds') >= 3 then return json_build_object('ok', false, 'reason', 'slow'); end if;
+  select * into me from public.hw_my_name();
+  insert into public.hw_market (seller, seller_nick, item, qty, price) values (auth.uid(), me.nick, btrim(p_item), p_qty, p_price) returning id into nid;
+  return json_build_object('ok', true, 'id', nid);
+end; $$;
+-- 등록 취소 (판매자만 · 아직 안 팔린 것만) → 물건은 브라우저가 돌려받음
+create or replace function public.hw_market_cancel(p_id bigint) returns json language plpgsql volatile security definer set search_path = public as $$
+declare r record;
+begin
+  if not public.hw_is_user() then return json_build_object('ok', false, 'reason', 'login'); end if;
+  update public.hw_market set status = 'cancel', done_at = now() where id = p_id and seller = auth.uid() and status = 'open' returning item, qty into r;
+  if not found then return json_build_object('ok', false, 'reason', 'gone'); end if;
+  return json_build_object('ok', true, 'item', r.item, 'qty', r.qty);
+end; $$;
+-- 구매: 판매 완료 처리 + 판매 대금(수수료 5% 제외)을 판매자 우편함으로
+create or replace function public.hw_market_buy(p_id bigint) returns json language plpgsql volatile security definer set search_path = public as $$
+declare r record; me record; tot integer; got integer;
+begin
+  if not public.hw_is_user() or not public.hw_can_play() or public.hw_banned() then return json_build_object('ok', false, 'reason', 'login'); end if;
+  select * into r from public.hw_market where id = p_id for update;
+  if not found or r.status <> 'open' then return json_build_object('ok', false, 'reason', 'gone'); end if;
+  if r.seller = auth.uid() then return json_build_object('ok', false, 'reason', 'self'); end if;
+  select * into me from public.hw_my_name();
+  tot := r.price * r.qty; got := floor(tot * 0.95);
+  update public.hw_market set status = 'sold', buyer = auth.uid(), buyer_nick = me.nick, done_at = now() where id = p_id;
+  insert into public.hw_gifts (to_id, from_id, nick, title, gold, items, msg)
+    values (r.seller, auth.uid(), '거래소', null, got, '{}'::jsonb, left(format('%s ×%s 판매 대금 (구매자 %s)', r.item, r.qty, coalesce(me.nick, '시드')), 80));
+  return json_build_object('ok', true, 'item', r.item, 'qty', r.qty, 'total', tot);
+end; $$;
+grant execute on function public.hw_market_list(text, integer, integer) to authenticated;
+grant execute on function public.hw_market_cancel(bigint) to authenticated;
+grant execute on function public.hw_market_buy(bigint) to authenticated;
+alter table public.hw_market enable row level security;
+drop policy if exists "market read" on public.hw_market;
+create policy "market read" on public.hw_market for select to authenticated using ((status = 'open' and public.hw_can_play()) or seller = auth.uid() or buyer = auth.uid() or public.hw_is_admin());
+grant select on public.hw_market to authenticated;
+do $$ begin
+  alter publication supabase_realtime add table public.hw_market;
+exception when duplicate_object then null; end $$;
+
+-- 13) 관계 (친구 사이에 단짝 · 연인 · 가족) · 친밀도 ------------------------------
+alter table public.hw_friends add column if not exists rel text check (rel is null or rel in ('단짝','연인','가족'));
+alter table public.hw_friends add column if not exists rel_req text check (rel_req is null or rel_req in ('단짝','연인','가족'));
+alter table public.hw_friends add column if not exists rel_from uuid;
+alter table public.hw_friends add column if not exists aff integer not null default 0;
+alter table public.hw_friends add column if not exists raids integer not null default 0;
+alter table public.hw_friends add column if not exists last_raid timestamptz;
+create table if not exists public.hw_rel_greets (
+  a uuid not null, b uuid not null, user_id uuid not null references auth.users(id) on delete cascade,
+  day date not null default (now() at time zone 'Asia/Seoul')::date,
+  primary key (a, b, user_id, day)
+);
+-- 친밀도 레벨 = 100점마다 1 (Lv.1부터) · 단짝 Lv.3 · 연인/가족 Lv.5
+create or replace function public.hw_rel_need(p_type text) returns integer language sql immutable as $$
+  select case p_type when '단짝' then 3 when '연인' then 5 when '가족' then 5 else 1 end
+$$;
+create or replace function public.hw_rel_request(p_other uuid, p_type text) returns json language plpgsql volatile security definer set search_path = public as $$
+declare x uuid := least(auth.uid(), p_other); y uuid := greatest(auth.uid(), p_other); r record;
+begin
+  if not public.hw_is_user() or not public.hw_can_play() or public.hw_banned() then return json_build_object('ok', false, 'reason', 'login'); end if;
+  select * into r from public.hw_friends where a = x and b = y and status = 'ok' for update;
+  if not found then return json_build_object('ok', false, 'reason', 'notfriend'); end if;
+  if p_type = '친구' then
+    update public.hw_friends set rel = null, rel_req = null, rel_from = null where a = x and b = y;
+    return json_build_object('ok', true, 'state', 'set');
+  end if;
+  if p_type not in ('단짝','연인','가족') then return json_build_object('ok', false, 'reason', 'bad'); end if;
+  if r.rel = p_type then return json_build_object('ok', false, 'reason', 'same'); end if;
+  if floor(r.aff / 100) + 1 < public.hw_rel_need(p_type) then return json_build_object('ok', false, 'reason', 'level'); end if;
+  if p_type = '연인' and exists (select 1 from public.hw_friends where (a = auth.uid() or b = auth.uid()) and rel = '연인' and not (a = x and b = y)) then return json_build_object('ok', false, 'reason', 'lover'); end if;
+  if r.rel_req is not null and r.rel_from = p_other and r.rel_req = p_type then   -- 상대가 같은 신청을 해 둔 상태면 바로 성립
+    update public.hw_friends set rel = p_type, rel_req = null, rel_from = null where a = x and b = y;
+    return json_build_object('ok', true, 'state', 'set');
+  end if;
+  update public.hw_friends set rel_req = p_type, rel_from = auth.uid() where a = x and b = y;
+  return json_build_object('ok', true, 'state', 'sent');
+end; $$;
+create or replace function public.hw_rel_answer(p_other uuid, p_ok boolean) returns json language plpgsql volatile security definer set search_path = public as $$
+declare x uuid := least(auth.uid(), p_other); y uuid := greatest(auth.uid(), p_other); r record;
+begin
+  if not public.hw_is_user() then return json_build_object('ok', false, 'reason', 'login'); end if;
+  select * into r from public.hw_friends where a = x and b = y and status = 'ok' for update;
+  if not found or r.rel_req is null or r.rel_from <> p_other then return json_build_object('ok', false, 'reason', 'gone'); end if;
+  if p_ok then
+    if r.rel_req = '연인' and exists (select 1 from public.hw_friends where (a = auth.uid() or b = auth.uid()) and rel = '연인' and not (a = x and b = y)) then return json_build_object('ok', false, 'reason', 'lover'); end if;
+    update public.hw_friends set rel = r.rel_req, rel_req = null, rel_from = null where a = x and b = y;
+  else
+    update public.hw_friends set rel_req = null, rel_from = null where a = x and b = y;
+  end if;
+  return json_build_object('ok', true, 'rel', case when p_ok then r.rel_req end);
+end; $$;
+-- 인사하기: 친구마다 하루 1번 (한국 시간) · 친밀도 +10
+create or replace function public.hw_rel_greet(p_other uuid) returns json language plpgsql volatile security definer set search_path = public as $$
+declare x uuid := least(auth.uid(), p_other); y uuid := greatest(auth.uid(), p_other); n integer;
+begin
+  if not public.hw_is_user() or not public.hw_can_play() then return json_build_object('ok', false, 'reason', 'login'); end if;
+  if not exists (select 1 from public.hw_friends where a = x and b = y and status = 'ok') then return json_build_object('ok', false, 'reason', 'notfriend'); end if;
+  insert into public.hw_rel_greets (a, b, user_id) values (x, y, auth.uid()) on conflict do nothing;
+  get diagnostics n = row_count;
+  if n = 0 then return json_build_object('ok', false, 'reason', 'done'); end if;
+  update public.hw_friends set aff = aff + 10 where a = x and b = y returning aff into n;
+  return json_build_object('ok', true, 'aff', n);
+end; $$;
+-- 함께 협동 전투 승리: 친구마다 1분에 1번 · 친밀도 +15 · 함께한 전투 +1
+create or replace function public.hw_rel_raid(p_others uuid[]) returns json language plpgsql volatile security definer set search_path = public as $$
+declare u uuid; c integer := 0;
+begin
+  if not public.hw_is_user() or p_others is null then return json_build_object('ok', false, 'reason', 'login'); end if;
+  foreach u in array p_others[1:3] loop
+    update public.hw_friends set aff = aff + 15, raids = raids + 1, last_raid = now()
+      where a = least(auth.uid(), u) and b = greatest(auth.uid(), u) and status = 'ok' and (last_raid is null or last_raid < now() - interval '60 seconds');
+    if found then c := c + 1; end if;
+  end loop;
+  return json_build_object('ok', true, 'n', c);
+end; $$;
+grant execute on function public.hw_rel_request(uuid, text) to authenticated;
+grant execute on function public.hw_rel_answer(uuid, boolean) to authenticated;
+grant execute on function public.hw_rel_greet(uuid) to authenticated;
+grant execute on function public.hw_rel_raid(uuid[]) to authenticated;
+alter table public.hw_rel_greets enable row level security;
+drop policy if exists "rel greets read" on public.hw_rel_greets;
+create policy "rel greets read" on public.hw_rel_greets for select to authenticated using (user_id = auth.uid());
+grant select on public.hw_rel_greets to authenticated;
+
 -- =====================================================
 -- 6) 관리자 등록 — Authentication → Users → [Add user] 로 계정을 만든 뒤,
 --    아래 이메일을 그 계정 이메일로 바꿔서 이 한 줄만 다시 실행하세요.

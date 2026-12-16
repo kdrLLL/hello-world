@@ -538,3 +538,7 @@ body.hw-fishing .scrim{background:rgba(10,19,80,.72)}
 .hw-coinv small{color:var(--blue)}.hw-coinv p{margin:0;font-size:13px}
 .hw-coinv-acts{display:flex;gap:6px;align-items:center;margin-top:8px}.hw-coinv-acts .mono{margin-left:auto;font-size:11px;color:var(--mid)}
 .co-rooms{overflow:auto}
+
+/* 확인 창은 일시정지 화면보다 위에 (전투 포기·타이틀로 확인 버튼이 가려지던 문제) */
+#confirm.layer{z-index:62}
+.scrim{z-index:45}

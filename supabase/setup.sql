@@ -1172,6 +1172,25 @@ begin
 end; $$;
 
 -- =====================================================
+-- 15) 캐릭터 이미지 공유 — 캐릭터 화면에서 넣은 이미지를 작게 줄여 프로필에 저장 (다른 사람이 프로필 · 전투 카드에서 봄)
+-- =====================================================
+alter table public.hw_profiles add column if not exists img text;
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname = 'hw_profiles_img_ck') then
+    alter table public.hw_profiles add constraint hw_profiles_img_ck check (img is null or (char_length(img) <= 200000 and img ~ '^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$'));
+  end if;
+end $$;
+create or replace function public.hw_set_img(p_img text) returns json language plpgsql volatile security definer set search_path = public as $$
+begin
+  if not public.hw_is_user() or public.hw_banned() then return json_build_object('ok', false, 'reason', 'login'); end if;
+  if p_img is not null and (char_length(p_img) > 200000 or p_img !~ '^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$') then return json_build_object('ok', false, 'reason', 'bad'); end if;
+  update public.hw_profiles set img = p_img where user_id = auth.uid();
+  if not found then return json_build_object('ok', false, 'reason', 'noprofile'); end if;
+  return json_build_object('ok', true);
+end; $$;
+grant execute on function public.hw_set_img(text) to authenticated;
+
+-- =====================================================
 -- 6) 관리자 등록 — Authentication → Users → [Add user] 로 계정을 만든 뒤,
 --    아래 이메일을 그 계정 이메일로 바꿔서 이 한 줄만 다시 실행하세요.
 -- =====================================================

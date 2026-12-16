@@ -542,3 +542,54 @@ body.hw-fishing .scrim{background:rgba(10,19,80,.72)}
 /* 확인 창은 일시정지 화면보다 위에 (전투 포기·타이틀로 확인 버튼이 가려지던 문제) */
 #confirm.layer{z-index:62}
 .scrim{z-index:45}
+
+/* 결과(보상)창이 떠 있는 동안 다른 곳은 누를 수 없음 */
+body.hw-lockdlg .chat,body.hw-lockdlg .hdr,body.hw-lockdlg .wf,body.hw-lockdlg #hwCoInv{pointer-events:none}
+/* 요트 「같이 하기」 준비 중 안내 */
+.yr-soon{margin-top:14px;display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+
+/* 요리 미니게임 (제작 › 요리) — 단색 면으로만 (그라데이션·패턴 없음) */
+.hwck{position:fixed;inset:0;z-index:70;background:rgba(10,19,80,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+.hwck[hidden]{display:none}
+.hwck-card{width:min(640px,100%);max-height:calc(100vh - 32px);overflow:auto;background:var(--paper,#f3f2ee);border:2px solid var(--ink,#151515);padding:18px 20px;display:flex;flex-direction:column;gap:12px}
+.hwck-h{display:flex;justify-content:space-between;align-items:flex-start}.hwck-h h2{margin:2px 0 0;font-size:22px}.hwck-h small{color:var(--blue)}
+.hwck-steps{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.hwck-steps li{font:600 11px var(--mono);padding:3px 8px;border:1px solid var(--line);color:var(--mid)}
+.hwck-steps li.on{border-color:var(--blue);color:var(--blue)}.hwck-steps li.done{background:var(--blue);border-color:var(--blue);color:#fff}
+.hwck-stage{display:flex;flex-direction:column;gap:10px}.hwck-stage h3{margin:0}.hwck-stage h3 em{font-style:normal;color:var(--blue);font-size:14px}
+.hwck-board{position:relative;padding:8px 0}
+.hwck-ing{display:block;width:100%;height:120px}
+.hwck-knifew{position:absolute;left:5.5%;right:5.5%;top:0;bottom:0;pointer-events:none;will-change:transform}
+.hwck-knifew i{position:absolute;left:0;top:0;bottom:22px;width:6px;margin-left:-3px;background:#151515}
+.hwck-knifew i::before{content:'';position:absolute;left:-7px;top:-4px;width:20px;height:16px;background:#7a7a7a}
+.hwck-tip{margin:0;font-size:13px;color:var(--ink2,#444)}
+.hwck-act{align-self:flex-start;min-width:150px}
+.hwck-heatrow{display:grid;grid-template-columns:150px 1fr;gap:16px;align-items:center}
+.hwck-pot{width:100%;height:auto}
+.hwck-pot path.fl{animation:hwckFl .35s ease-in-out infinite alternate;transform-origin:center bottom;transform-box:fill-box}
+@keyframes hwckFl{from{transform:scaleY(.8)}to{transform:scaleY(1.12)}}
+.hwck-gauge{position:relative;height:32px;background:#fff;border:2px solid #151515}
+.hwck-gz{position:absolute;top:0;bottom:0}.hwck-gz.good{background:#ffd54a}.hwck-gz.perfect{background:#2fbf6a}
+.hwck-needlew{position:absolute;inset:0;pointer-events:none;will-change:transform}
+.hwck-needlew i{position:absolute;left:0;top:-7px;bottom:-7px;width:4px;margin-left:-2px;background:#151515}
+.hwck-gl{display:flex;justify-content:space-between;font:500 10px var(--mono);color:var(--mid);margin-top:6px}
+.hwck-done.perfect h3{color:#1e8f4d}.hwck-done.fail h3{color:#c8321f}
+.hwck-foot{display:flex;gap:8px;justify-content:flex-end;border-top:1px solid var(--line);padding-top:10px;flex-wrap:wrap}
+@media (max-width:560px){.hwck-heatrow{grid-template-columns:1fr}.hwck-pot{max-width:180px}}
+
+/* 피드 대댓글 */
+.hwf-rep{background:none;border:0;padding:0;margin-top:2px;font:600 11px var(--mono);color:var(--mid);cursor:pointer}
+.hwf-rep:hover{color:var(--blue);text-decoration:underline}
+.hwf-replies{margin-left:22px;padding-left:12px;border-left:2px solid var(--line);display:flex;flex-direction:column}
+.hwf-cmt.hwf-reply p{font-size:13px}
+.hwf-reptag{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--blue);margin-top:6px}
+.hwf-reptag .hwf-x{position:static}
+
+/* 시안용 링크(계정·고객지원·이용약관·리소스 복구) 제거 후 빈 줄 숨김 */
+#title .links{display:none}
+
+/* 뒤로가기 버튼 (헤더 왼쪽) */
+.hdr .hw-back{font-size:18px;line-height:1;margin-right:6px}
+.hdr .hw-back:disabled{opacity:.3;cursor:default}
+/* 관계 화면 유저 검색 */
+.rel-search{margin-top:8px}.rel-search[hidden]{display:none}

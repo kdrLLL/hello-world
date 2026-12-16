@@ -298,6 +298,7 @@ async function openProfile(uid){
     el.innerHTML=`<div class="hw-letter-card pl-prof-card"><button class="icon-btn hw-letter-x" data-plx aria-label="닫기">✕</button>
       <div class="pl-prof-top">${emblem(P.look)}<div><small class="mono">CHARACTER PROFILE${me?' · 나':''}</small><h2 class="serif">${P.title?`<span class="hw-title">${esc(P.title)}</span>`:''}${esc(P.nick||'이름 없는 시드')}</h2>
         <small class="pl-mut">${P.house?`${esc(P.house)} · `:''}마지막 활동 ${ago(P.updated_at)}</small></div></div>
+      ${P.bio?`<p class="pl-bio">${esc(P.bio)}</p>`:me?'<p class="pl-bio pl-mut">캐릭터 화면에서 나를 소개하는 글을 쓸 수 있어요.</p>':''}
       <div class="pl-stats">${[['업적 점수',P.ach_pts],['업적',P.ach_n],['전투 승리',P.wins],['스토리',P.story],['연속 출석',P.streak],['하트',P.hearts]].map(([k,v])=>`<div><b>${fmt(v)}</b><span>${k}</span></div>`).join('')}</div>
       ${me?'':`<div class="pl-acts"><button class="btn solid" data-plheart="${esc(uid)}">♥ 하트 보내기</button><button class="btn" data-plgift="${esc(uid)}" data-n="${esc(P.nick||'')}">선물 보내기</button></div><div id="plGiftBox"></div>`}
       <div class="pl-h"><div><small class="eyebrow">GUESTBOOK</small><h3>방명록 <em class="mono">${G.length}</em></h3></div></div>
@@ -311,7 +312,7 @@ window.HW_openProfile=openProfile;
 /* ---------------- 선물 (받는 사람 우편함으로) ---------------- */
 const GIFT_MSG={self:'나에게는 보낼 수 없어요',nouser:'아직 광장에 온 적 없는 캐릭터예요',bad:'보낼 내용이 올바르지 않아요',limit:'오늘은 선물을 20번 모두 보냈어요',login:'로그인이 필요해요'};
 function giftForm(uid,nick){
-  const box=$('#plGiftBox'); if(!box) return; const s=API.getState(), own=Object.entries(s.inv||{}).filter(([,v])=>v>0).sort((a,b)=>a[0].localeCompare(b[0],'ko'));
+  const box=$('#plGiftBox'); if(!box) return; const s=API.getState(), own=Object.entries(s.inv||{}).filter(([k,v])=>v>0&&!(API.itemInfo&&API.itemInfo(k).bound)).sort((a,b)=>a[0].localeCompare(b[0],'ko'));
   const opt=`<option value="">아이템 선택</option>${own.map(([k,v])=>`<option value="${esc(k)}">${esc(k)} (보유 ${v})</option>`).join('')}`;
   box.innerHTML=`<form class="pl-gift" data-plgiftform data-uid="${esc(uid)}"><small class="eyebrow">GIFT → ${esc(nick)}</small>
     <div class="pl-gift-rows">${[0,1,2].map(i=>`<div class="pl-acts"><select name="i${i}" aria-label="아이템 ${i+1}">${opt}</select><input name="q${i}" type="number" min="1" value="1" aria-label="수량"></div>`).join('')}</div>

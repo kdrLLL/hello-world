@@ -1,0 +1,139 @@
+/* =====================================================
+   HELLO WORLD — 성장 · 도감 · 도움말
+   · 캐릭터 레벨 (최대 30): 협동 전투 승리 · 스토리 · 생활 활동으로 경험치 → 레벨업마다 스킬 포인트 +1 · 스탯 포인트 +2
+   · 물고기 도감: 직접 낚은 물고기만 아카이브 「물고기」에 정보가 열림
+   · 씨앗 발견: 탐사에서 발견하거나 가진 적이 있는 씨앗만 농장·보급창에서 구매 가능 (감자는 처음부터)
+   · 캐릭터 소개: 캐릭터 화면에서 쓰고, 프로필에 보임 (서버 hw_profiles.bio)
+   · 도움말 창: 헤더의 「?」
+   상태는 플레이어 진행 저장의 px 칸에 함께 저장됨
+   의존: js/game.js(HW_API) · js/hw-core.js(HW) · js/achievements.js(HW_ev)
+===================================================== */
+(()=>{
+'use strict';
+const API=window.HW_API, HW=window.HW;
+if(!API||!HW) return;
+const $=(s,r=document)=>r.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>(+n||0).toLocaleString('ko-KR');
+const online=()=>!!(HW.sb&&HW.user&&!HW.localAdmin);
+const say=m=>API.toast(m);
+const MAX=30;
+const need=l=>80+(l-1)*40;                       /* Lv.l → l+1 에 필요한 경험치 */
+const BATTLE_EXP=[150,100,70,120,200];           /* 협동 전투 종류별 (COOP 순서) */
+const fresh=()=>({clv:1,cexp:0,fish:{},fishAt:{},seeds:['감자'],wed:null});
+let P=fresh();
+
+/* ---------------- 저장 ---------------- */
+function set(px){ P=Object.assign(fresh(),px&&typeof px==='object'?JSON.parse(JSON.stringify(px)):{}); if(!Array.isArray(P.seeds)) P.seeds=['감자']; if(!P.seeds.includes('감자')) P.seeds.unshift('감자'); P.clv=Math.max(1,Math.min(MAX,+P.clv||1)); API.setMyLv&&API.setMyLv(P.clv) }
+const get=()=>JSON.parse(JSON.stringify(P));
+const save=()=>HW.savePlayer&&setTimeout(()=>HW.savePlayer(),300);
+
+/* ---------------- 캐릭터 레벨 ---------------- */
+function gain(n){
+  n=Math.round(+n||0); if(n<=0||P.clv>=MAX) return;
+  P.cexp+=n; let up=0;
+  while(P.clv<MAX&&P.cexp>=need(P.clv)){ P.cexp-=need(P.clv); P.clv++; up++ }
+  if(P.clv>=MAX) P.cexp=0;
+  if(up){ API.addSkp(up); API.addStp(up*2); API.setMyLv(P.clv); window.SFX&&window.SFX('win');
+    say(`캐릭터 Lv.${P.clv} 달성!${P.clv>=MAX?' (최대 레벨)':''} — 스킬 포인트 +${up} · 스탯 포인트 +${up*2}`); levelFx() }
+  API.rerenderChar(); save();
+}
+function levelFx(){ const el=document.createElement('div'); el.className='hwpx-lvfx'; el.setAttribute('aria-hidden','true'); el.innerHTML=`<b>LEVEL UP</b><span>Lv.${P.clv}</span>`; document.body.appendChild(el); setTimeout(()=>el.remove(),2200) }
+const battleExp=co=>BATTLE_EXP[co]||100;
+/* game.js가 부르는 이벤트에 경험치를 얹음 */
+const ev0=window.HW_ev;
+window.HW_ev=(name,n=1,x={})=>{
+  try{ if(name==='battle_win') gain(battleExp(x.co)); else if(name==='story') gain(60); else if(name==='mini_cook'||name==='yacht_multi') gain(20) }catch(e){}
+  return ev0&&ev0(name,n,x);
+};
+
+function charHTML(){
+  const pct=P.clv>=MAX?100:Math.round(P.cexp/need(P.clv)*100);
+  return `<div class="hwpx-char"><div class="hwpx-lv"><small class="eyebrow">CHARACTER LEVEL</small><h3>Lv.${P.clv}<small> / ${MAX}</small></h3></div>
+    <div class="hwpx-exp"><div class="meter"><i style="width:${pct}%"></i></div><small class="mono">${P.clv>=MAX?'최대 레벨이에요':`다음 레벨까지 <b>${fmt(need(P.clv)-P.cexp)}</b> EXP · ${fmt(P.cexp)} / ${fmt(need(P.clv))}`}</small>
+      <small class="hwpx-hint">레벨이 오를 때마다 스킬 포인트 +1 · 스탯 포인트 +2 · 경험치는 협동 전투 승리·스토리·생활 활동으로 얻어요 <button class="hwpx-q" data-hwhelp="lv">도움말</button></small></div>
+    ${online()?`<form class="hwpx-bio" data-pxbio><label class="eyebrow" for="pxBio">캐릭터 소개 · 프로필에 보여요</label><textarea id="pxBio" name="b" maxlength="200" rows="2" placeholder="나를 한두 줄로 소개해 보세요 (200자)">${esc(BIO.v||'')}</textarea><div><small class="mono" data-pxbion>${(BIO.v||'').length} / 200</small><button class="btn sm solid">소개 저장</button></div></form>`:''}</div>`;
+}
+/* ---------------- 캐릭터 소개 ---------------- */
+const BIO={v:null,loaded:false,broken:false};
+async function loadBio(){ if(!online()||BIO.loaded) return; BIO.loaded=true;
+  try{ const {data,error}=await HW.sb.from('hw_profiles').select('bio').eq('user_id',HW.user.id).maybeSingle(); if(error) throw error; BIO.v=data&&data.bio||''; API.rerenderChar() }catch(e){ BIO.broken=true } }
+async function saveBio(f){
+  const b=f.b.value.trim().slice(0,200); const btn=f.querySelector('button'); btn.disabled=true;
+  try{ const {data,error}=await HW.sb.rpc('hw_set_bio',{p_bio:b}); if(error) throw error; if(!data||!data.ok) throw new Error('저장할 수 없어요'); BIO.v=b; say('캐릭터 소개를 저장했어요') }
+  catch(e){ say(/hw_set_bio|function/.test(e.message||'')?'서버 준비가 필요해요 (관리자: setup.sql 실행)':'실패: '+(e.message||e)) }
+  finally{ btn.disabled=false }
+}
+
+/* ---------------- 물고기 도감 ---------------- */
+const FISH_INFO={
+ '붕어':['저수 호수 얕은 곳','「아크가 처음 물을 채웠을 때부터 살던 붕어.」','지구에서 냉동 수정란으로 가져온 첫 물고기 중 하나. 어디서나 잘 자라 시드들의 첫 낚시 상대가 돼요.'],
+ '송어':['저수 호수 유입구','「차가운 물살을 거슬러 오른다.」','엔진 냉각탑에서 내려오는 찬물을 좋아해요. 살이 단단해서 스테이크로 인기가 많아요.'],
+ '유리피라미':['저수 호수 수면','「빛을 받으면 뼈까지 비친다.」','오르비스-7의 맑은 물에 적응하며 몸이 투명해진 작은 피라미. 떼로 다녀요.'],
+ '이끼붕어':['호수 가장자리 수초','「등 위에 작은 정원이 자란다.」','느리게 헤엄치는 탓에 등에 이끼가 자라요. 이끼 덕분에 오히려 천적을 피해요.'],
+ '은어':['맑은 물길','「수박 향이 난다는 소문이 있다.」','바위의 이끼를 갉아 먹고 살아요. 아크 생태 관리관 오르가 가장 아끼는 물고기.'],
+ '백화송사리':['백화가 번진 물웅덩이','「하얗게 죽은 물에서도 살아 있었다.」','백화 현상 속에서도 살아남은 유일한 물고기. 관리관들은 이 송사리에서 백화의 비밀을 찾고 있어요.'],
+ '안개빙어':['새벽 안개 낀 수면','「안개가 걷히면 사라진다.」','새벽 안개가 낄 때만 떼로 올라와요. 몸이 얼음처럼 차가워요.'],
+ '메기':['호수 바닥 진흙','「수염으로 세상을 읽는다.」','어두운 바닥에서 수염으로 먹이를 찾아요. 비가 오기 전엔 유난히 활발해요.'],
+ '녹청뱀장어':['녹슨 배관 틈','「아크의 배관이 집이다.」','오래된 배관 틈에서 자라 몸이 녹청빛으로 물들었어요. 미끌미끌해서 놓치기 쉬워요.'],
+ '연어':['상류 물길','「태어난 곳으로 돌아간다.」','호수와 상류를 오가며 사는 연어. 기름진 살이 일품이에요.'],
+ '노을쏘가리':['해 질 녘 바위 그늘','「노을을 등에 지고 다닌다.」','붉은 줄무늬가 노을을 닮은 사나운 쏘가리. 낚싯줄을 끊는 일이 잦아요.'],
+ '수정게':['호수 동굴 입구','「등딱지 너머로 심장이 보인다.」','등딱지가 수정처럼 투명한 민물 게. 세공사들이 껍데기를 탐내요.'],
+ '황금잉어':['저수 호수 한가운데','「수면이 금빛으로 일렁이면 그가 있다.」','아주 드물게 나타나는 금빛 잉어. 낚으면 그날은 운이 좋다고 해요.'],
+ '냉각수 잉어':['엔진 냉각수 배출구','「아크의 온기로 자랐다.」','엔진에서 나오는 따뜻한 물 덕분에 겨울에도 살이 오른 잉어.'],
+ '별비늘농어':['별이 지는 언덕 아래 호수','「밤마다 비늘이 별을 흉내 낸다.」','떨어진 별가루를 먹고 자라 비늘마다 작은 빛이 박혀 있어요.'],
+ '심연아귀':['호수 가장 깊은 곳','「어둠 속의 등불은 미끼다.」','빛이 닿지 않는 깊이에서 등불을 흔들며 먹이를 기다려요. 「심연 아귀왕」의 작은 친척.'],
+ '오르비스 철갑상어':['깊은 호수 바닥','「이 행성이 원래 품고 있던 생명.」','테라포밍 이전부터 오르비스-7에 살던 토착종. 몸이 갑옷처럼 단단하고 엄청나게 무거워요.'],
+ '무지개 정령어':['비 갠 뒤의 호수','「물빛이 일곱 색으로 갈라진다.」','비가 갠 직후에만 모습을 보인다는 전설의 물고기. 본 시드는 손에 꼽아요.']
+};
+const RANK=l=>l>=22?'★★★★★':l>=15?'★★★★':l>=9?'★★★':l>=4?'★★':'★';
+function fishCaught(n){ const first=!P.fish[n]; P.fish[n]=(P.fish[n]||0)+1; if(first){ const d=new Date(); P.fishAt[n]=`${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()}`; say(`새 어종 「${n}」 — 아카이브 물고기 도감에 기록했어요`); API.renderArchive() } save() }
+const seen=n=>!!P.fish[n];
+function archiveSync(AR){
+  const tab=AR.find(t=>t&&t.name==='물고기'); const F=window.HW_FISHES, LV=window.HW_FISH_LV||{}; if(!tab||!F) return;
+  const old={}; (tab.items||[]).forEach(it=>{ if(it&&it.name&&FISH_INFO[it.name]) old[it.name]=it });
+  tab.items=F.map(f=>{ const n=f[0], o=old[n]||{}, I=FISH_INFO[n]||['저수 호수','','']; const lv=LV[n]||1;
+    if(!seen(n)) return {name:'???',locked:true,type:'물고기',found:`낚시 숙련도 Lv.${lv}부터`,place:'—',quote:'「아직 낚아 본 적 없는 물고기.」',desc:'직접 낚으면 도감에 정보가 기록돼요.'};
+    return {name:n,locked:false,img:o.img,type:`물고기 · ${RANK(lv)}`,found:`처음 낚은 날 ${P.fishAt[n]||'—'} · 지금까지 ${P.fish[n]}마리`,place:I[0],quote:o.quote||I[1],desc:o.desc||`${I[2]}\n\n낚시 숙련도 Lv.${lv}부터 낚을 수 있어요. 손맛: ${f[5]}.`};
+  });
+}
+
+/* ---------------- 씨앗 발견 ---------------- */
+function seedKnown(c){ if(c==='감자'||P.seeds.includes(c)) return true; if((API.invCount(c+' 씨앗')||0)>0){ P.seeds.push(c); return true } return false }
+function seedsFrom(got){ const out=[]; Object.keys(got||{}).forEach(k=>{ const m=k.match(/^(.+) 씨앗$/); if(m&&!P.seeds.includes(m[1])){ P.seeds.push(m[1]); out.push(m[1]+' 씨앗') } }); if(out.length) save(); return out }
+
+/* ---------------- 도움말 ---------------- */
+const HELP=[
+ ['lv','캐릭터 레벨 · 경험치',`<p>캐릭터 레벨은 <b>최대 Lv.30</b>이에요. 경험치는 이렇게 얻어요.</p><ul><li>협동 전투 승리: 유충 떼 70 · 갑각충 떼 100 · 협곡 포식자 120 · 아르케 150 · 아귀왕 200</li><li>스토리 에피소드 클리어: 60</li><li>생활 활동(농사·낚시·탐사·채광): 숙련도 경험치의 절반</li><li>요트 「같이 하기」·요리: 20</li></ul><p>남은 경험치는 <b>캐릭터 › 스탯</b> 맨 위에서 볼 수 있어요.</p>`],
+ ['skp','스킬 포인트 · 스탯 포인트',`<ul><li><b>스킬 포인트</b>: 캐릭터 레벨이 오를 때마다 <b>+1</b>. 헤더의 번개 아이콘(스킬창)에서 새 스킬을 배우거나 레벨을 올려요. 「포인트 초기화」로 돌려받을 수 있어요.</li><li><b>스탯 포인트</b>: 레벨이 오를 때마다 <b>+2</b>. 캐릭터 › 스탯에서 + 로 나눈 뒤 「확정」을 눌러요.</li><li>전투 스킬 바(1~4)는 스킬창 아래 LOADOUT에서 바꿔요.</li></ul>`],
+ ['life','생활 숙련도',`<ul><li>농사·낚시·탐사·채광·제작·요리·세공은 각각 숙련도가 있어요. 경험치 100마다 1레벨, <b>최대 Lv.30</b>.</li><li>생활 화면에서 「다음 레벨까지」 남은 경험치를 볼 수 있어요.</li><li><b>낚시</b>: 레벨이 오를수록 새 어종이 나와요 (도감 18종).</li><li><b>탐사</b>: 5레벨마다 동시에 보낼 수 있는 탐사대가 1팀씩 늘어요 (최대 4팀).</li><li><b>농사</b>: Lv.6부터 수확량 +1.</li></ul>`],
+ ['st','스태미나',`<ul><li>농사·낚시·탐사·채광을 할 때 스태미나를 써요. 최대 100.</li><li>가만히 있으면 <b>2.4초마다 1</b>씩 회복돼요 (다 차는 데 약 4분).</li><li>요리를 먹으면 바로 회복돼요 (가방 › 제작 › 요리, 또는 인벤토리에서 「먹기」).</li></ul>`],
+ ['battle','전투 · 보스 패턴',`<ul><li>1~3 스킬 · 4 궁극기(게이지가 차면) · Space 회피 · Esc 일시정지.</li><li>보스가 기술을 쓰면 위에 이름과 대응법이 떠요.<br>· 내려찍기 · 꼬리 휩쓸기(2연타) · 돌진 · 백화 포자(중독) → <b>Space 회피</b><br>· 포효(SP 감소) · 재생(보스 회복) → <b>시전 차단</b> 스킬(관통·천둥의 심판·정화 등)<br>· 대지 진동 → 회피 불가, <b>방어·철벽·보호막</b>으로 버티기</li><li>보스 체력 50% 아래(PHASE 2)부터 기술이 잦아지고, 25% 아래에선 격노해 더 아파요.</li><li>중독은 「정화」로 풀 수 있어요.</li></ul>`],
+ ['craft','제작 · 요리 · 세공',`<ul><li>제작 목록의 각 아이템 아래에 무엇에 쓰는지 설명이 있어요.</li><li><b>요리</b>: 재료 손질(칼이 점선을 지날 때 썰기) → 불 조절. 결과가 좋을수록 숙련도가 많이 올라요.</li><li><b>세공</b>: 원석 깎기(빛나는 면이 맞춰질 때 깎기) → 광내기(초록 구간에서 멈추기). 「완벽」이면 하나 더 나올 수 있어요.</li><li>「빨리 완성」은 미니게임 없이 보통 품질로 만들어요.</li></ul>`],
+ ['seed','씨앗 · 물고기 도감',`<ul><li>감자 씨앗 말고는 <b>탐사에서 처음 발견해야</b> 농장·보급창에서 살 수 있어요. 탐사지마다 나오는 씨앗이 달라요.</li><li>물고기는 <b>직접 낚아야</b> 아카이브 › 물고기에 이름과 정보가 기록돼요.</li></ul>`],
+ ['social','친구 · 관계 · 결혼',`<ul><li>친구와 인사하기·함께 전투로 친밀도를 쌓아 단짝(Lv.3)·연인·가족(Lv.5) 관계를 맺어요.</li><li><b>청혼</b>: 연인 · 친밀도 Lv.7 · 「약혼 반지」(세공 Lv.3)가 있으면 관계 창에서 청혼할 수 있어요. 받아들이면 약혼.</li><li><b>결혼식</b>: 지도 › <b>별빛 예배당</b>에서 날짜를 정하고 청첩장을 보내요. 식에서 두 사람이 서약하고 반지를 교환하면 부부가 되고 전용 「결혼 반지」를 받아요. 하객은 꽃잎·폭죽·박수로 축하할 수 있어요.</li></ul>`],
+ ['trade','거래 · 우편',`<ul><li>거래소에 올린 물건이 팔리면 판매 대금이 <b>우편함</b>으로 와요.</li><li>1:1 거래는 두 사람 모두 잠금 → 확정해야 교환돼요.</li><li>선물·청첩장도 우편함으로 와요.</li></ul>`]
+];
+function help(sec){
+  let el=$('#hwHelp'); if(!el){ el=document.createElement('div'); el.id='hwHelp'; el.className='hw-letter hwpx-help'; el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true'); document.body.appendChild(el) }
+  el.hidden=false;
+  el.innerHTML=`<div class="hw-letter-card hwpx-help-card"><button class="icon-btn hw-letter-x" data-hwhelpx aria-label="닫기">✕</button><small class="mono">HELP</small><h2 class="serif">도움말</h2>
+    <nav class="hwpx-help-nav">${HELP.map(([k,t])=>`<button data-hwhelpgo="${k}">${t}</button>`).join('')}</nav>
+    <div class="hwpx-help-body">${HELP.map(([k,t,h])=>`<section id="hwh-${k}"><h3>${t}</h3>${h}</section>`).join('')}</div></div>`;
+  if(sec){ const s=el.querySelector('#hwh-'+sec); if(s) setTimeout(()=>s.scrollIntoView({block:'start'}),20) }
+}
+
+document.addEventListener('click',e=>{
+  const h=e.target.closest('[data-hwhelp]'); if(h){ e.preventDefault(); help(h.dataset.hwhelp||''); return }
+  if(e.target.closest('[data-hwhelpx]')||e.target.id==='hwHelp'){ $('#hwHelp').hidden=true; return }
+  const go=e.target.closest('[data-hwhelpgo]'); if(go){ const s=document.querySelector('#hwh-'+go.dataset.hwhelpgo); s&&s.scrollIntoView({behavior:'smooth',block:'start'}) }
+});
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ const el=$('#hwHelp'); if(el&&!el.hidden){ el.hidden=true; e.stopPropagation() } } },true);
+document.addEventListener('submit',e=>{ const f=e.target.closest('[data-pxbio]'); if(!f) return; e.preventDefault(); saveBio(f) });
+document.addEventListener('input',e=>{ if(e.target.id==='pxBio'){ BIO.v=e.target.value; const c=document.querySelector('[data-pxbion]'); if(c) c.textContent=`${e.target.value.length} / 200` } });
+if(HW.on){ HW.on('screen',id=>{ if(id==='char') loadBio() }); HW.on('playerLoaded',()=>{ BIO.loaded=false }) }
+
+window.HW_PX={get,set,gain,battleExp,charHTML,fish:fishCaught,seen,archiveSync,seedKnown,seedsFrom,help,get lv(){return P.clv},
+  get wed(){return P.wed}, setWed(w){ P.wed=w; save() }, levelFx};
+if(window.HW_PX_PENDING) set(window.HW_PX_PENDING); else API.setMyLv&&API.setMyLv(P.clv);
+})();

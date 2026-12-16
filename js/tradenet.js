@@ -48,13 +48,13 @@ function liveMarket(){
 function renderMarket(){
   const pane=$('#trPane'); if(!pane) return;
   if(!M.ready){ pane.innerHTML='<p class="mono">거래소 불러오는 중…</p>'; if(!M.busy){ M.busy=true; loadMarket().finally(()=>M.busy=false) } return }
-  const L=(M.list||[]).filter(m=>M.cat==='전체'||API.itemInfo(m.item).cat===M.cat);
-  const own=Object.entries(inv()).filter(([n,v])=>v>0&&n!=='글라디');
+  const L=(M.list||[]).filter(m=>(M.cat==='전체'||API.itemInfo(m.item).cat===M.cat)&&(!M.q||m.item.includes(M.q)||String(m.seller_nick||'').includes(M.q)));
+  const own=Object.entries(inv()).filter(([n,v])=>v>0&&n!=='글라디'&&!API.itemInfo(n).bound);
   if(!M.sell||!(inv()[M.sell]>0)) M.sell=own[0]?own[0][0]:null;
   const open=M.mine.filter(m=>m.status==='open'), done=M.mine.filter(m=>m.status==='sold').slice(0,5);
   const base=M.sell?Math.max(1,Math.round((API.itemInfo(M.sell).price||10)*1.2)):10;
   pane.innerHTML=`<div class="mk-wrap"><div>
-    <div class="iv-tool"><div class="seg" role="group" aria-label="분류">${CATS.map(c=>`<button data-tncat="${c}" aria-pressed="${c===M.cat}">${c}</button>`).join('')}</div><span class="mono grow">${L.length}건 등록됨 · 실시간</span><button class="btn sm ghost" data-tnreload>새로고침</button></div>
+    <div class="iv-tool"><div class="seg" role="group" aria-label="분류">${CATS.map(c=>`<button data-tncat="${c}" aria-pressed="${c===M.cat}">${c}</button>`).join('')}</div><input class="tn-q" type="search" data-tnq value="${esc(M.q||'')}" placeholder="아이템·판매자 검색" aria-label="거래소 검색"><span class="mono grow">${L.length}건 등록됨 · 실시간</span><button class="btn sm ghost" data-tnreload>새로고침</button></div>
     <div class="mk-list">${L.length?L.map(m=>{ const mine=m.seller===me(), tot=m.price*m.qty, poor=gold()<tot;
       return `<div class="mk-row"><div class="mk-it">${card(m.item,m.qty)}</div>
       <div><b>${esc(m.item)}${m.qty>1?` ×${m.qty}`:''}</b><small>${esc(API.itemInfo(m.item).cat||'재료')} · 판매자 <button class="hw-chat-who" data-plprof="${esc(m.seller)}">${esc(m.seller_nick||'시드')}</button>${mine?' (나)':''}</small></div>
@@ -193,7 +193,7 @@ function renderDirect(){
     if(PP&&PP.reload&&Date.now()-(T.lastReload||0)>15000){ T.lastReload=Date.now(); PP.reload(); setTimeout(()=>{ if(on()&&(!T.s||T.s.state!=='open')) render() },900) }
     return;
   }
-  const I=inv(), own=Object.entries(I).filter(([n,v])=>v-(s.mine[n]||0)>0&&n!=='글라디');
+  const I=inv(), own=Object.entries(I).filter(([n,v])=>v-(s.mine[n]||0)>0&&n!=='글라디'&&!API.itemInfo(n).bound);
   const offer=(o,mine)=>`${Object.entries(o).map(([n,q])=>`<button class="of" ${mine?`data-tnrm="${esc(n)}"`:'disabled'}>${card(n,q)}</button>`).join('')}${Array.from({length:Math.max(0,8-Object.keys(o).length)},()=>'<span class="of void"></span>').join('')}`;
   const both=s.lockMe&&s.lockThem;
   pane.innerHTML=`<div class="dt-win">
@@ -236,7 +236,7 @@ document.addEventListener('change',e=>{
   if(e.target.id==='tnItem'){ M.sell=e.target.value; renderMarket() }
   if(e.target.id==='tnGold'&&T.s&&T.s.state==='open'){ T.s.myGold=Math.max(0,Math.min(gold(),100000,Math.floor(+e.target.value||0))); pushOffer() }
 });
-document.addEventListener('input',e=>{ if(e.target.id==='tnQty'||e.target.id==='tnPrice') calc() });
+document.addEventListener('input',e=>{ if(e.target.id==='tnQty'||e.target.id==='tnPrice') calc(); if(e.target.matches&&e.target.matches('[data-tnq]')){ M.q=e.target.value.trim(); const pos=e.target.selectionStart; renderMarket(); const n=document.querySelector('[data-tnq]'); if(n){ n.focus(); try{n.setSelectionRange(pos,pos)}catch(_){} } } });
 if(HW.on){
   HW.on('presence',()=>{ const s=T.s; if(s&&s.state!=='incoming'&&HW.presence&&!HW.isOnline(s.with)){ T.s=null; hidePopup(); say(`${s.nick}님의 접속이 끊겨 거래가 취소됐어요`); render() } else if($('#trade')&&$('#trade').classList.contains('on')&&!s) render() });
   HW.on('playerLoaded',()=>{ if(!online()) return; setTimeout(()=>{ const n=API.marketLocalRefund(); if(n){ say(`서버 연결 전에 등록해 둔 판매 물품 ${n}건을 가방으로 돌려드렸어요 — 거래소에서 다시 등록해 주세요`); HW.savePlayer&&HW.savePlayer() } },800) });

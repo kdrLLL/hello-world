@@ -44,9 +44,28 @@ const ICON={
  necklace:'M5 3C5 9 8 12 12 12C16 12 19 9 19 3M12 12L9 16L12 21L15 16Z',
  bowl:'M3 11H21A9 8 0 0 1 3 11ZM8 20H16M9 8C9 6 10 6 10 4M14 8C14 6 15 6 15 4',
  ring:'M12 8A6.5 6.5 0 1 0 12.01 8ZM9 8L10.5 4H13.5L15 8',
- gem:'M7 4H17L21 9L12 21L3 9ZM3 9H21M9 4L12 9L15 4M12 9V21'
+ gem:'M7 4H17L21 9L12 21L3 9ZM3 9H21M9 4L12 9L15 4M12 9V21',
+ ore:'M4 16L8 8L14 6L20 11L18 18L9 20ZM8 8L11 13L14 6M11 13L18 18M11 13L9 20',
+ coal:'M5 15L8 9L13 7L18 10L19 16L13 19L7 18ZM10 12L12 14M14 11L15 13',
+ dust:'M8 4L9 7L12 8L9 9L8 12L7 9L4 8L7 7ZM16 12L17 15L20 16L17 17L16 20L15 17L12 16L15 15Z',
+ shard:'M6 4L16 3L19 10L12 21L5 14ZM6 4L12 11L19 10M12 11V21',
+ mush:'M4 12A8 7 0 0 1 20 12ZM10 12V19A2 2 0 0 0 14 19V12M8 9.5V9.6M13 8V8.1M16 10V10.1',
+ herb:'M12 21V8M12 14C9 14 6 12 6 8C9 8 12 10 12 14ZM12 11C15 11 18 9 18 5C15 5 12 7 12 11Z',
+ bracelet:'M4 12A8 5 0 0 1 20 12A8 5 0 0 1 4 12ZM7 12A5 2.5 0 0 1 17 12A5 2.5 0 0 1 7 12Z',
+ rope:'M12 4A8 8 0 1 0 20 12M12 8A4 4 0 1 0 16 12M20 12V20',
+ bait:'M5 18C5 14 9 14 9 10S13 6 13 10S17 14 17 10M17 10V6',
+ letter:'M3 6H21V18H3ZM3 6L12 13L21 6M10 15.5C10 14 12 14 12 15.2C12 14 14 14 14 15.5C14 17 12 18 12 18S10 17 10 15.5Z',
+ cake:'M4 21H20V14H4ZM6 14V10H18V14M12 10V6M12 3.5V3.6M4 17C7 18 9 16 12 17S17 18 20 17',
+ bell:'M6 17V11A6 6 0 0 1 18 11V17L20 19H4ZM10 21H14M12 3V5',
+ shell:'M4 14A8 6 0 0 1 20 14ZM6 14L4 18M10 14L9 19M14 14L15 19M18 14L20 18M7 9L5 5M17 9L19 5',
+ lure:'M3 14C6 9 12 8 16 13C12 18 6 18 3 14ZM16 13L21 10V16M8 10C8 6 11 4 14 4M14 3V3.1M6 13V13.1',
+ claw:'M5 20C5 12 9 6 16 4C13 8 12 12 13 16M9 20C10 14 13 11 19 9C16 12 15 15 16 19',
+ bug:'M8 7A4 4 0 0 1 16 7ZM6 9H18V15A6 6 0 0 1 6 15ZM12 9V21M6 12H3M18 12H21M6 16L3 18M18 16L21 18M9 4L8 2M15 4L16 2',
+ worm:'M3 15C5 11 8 11 10 15S15 19 17 15S20 11 21 13M20 11V11.1',
+ can:'M7 5H17V20H7ZM7 8H17M7 17H17',
+ bag:'M5 8H19L18 21H6ZM9 8V6A3 3 0 0 1 15 6V8'
 };
-const KW=[[/씨앗/,'seed'],[/곡괭이/,'pick'],[/낚싯대|찌/,'rod'],[/랜턴/,'lamp'],[/물뿌리개|비료/,'sprout'],[/밧줄/,'hook'],[/빵|차$|샐러드|리조또|죽$|타르트|매운탕|화채|정식|튀김|스테이크|구이|수프|볶음|스튜/,'bowl'],[/귀걸이|티아라/,'ring'],[/석탄|파편|별가루/,'crystal'],[/약초|버섯/,'plant'],[/밀$|토마토|양배추|옥수수|호박|딸기|수박/,'veg'],[/은어|메기|연어|잉어/,'fish'],[/수프|볶음|구이|스테이크|스튜/,'bowl'],[/반지|팔찌|브로치/,'ring'],[/원석|감정/,'gem'],[/검$/,'sword'],[/투구/,'helmet'],[/갑옷/,'armor'],[/망토/,'cape'],[/목걸이/,'necklace'],[/소파/,'sofa'],[/침대/,'bed'],[/조명/,'lamp'],[/화분|정원/,'plant'],[/러그/,'rug'],[/책장/,'shelf'],[/의자/,'chair'],[/씨앗/,'seed'],[/목재/,'wood'],[/광석|광물/,'crystal'],[/물약/,'potion'],[/미끼/,'hook'],[/낚싯대/,'rod'],[/곡괭이/,'pick'],[/지도/,'map'],[/붕어|송어|물고기/,'fish'],[/감자|당근|작물/,'veg'],[/패키지/,'box'],[/사건|기록/,'scroll']];
+const KW=[[/씨앗/,'seed'],[/곡괭이/,'pick'],[/낚싯대|찌/,'rod'],[/약혼 반지|결혼 반지/,'ring'],[/청첩장|편지|초대/,'letter'],[/케이크/,'cake'],[/빵|차$|샐러드|리조또|죽$|타르트|매운탕|화채|정식|튀김|스테이크|구이|수프|볶음|스튜/,'bowl'],[/팔찌/,'bracelet'],[/귀걸이|티아라|반지|브로치/,'ring'],[/랜턴/,'lamp'],[/물뿌리개|비료/,'sprout'],[/밧줄/,'rope'],[/미끼/,'bait'],[/석탄/,'coal'],[/별가루/,'dust'],[/파편/,'shard'],[/약초/,'herb'],[/버섯/,'mush'],[/원석|감정/,'gem'],[/광석|광물/,'ore'],[/수정게/,'shell'],[/붕어|송어|피라미|은어|송사리|빙어|메기|뱀장어|연어|쏘가리|잉어|농어|아귀|철갑상어|정령어|물고기/,'fish'],[/밀$|토마토|양배추|옥수수|호박|딸기|수박|감자|당근|작물/,'veg'],[/빵|차$|샐러드|리조또|죽$|타르트|매운탕|화채|정식|튀김|스테이크|구이|수프|볶음|스튜/,'bowl'],[/귀걸이|티아라/,'ring'],[/석탄|파편|별가루/,'crystal'],[/약초|버섯/,'plant'],[/밀$|토마토|양배추|옥수수|호박|딸기|수박/,'veg'],[/은어|메기|연어|잉어/,'fish'],[/수프|볶음|구이|스테이크|스튜/,'bowl'],[/반지|팔찌|브로치/,'ring'],[/원석|감정/,'gem'],[/검$/,'sword'],[/투구/,'helmet'],[/갑옷/,'armor'],[/망토/,'cape'],[/목걸이/,'necklace'],[/소파/,'sofa'],[/침대/,'bed'],[/조명/,'lamp'],[/화분|정원/,'plant'],[/러그/,'rug'],[/책장/,'shelf'],[/의자/,'chair'],[/씨앗/,'seed'],[/목재/,'wood'],[/광석|광물/,'crystal'],[/물약/,'potion'],[/미끼/,'hook'],[/낚싯대/,'rod'],[/곡괭이/,'pick'],[/지도/,'map'],[/붕어|송어|물고기/,'fish'],[/감자|당근|작물/,'veg'],[/패키지/,'box'],[/사건|기록/,'scroll']];
 const iconFor=t=>{for(const [r,k] of KW) if(r.test(t)) return k; return 'box'};
 /* 아이콘 타일: 밝은 블루 그라데이션 + 하프톤 + 라인 아이콘 */
 const tile=(k,dark)=>svg(100,100,`<rect width='100' height='100' fill='${dark?B:'#e4eaff'}'/>
@@ -125,7 +144,35 @@ const crLarva=svg(200,200,`${CR_DEFS}<circle cx='100' cy='100' r='96' fill='none
  ${crWorm([[150,92],[160,108],[158,126],[148,140],[134,150]],11)}
  <g>${crWorm([[100,70],[100,92],[96,114],[100,136],[108,154],[120,166],[134,172]],17)}<animateTransform attributeName='transform' type='translate' values='0 0;0 -5;0 0' dur='2s' repeatCount='indefinite'/></g>
  ${[[40,52],[160,48],[132,40],[70,38],[178,120]].map(([x,y],i)=>`<circle cx='${x}' cy='${y}' r='${i%2?2.4:1.8}' fill='#fff' opacity='.85'><animate attributeName='cy' values='${y};${y-10};${y}' dur='${3+i*.4}s' repeatCount='indefinite'/></circle>`).join('')}`,'xMidYMid meet');
-const CREATURE=[crArke,crSwarm,crLarva];
+/* 3 · 안개 협곡 포식자 — 안개 속을 뛰어다니는 낫발톱 사냥꾼 */
+const crRaptor=svg(200,200,`${CR_DEFS}<circle cx='100' cy='100' r='96' fill='none' stroke='#9fb2ff' stroke-width='.8'/>
+ ${[[30,150,140],[50,168,110],[120,172,70]].map(([x,y,w],i)=>`<rect x='${x}' y='${y}' width='${w}' height='6' rx='3' fill='#cddbff' opacity='${.35-i*.08}'><animate attributeName='x' values='${x};${x+12};${x}' dur='${5+i}s' repeatCount='indefinite'/></rect>`).join('')}
+ <g><animateTransform attributeName='transform' type='translate' values='0 0;0 -5;0 0' dur='1.4s' repeatCount='indefinite'/>
+  <path d='M70 112 L 26 96 L 34 108 L 18 110 L 66 126 Z' fill='url(#cs)' stroke='#cddbff' stroke-width='1.4' stroke-linejoin='round'/>
+  <ellipse cx='96' cy='112' rx='36' ry='24' fill='url(#cs)' stroke='#cddbff' stroke-width='1.6'/>
+  ${[0,1,2,3].map(i=>`<path d='M${80+i*10} 92 l 5 -10 l 5 10' fill='#9fb2ff'/>`).join('')}
+  <path d='M120 100 Q 134 78 150 70 L 176 74 L 170 86 L 150 88 Q 140 96 132 116 Z' fill='url(#cs)' stroke='#cddbff' stroke-width='1.6' stroke-linejoin='round'/>
+  <path d='M152 86 l 4 6 l 4 -5 l 4 5 l 4 -6' fill='none' stroke='#fff' stroke-width='1.6' stroke-linejoin='round'/>
+  <circle cx='158' cy='77' r='3.2' fill='url(#cc)'><animate attributeName='r' values='2.6;4;2.6' dur='1.6s' repeatCount='indefinite'/></circle>
+  <path d='M86 132 l -8 22 l -10 4 M86 154 l 6 4 M110 130 l 6 22 l 12 2 M116 152 l -4 6' fill='none' stroke='#9fb2ff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/>
+  <path d='M116 118 q 10 6 12 18 q -6 -6 -12 -6 M126 124 q 14 2 18 12' fill='none' stroke='#fff' stroke-width='2.4' stroke-linecap='round'/>
+ </g>`,'xMidYMid meet');
+/* 4 · 심연 아귀왕 — 냉각수 심연에서 빛 미끼로 사냥하는 거대 아귀 */
+const crAngler=svg(200,200,`${CR_DEFS}<defs><radialGradient id='ag' cx='.5' cy='.5' r='.5'><stop offset='0' stop-color='#ffe9a8'/><stop offset='.5' stop-color='#ffd54a'/><stop offset='1' stop-color='#ffd54a' stop-opacity='0'/></radialGradient></defs>
+ <circle cx='100' cy='100' r='96' fill='none' stroke='#9fb2ff' stroke-width='.8'/>
+ ${[[34,60],[168,52],[150,170],[44,160],[176,120]].map(([x,y],i)=>`<circle cx='${x}' cy='${y}' r='${2+i%2}' fill='none' stroke='#cddbff' stroke-width='1'><animate attributeName='cy' values='${y};${y-14};${y}' dur='${3+i*.5}s' repeatCount='indefinite'/></circle>`).join('')}
+ <g><animateTransform attributeName='transform' type='translate' values='0 0;3 -4;0 0' dur='2.6s' repeatCount='indefinite'/>
+  <path d='M150 112 L 184 88 L 178 112 L 186 136 Z' fill='url(#cs)' stroke='#cddbff' stroke-width='1.6' stroke-linejoin='round'/>
+  <path d='M30 110 Q 40 58 104 60 Q 158 64 156 112 Q 152 156 100 158 Q 44 158 30 110 Z' fill='url(#cs)' stroke='#cddbff' stroke-width='1.8'/>
+  <path d='M30 110 Q 60 126 96 118' fill='none' stroke='#cddbff' stroke-width='2'/>
+  <path d='M34 110 l 6 10 l 6 -9 l 6 10 l 6 -9 l 6 10 l 6 -9 l 6 9 l 6 -8' fill='none' stroke='#fff' stroke-width='1.8' stroke-linejoin='round'/>
+  <circle cx='72' cy='88' r='9' fill='#fff'/><circle cx='74' cy='88' r='4' fill='${B3}'/>
+  <path d='M84 62 Q 78 30 50 26 Q 36 26 34 38' fill='none' stroke='#9fb2ff' stroke-width='2.4' stroke-linecap='round'/>
+  <circle cx='34' cy='44' r='16' fill='url(#ag)'><animate attributeName='r' values='12;18;12' dur='1.8s' repeatCount='indefinite'/></circle>
+  <circle cx='34' cy='44' r='5' fill='#fff'/>
+  ${[0,1,2].map(i=>`<path d='M${104+i*14} 78 q 6 ${10+i*2} 0 ${22+i*3}' fill='none' stroke='#9fb2ff' stroke-width='1.2'/>`).join('')}
+ </g>`,'xMidYMid meet');
+const CREATURE=[crArke,crSwarm,crLarva,crRaptor,crAngler];
 
 window.HW_AVATAR={avatarSVG,OPT,get look(){return myLook}};
 
@@ -141,8 +188,8 @@ const ART={
  banner:sky('#0b1f8f','#1d3ce0',cloud(300,230,50,.9),`${Array.from({length:14},(_,i)=>`<circle cx='${(i*71)%400}' cy='${(i*37)%160}' r='1.6' fill='#fff'/>`).join('')}`),
  save:sky('#5a77ff','#dfe7ff',cloud(80,220,40)+cloud(280,200,50),'')
 };
-const AR_ICON={'인물':'fig','사건 기록':'scroll','물고기':'fish','광물':'crystal','작물':'veg'};
-const COOP_ICON=['shield','crystal','sprout'];
+const AR_ICON={'인물':'fig','사건 기록':'scroll','물고기':'fish','광물':'ore','작물':'veg'};
+const COOP_ICON=['shield','bug','worm','claw','lure'];
 function artFor(ph){
   const t=(ph.querySelector('span')?.textContent||'').trim(), cl=ph.classList, P=ph.parentElement||ph;
   const ctx=t+'|'+(P.textContent||'').slice(0,40)+'|'+LOOKV+(t==='BOSS'||t==='BATTLE ARENA'?'|co'+(window.HW_API&&window.HW_API.coSel):'');
@@ -157,7 +204,7 @@ function artFor(ph){
   else if(t==='EMBLEM') bg=HWU('emblem');
   else if(t==='OBJECT') bg=popsicle;
   else if(t.startsWith('BACKGROUND SCENE')) bg="linear-gradient(rgba(243,242,238,.3),rgba(243,242,238,.3)),"+HWU('lobby');
-  else if(t==='BATTLE ARENA'){ const co=+(window.HW_API&&window.HW_API.coSel)||0; bg="linear-gradient(rgba(5,10,44,.6),rgba(5,10,44,.6)),"+HWU(['arena','mine','farm'][co]||'arena') }
+  else if(t==='BATTLE ARENA'){ const co=+(window.HW_API&&window.HW_API.coSel)||0; bg="linear-gradient(rgba(5,10,44,.6),rgba(5,10,44,.6)),"+HWU(['arena','mine','farm','explore','mine'][co]||'arena') }
   else if(t==='BOSS'){ const co=ph.closest('#reader')?0:(+(window.HW_API&&window.HW_API.coSel)||0); bg=CREATURE[co]||golem }
   else if(t==='ME'&&ph.id==='bMe') bg=meMarker(myLook);
   else if(t==='공지 배너') bg=HWU('banner');
@@ -165,11 +212,11 @@ function artFor(ph){
   else if(/^(빈 슬롯|탐색 중…|\+|빈 자리)$/.test(t)){ cl.add('keep','empty-art'); return }
   else if(t==='LOCKED') bg=tile('lock',true);
   else if(/^(FARMING|FISHING|EXPLORATION|MINING|CRAFTING)$/.test(t)) bg=tile({FARMING:'sprout',FISHING:'fish',EXPLORATION:'compass',MINING:'crystal',CRAFTING:'hammer'}[t],true);
-  else if(t==='IMG'||t.startsWith('일러스트')){ const tab=(document.querySelector('#arCount')?.textContent||'').split(' ')[0]; const k=AR_ICON[tab]||'fig'; bg=k==='fig'?portrait(lookFrom('arch'+(P.textContent.match(/\d+/)||[0])[0])):tile(k) }
+  else if(t==='IMG'||t.startsWith('일러스트')){ const tab=(document.querySelector('#arCount')?.textContent||'').split(' — ')[0].trim(); const k=AR_ICON[tab]||'fig'; bg=k==='fig'?portrait(lookFrom('arch'+(P.textContent.match(/\d+/)||[0])[0])):tile(k) }
   else if(t==='IT'){ const name=(P.querySelector('b')?.textContent||P.textContent||''); bg=tile(iconFor(name)) }
   else if(/^\d×\d$/.test(t)) bg=tile(iconFor(P.textContent));
   else if(/^(가구|재료|소모품|패키지)$/.test(t)){ const name=P.querySelector('b')?.textContent||document.querySelector('#byH')?.textContent||t; bg=tile(iconFor(name+t),t==='패키지') }
-  else if(/^[123]$/.test(t)&&P.classList.contains('co-item')) bg=tile(COOP_ICON[+t-1],true);
+  else if(/^\d$/.test(t)&&P.classList.contains('co-item')) bg=tile(COOP_ICON[+t-1]||'star',true);
   else if(/^(ME|CHARACTER|C\d|\d)$/.test(t)||t.startsWith('CHARACTER')||t.length===1){ const isMe=t==='ME'||(t==='C1'&&P.textContent.includes(window.HW_ME||'하루'))||(t==='1'&&P.classList.contains('rs')); const nm=(P.querySelector('b')?.textContent||P.textContent||'').replace(/Character \d+ — /,'').trim(); bg=isMe&&window.HW_CHARIMG?`url("${window.HW_CHARIMG}")`:portrait(isMe?myLook:lookFrom(nm),t==='ME') }
   else bg=tile('star');
   ph.style.backgroundImage=bg;

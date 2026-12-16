@@ -1018,6 +1018,159 @@ drop policy if exists "rel greets read" on public.hw_rel_greets;
 create policy "rel greets read" on public.hw_rel_greets for select to authenticated using (user_id = auth.uid());
 grant select on public.hw_rel_greets to authenticated;
 
+-- 14) 캐릭터 소개 · 청혼(약혼) · 결혼식 ------------------------------------------
+alter table public.hw_profiles add column if not exists bio text;
+do $$ begin
+  alter table public.hw_profiles add constraint hw_profiles_bio_len check (bio is null or char_length(bio) <= 200);
+exception when duplicate_object then null; end $$;
+create or replace function public.hw_set_bio(p_bio text) returns json language plpgsql volatile security definer set search_path = public as $$
+declare b text := nullif(left(btrim(coalesce(p_bio, '')), 200), '');
+begin
+  if not public.hw_is_user() or public.hw_banned() then return json_build_object('ok', false, 'reason', 'login'); end if;
+  insert into public.hw_profiles (user_id, nick, bio) values (auth.uid(), (select nick from public.hw_my_name()), b)
+    on conflict (user_id) do update set bio = excluded.bio;
+  return json_build_object('ok', true);
+end; $$;
+grant execute on function public.hw_set_bio(text) to authenticated;
+-- 관계 종류에 약혼 · 부부 추가 (+ 청혼 메시지)
+alter table public.hw_friends add column if not exists rel_msg text;
+do $$ declare c record; begin
+  for c in select conname from pg_constraint where conrelid = 'public.hw_friends'::regclass and contype = 'c' and pg_get_constraintdef(oid) ~ '단짝' loop
+    execute format('alter table public.hw_friends drop constraint %I', c.conname);
+  end loop;
+end $$;
+alter table public.hw_friends add constraint hw_friends_rel_ck check (rel is null or rel in ('단짝','연인','가족','약혼','부부'));
+alter table public.hw_friends add constraint hw_friends_relreq_ck check (rel_req is null or rel_req in ('단짝','연인','가족','약혼'));
+create or replace function public.hw_rel_need(p_type text) returns integer language sql immutable as $$
+  select case p_type when '단짝' then 3 when '연인' then 5 when '가족' then 5 when '약혼' then 7 else 1 end
+$$;
+drop function if exists public.hw_rel_request(uuid, text);
+create or replace function public.hw_rel_request(p_other uuid, p_type text, p_msg text default null) returns json language plpgsql volatile security definer set search_path = public as $$
+declare x uuid := least(auth.uid(), p_other); y uuid := greatest(auth.uid(), p_other); r record;
+begin
+  if not public.hw_is_user() or not public.hw_can_play() or public.hw_banned() then return json_build_object('ok', false, 'reason', 'login'); end if;
+  select * into r from public.hw_friends where a = x and b = y and status = 'ok' for update;
+  if not found then return json_build_object('ok', false, 'reason', 'notfriend'); end if;
+  if p_type = '친구' then
+    update public.hw_friends set rel = null, rel_req = null, rel_from = null, rel_msg = null where a = x and b = y;
+    update public.hw_weddings set status = 'cancel' where a = x and b = y and status = 'plan';
+    return json_build_object('ok', true, 'state', 'set');
+  end if;
+  if p_type not in ('단짝','연인','가족','약혼') then return json_build_object('ok', false, 'reason', 'bad'); end if;
+  if r.rel in ('약혼','부부') then return json_build_object('ok', false, 'reason', 'married'); end if;
+  if p_type = '약혼' and coalesce(r.rel, '') <> '연인' then return json_build_object('ok', false, 'reason', 'notlover'); end if;
+  if r.rel = p_type then return json_build_object('ok', false, 'reason', 'same'); end if;
+  if floor(r.aff / 100) + 1 < public.hw_rel_need(p_type) then return json_build_object('ok', false, 'reason', 'level'); end if;
+  if p_type in ('연인','약혼') and exists (select 1 from public.hw_friends where (a = auth.uid() or b = auth.uid()) and rel in ('연인','약혼','부부') and not (a = x and b = y)) then return json_build_object('ok', false, 'reason', 'lover'); end if;
+  if r.rel_req is not null and r.rel_from = p_other and r.rel_req = p_type then
+    update public.hw_friends set rel = p_type, rel_req = null, rel_from = null, rel_msg = null where a = x and b = y;
+    return json_build_object('ok', true, 'state', 'set');
+  end if;
+  update public.hw_friends set rel_req = p_type, rel_from = auth.uid(), rel_msg = left(nullif(btrim(coalesce(p_msg, '')), ''), 120) where a = x and b = y;
+  return json_build_object('ok', true, 'state', 'sent');
+end; $$;
+create or replace function public.hw_rel_answer(p_other uuid, p_ok boolean) returns json language plpgsql volatile security definer set search_path = public as $$
+declare x uuid := least(auth.uid(), p_other); y uuid := greatest(auth.uid(), p_other); r record;
+begin
+  if not public.hw_is_user() then return json_build_object('ok', false, 'reason', 'login'); end if;
+  select * into r from public.hw_friends where a = x and b = y and status = 'ok' for update;
+  if not found or r.rel_req is null or r.rel_from <> p_other then return json_build_object('ok', false, 'reason', 'gone'); end if;
+  if p_ok then
+    if r.rel_req in ('연인','약혼') and exists (select 1 from public.hw_friends where (a = auth.uid() or b = auth.uid()) and rel in ('연인','약혼','부부') and not (a = x and b = y)) then return json_build_object('ok', false, 'reason', 'lover'); end if;
+    update public.hw_friends set rel = r.rel_req, rel_req = null, rel_from = null, rel_msg = null where a = x and b = y;
+  else
+    update public.hw_friends set rel_req = null, rel_from = null, rel_msg = null where a = x and b = y;
+  end if;
+  return json_build_object('ok', true, 'rel', case when p_ok then r.rel_req end);
+end; $$;
+grant execute on function public.hw_rel_request(uuid, text, text) to authenticated;
+grant execute on function public.hw_rel_answer(uuid, boolean) to authenticated;
+-- 결혼식 일정 (모든 시드가 볼 수 있음) · 청첩장 · 식 완료
+create table if not exists public.hw_weddings (
+  id bigserial primary key,
+  a uuid not null references auth.users(id) on delete cascade,
+  b uuid not null references auth.users(id) on delete cascade,
+  nick_a text, nick_b text,
+  at timestamptz not null,
+  msg text check (msg is null or char_length(msg) <= 120),
+  status text not null default 'plan' check (status in ('plan','done','cancel')),
+  created_at timestamptz not null default now(),
+  done_at timestamptz
+);
+create index if not exists hw_weddings_status_idx on public.hw_weddings(status, at);
+create or replace function public.hw_wed_plan(p_other uuid, p_at timestamptz, p_msg text default null) returns json language plpgsql volatile security definer set search_path = public as $$
+declare x uuid := least(auth.uid(), p_other); y uuid := greatest(auth.uid(), p_other); wid bigint; na text; nb text;
+begin
+  if not public.hw_is_user() or not public.hw_can_play() or public.hw_banned() then return json_build_object('ok', false, 'reason', 'login'); end if;
+  if not exists (select 1 from public.hw_friends where a = x and b = y and status = 'ok' and rel = '약혼') then return json_build_object('ok', false, 'reason', 'notengaged'); end if;
+  if p_at is null or p_at < now() - interval '1 hour' or p_at > now() + interval '30 days' then return json_build_object('ok', false, 'reason', 'time'); end if;
+  select nick into na from public.hw_profiles where user_id = x; select nick into nb from public.hw_profiles where user_id = y;
+  select id into wid from public.hw_weddings where a = x and b = y and status = 'plan';
+  if found then update public.hw_weddings set at = p_at, msg = left(nullif(btrim(coalesce(p_msg, '')), ''), 120), nick_a = coalesce(na, nick_a), nick_b = coalesce(nb, nick_b) where id = wid;
+  else insert into public.hw_weddings (a, b, nick_a, nick_b, at, msg) values (x, y, na, nb, p_at, left(nullif(btrim(coalesce(p_msg, '')), ''), 120)) returning id into wid; end if;
+  return json_build_object('ok', true, 'id', wid);
+end; $$;
+create or replace function public.hw_wed_invite(p_id bigint, p_to uuid[]) returns json language plpgsql volatile security definer set search_path = public as $$
+declare w record; me record; u uuid; n integer := 0; m text;
+begin
+  if not public.hw_is_user() or p_to is null then return json_build_object('ok', false, 'reason', 'login'); end if;
+  select * into w from public.hw_weddings where id = p_id and status = 'plan' and (a = auth.uid() or b = auth.uid());
+  if not found then return json_build_object('ok', false, 'reason', 'gone'); end if;
+  select * into me from public.hw_my_name();
+  m := left(format('%s ♥ %s 결혼식 초대 · %s · 별빛 예배당', coalesce(w.nick_a, '시드'), coalesce(w.nick_b, '시드'), to_char(w.at at time zone 'Asia/Seoul', 'MM/DD HH24:MI')), 80);
+  foreach u in array p_to[1:30] loop
+    if u is null or u = w.a or u = w.b or not public.hw_is_friend(u) then continue; end if;
+    if exists (select 1 from public.hw_gifts where to_id = u and msg = m) then continue; end if;
+    insert into public.hw_gifts (to_id, from_id, nick, title, gold, items, msg) values (u, auth.uid(), me.nick, me.title, 0, '{"청첩장":1}'::jsonb, m);
+    n := n + 1;
+  end loop;
+  return json_build_object('ok', true, 'n', n);
+end; $$;
+create or replace function public.hw_wed_complete(p_id bigint) returns json language plpgsql volatile security definer set search_path = public as $$
+declare w record;
+begin
+  if not public.hw_is_user() then return json_build_object('ok', false, 'reason', 'login'); end if;
+  select * into w from public.hw_weddings where id = p_id and (a = auth.uid() or b = auth.uid()) for update;
+  if not found then return json_build_object('ok', false, 'reason', 'gone'); end if;
+  if w.status = 'done' then return json_build_object('ok', true, 'already', true); end if;
+  if w.status <> 'plan' then return json_build_object('ok', false, 'reason', 'gone'); end if;
+  update public.hw_friends set rel = '부부', rel_req = null, rel_from = null, rel_msg = null where a = w.a and b = w.b and status = 'ok' and rel in ('약혼','부부');
+  if not found then return json_build_object('ok', false, 'reason', 'notengaged'); end if;
+  update public.hw_weddings set status = 'done', done_at = now() where id = p_id;
+  return json_build_object('ok', true);
+end; $$;
+create or replace function public.hw_wed_cancel(p_id bigint) returns json language plpgsql volatile security definer set search_path = public as $$
+begin
+  if not public.hw_is_user() then return json_build_object('ok', false, 'reason', 'login'); end if;
+  update public.hw_weddings set status = 'cancel' where id = p_id and status = 'plan' and (a = auth.uid() or b = auth.uid());
+  if not found then return json_build_object('ok', false, 'reason', 'gone'); end if;
+  return json_build_object('ok', true);
+end; $$;
+grant execute on function public.hw_wed_plan(uuid, timestamptz, text) to authenticated;
+grant execute on function public.hw_wed_invite(bigint, uuid[]) to authenticated;
+grant execute on function public.hw_wed_complete(bigint) to authenticated;
+grant execute on function public.hw_wed_cancel(bigint) to authenticated;
+alter table public.hw_weddings enable row level security;
+drop policy if exists "weddings read" on public.hw_weddings;
+create policy "weddings read" on public.hw_weddings for select to authenticated using (public.hw_can_play() or a = auth.uid() or b = auth.uid());
+grant select on public.hw_weddings to authenticated;
+do $$ begin
+  alter publication supabase_realtime add table public.hw_weddings;
+exception when duplicate_object then null; end $$;
+-- 결혼 반지 · 청첩장은 거래소에 올릴 수 없음
+create or replace function public.hw_market_list(p_item text, p_qty integer, p_price integer) returns json language plpgsql volatile security definer set search_path = public as $$
+declare me record; nid bigint;
+begin
+  if not public.hw_is_user() or not public.hw_can_play() or public.hw_banned() then return json_build_object('ok', false, 'reason', 'login'); end if;
+  if p_item is null or char_length(btrim(p_item)) < 1 or char_length(p_item) > 30 or p_item in ('글라디','결혼 반지','청첩장') then return json_build_object('ok', false, 'reason', 'bad'); end if;
+  if p_qty is null or p_qty < 1 or p_qty > 999 or p_price is null or p_price < 1 or p_price::bigint * p_qty > 100000 then return json_build_object('ok', false, 'reason', 'price'); end if;
+  if (select count(*) from public.hw_market where seller = auth.uid() and status = 'open') >= 20 then return json_build_object('ok', false, 'reason', 'limit'); end if;
+  if (select count(*) from public.hw_market where seller = auth.uid() and created_at > now() - interval '10 seconds') >= 3 then return json_build_object('ok', false, 'reason', 'slow'); end if;
+  select * into me from public.hw_my_name();
+  insert into public.hw_market (seller, seller_nick, item, qty, price) values (auth.uid(), me.nick, btrim(p_item), p_qty, p_price) returning id into nid;
+  return json_build_object('ok', true, 'id', nid);
+end; $$;
+
 -- =====================================================
 -- 6) 관리자 등록 — Authentication → Users → [Add user] 로 계정을 만든 뒤,
 --    아래 이메일을 그 계정 이메일로 바꿔서 이 한 줄만 다시 실행하세요.

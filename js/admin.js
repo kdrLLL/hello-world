@@ -230,8 +230,9 @@ const ACT={
   /* 공지 */
   async ntCatAdd(){ const n=await aprompt('공지 분류 추가','분류 이름'); if(!n) return; const N=ensureRoot('notices'); if(N.cats.includes(n)) return; N.cats.push(n); commitRoot('notices'); render() },
   async ntCatDel(b){ const N=ensureRoot('notices'), c=N.cats[+b.dataset.i], n=N.posts.filter(p=>p.cat===c).length; if(!await aconfirm(`「${c}」 분류를 삭제합니다.${n?`\n이 분류의 공지 ${n}개도 함께 삭제됩니다.`:''}`,'삭제',true)) return; N.cats.splice(+b.dataset.i,1); N.posts=N.posts.filter(p=>p.cat!==c); commitRoot('notices'); render() },
-  ntAdd(){ const N=ensureRoot('notices'); const d=new Date(); N.posts.unshift({cat:N.cats[0]||'공지',t:'새 공지',d:`${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`,body:''}); A.open.add('nt-0'); commitRoot('notices'); render() },
+  ntAdd(){ const N=ensureRoot('notices'); const d=new Date(); N.posts.unshift({id:Date.now().toString(36),cat:N.cats[0]||'공지',t:'새 공지',d:`${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')}`,body:''}); A.open.add('nt-0'); commitRoot('notices'); render() },
   ntOpen(){ API.open('notice') },
+  async ntPing(){ const N=ensureRoot('notices'); if(!N.posts.length) return; if(!await aconfirm(`「${N.posts[0].t}」 공지를 모든 사람 화면에 다시 띄울까요?`)) return; N.posts[0].id=Date.now().toString(36); commitRoot('notices'); toast('알림을 보냈어요 — 접속 중인 사람 화면에 곧 떠요'); render() },
   /* 스토리 */
   stSub(b){ A.stSub=b.dataset.s; render() },
   stChSel(b){ A.stCh=+b.dataset.id; render() },
@@ -398,7 +399,8 @@ R.notice=()=>{
       return det(`nt-${i}`,`<span class="hwa-badge">${esc(p.cat)}</span><b>${esc(p.t)}</b><span class="hwa-mut">${esc(p.d||'')}</span>`,
         row('분류',fSel(`${P}.cat`,p.cat,N.cats.map(c=>[c,c])))+row('제목',fIn(`${P}.t`,p.t))+row('날짜',fIn(`${P}.d`,p.d,'2026.12.15'))+row('본문',fTa(`${P}.body`,p.body,'비우면 회색 줄(자리표시)로 보입니다',7))+row('배너 이미지',fMedia(`${P}.img`,p.img,'image'),'비우면 기본 배너')
         +`<div class="hwa-line end">${moveBtns('notices.posts',i,N.posts.length)}${delBtn('notices.posts',i,'공지')}</div>`) }).join('')
-    +`<div class="hwa-acts"><button class="hwa-btn pri" data-a="ntAdd">+ 공지 쓰기</button><button class="hwa-btn" data-a="ntOpen">공지 창 열기</button></div>`);
+    +`<div class="hwa-acts"><button class="hwa-btn pri" data-a="ntAdd">+ 공지 쓰기</button><button class="hwa-btn" data-a="ntOpen">공지 창 열기</button><button class="hwa-btn" data-a="ntPing" ${N.posts.length?'':'disabled'}>맨 위 공지 알림 다시 보내기</button></div>
+    <p class="hwa-mut" style="margin-top:8px">맨 위 공지는 모든 사람이 접속할 때마다 알림창으로 봐요. 새 공지를 올리면 입력을 멈추고 몇 초 뒤 지금 접속 중인 사람 화면에도 바로 떠요. 이미 확인한 접속자에게 다시 띄우려면 「알림 다시 보내기」를 누르세요.</p>`);
 };
 /* 스토리 */
 R.story=()=>{

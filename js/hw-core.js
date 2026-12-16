@@ -365,7 +365,7 @@ HW.commit=function(parts){ HW.apply(parts); HW.save() };
 /* =====================================================
    게임 스크립트 로드
 ===================================================== */
-const HW_VER='12170639';   /* 새 버전을 올리면 이 값이 바뀌어 브라우저가 예전 파일을 쓰지 않음 */
+const HW_VER='12170710';   /* 새 버전을 올리면 이 값이 바뀌어 브라우저가 예전 파일을 쓰지 않음 */
 function loadScript(src){ return new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=src+(src.includes('?')?'&':'?')+'v='+HW_VER; s.onload=res; s.onerror=()=>rej(new Error(src+' 로드 실패')); document.body.appendChild(s) }) }
 function loadCss(href){ if($(`link[href="${href}"]`)) return; const l=document.createElement('link'); l.rel='stylesheet'; l.href=href; document.head.appendChild(l) }
 
@@ -768,6 +768,7 @@ async function boot(){
     await loadScript('js/jewelcraft.js').catch(e=>console.warn('[HW] 세공 미니게임 로드 실패',e));
     await loadScript('js/progress.js').catch(e=>console.warn('[HW] 성장 스크립트 로드 실패',e));
     await loadScript('js/wedding.js').catch(e=>console.warn('[HW] 결혼 스크립트 로드 실패',e));
+    await loadScript('js/noticepop.js').catch(e=>console.warn('[HW] 공지 알림 스크립트 로드 실패',e));
     await loadScript('js/tutorial.js').catch(e=>console.warn('[HW] 튜토리얼 스크립트 로드 실패',e));
     HW.text.setAll(HW.content.texts);
     observer.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['placeholder','title']});

@@ -760,6 +760,7 @@ async function boot(){
     await loadScript('js/sns.js').catch(e=>console.warn('[HW] 피드 스크립트 로드 실패',e));
     await loadScript('js/chat.js').catch(e=>console.warn('[HW] 채팅 스크립트 로드 실패',e));
     await loadScript('js/friends.js').catch(e=>console.warn('[HW] 친구 스크립트 로드 실패',e));
+    await loadScript('js/coopnet.js').catch(e=>console.warn('[HW] 협동 전투 연결 스크립트 로드 실패',e));
     await loadScript('js/tutorial.js').catch(e=>console.warn('[HW] 튜토리얼 스크립트 로드 실패',e));
     HW.text.setAll(HW.content.texts);
     observer.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['placeholder','title']});

@@ -754,6 +754,7 @@ function renderParty(){
   $('#matchState').textContent=matchT?`매칭 중 · ${n}/4`:`파티 ${n}/4 · ${allReady?'전원 준비':'준비 대기'}`;
   $('#readyBtn').setAttribute('aria-pressed',party[0].ready);
   $('#readyBtn').textContent=party[0].ready?'준비 취소':'준비';
+  window.HW_COOPNET&&window.HW_COOPNET.note&&window.HW_COOPNET.note();
 }
 let rooms=[];
 function renderRooms(){
@@ -902,7 +903,8 @@ function enterBattle(){
       if(bTime<(buff.poison||0)) hitBoss(1.5*lvMul('poison'));
       if(bTime<(buff.fount||0)){ hp=Math.min(100,hp+3*lvMul('fount')); $$('#bParty [data-ally]').forEach(x=>x.style.width='100%') }
     }
-    if(tick%6===0&&allies.length){ $$('#bParty [data-ally]').forEach(m=>m.style.width=(50+Math.random()*50)+'%'); hitBoss(allies.length*(1+Math.random()*1.5),true) }
+    if(tick%4===0&&window.HW_COOPNET) window.HW_COOPNET.tick(hp,boss);
+    if(tick%6===0&&allies.length&&!(window.HW_COOPNET&&window.HW_COOPNET.live())){ $$('#bParty [data-ally]').forEach(m=>m.style.width=(50+Math.random()*50)+'%'); hitBoss(allies.length*(1+Math.random()*1.5),true) }
     if(tick%28===0&&!casting&&bTime>=(buff.slow||0)) startCast();
     $('#bTimer').firstChild.textContent=`${pad(Math.floor(bTime/60))}:${pad(Math.floor(bTime%60))}`;
     renderSkills(); updateBars();
@@ -925,7 +927,7 @@ function startCast(){
 function interruptCast(){ clearTimeout(castT); casting=false; $('#bCast').classList.remove('on'); floatText('시전 차단!') }
 function hurt(d){
   hp=Math.max(0,hp-d); floatText(`-${Math.round(d)}`,false,'me'); updateBars();
-  if(hp<=0){ stopBattle(); window.HW_ev&&window.HW_ev('battle_lose',1,{dealt:100-boss}); ask('전투 불능 상태가 되었습니다. 협동 전투 화면으로 돌아갑니다.',()=>window.HW_storyLose&&window.HW_storyLose()||go('coop'),'DEFEAT',true) }
+  if(hp<=0){ stopBattle(); window.HW_COOPNET&&window.HW_COOPNET.down(); window.HW_ev&&window.HW_ev('battle_lose',1,{dealt:100-boss}); ask('전투 불능 상태가 되었습니다. 협동 전투 화면으로 돌아갑니다.',()=>window.HW_storyLose&&window.HW_storyLose()||go('coop'),'DEFEAT',true) }
 }
 function updateBars(){
   $('#hpBar').style.width=hp+'%';$('#hpTxt').textContent=Math.round(hp);
@@ -1074,10 +1076,11 @@ function floatText(t,heal,who){
   if(who==='me'){el.style.top='auto';el.style.bottom='30%'} else el.style.left=(44+Math.random()*12)+'%';
   $('#bMid').appendChild(el); setTimeout(()=>el.remove(),800);
 }
-function hitBoss(d,ally){
+function hitBoss(d,ally,remote){
   if(!inBattle) return;
+  if(!remote&&window.HW_COOPNET) window.HW_COOPNET.dmg(d);
   boss=Math.max(0,boss-d); updateBars();
-  if(boss<=0){ stopBattle(); INV['철광석']+=2; window.HW_ev&&window.HW_ev('battle_win',1,{co:coSel,solo:!party.some(p=>p&&!p.me),t:bTime});
+  if(boss<=0){ stopBattle(); window.HW_COOPNET&&window.HW_COOPNET.won(remote); INV['철광석']+=2; window.HW_ev&&window.HW_ev('battle_win',1,{co:coSel,solo:!party.some(p=>p&&!p.me),t:bTime});
     addChat({ch:'party',w:(party.find(p=>p&&!p.me)?.name||'SYSTEM'),t:'수고하셨습니다!'});
     ask(`${COOP[coSel].n} 클리어! (${$('#bTimer').firstChild.textContent}) 보상: 희귀 광석 ×2, 경험치 +320`,()=>window.HW_storyWin&&window.HW_storyWin()||go('coop'),'CO-OP RESULT',true) }
 }
@@ -1413,7 +1416,8 @@ function msgLi(m,showTag){
 function listFor(tab){ if(tab==='all') return CHAT.filter(m=>m.ch==='all'||m.ch==='sys'); if(tab==='party') return CHAT.filter(m=>m.ch==='party');
   if(tab==='whisper') return CHAT.filter(m=>m.ch==='whisper'&&threadOf(m)===dmSel); return CHAT.filter(m=>m.ch==='group'&&m.g===grpSel) }
 function renderChat(){
-  chTab='all'; const CT=[['all','월드']];
+  if(window.HW_CHATNET&&window.HW_CHATNET.on()) return window.HW_CHATNET.renderDock();
+  const CT=[['all','월드'],['party','파티'],['whisper','1:1'],['group','그룹']];
   $('#chTabs').innerHTML=CT.map(([k,l])=>`<button role="tab" aria-selected="${k===chTab}" data-ch="${k}">${l}</button>`).join('');
   $('#chTarget').innerHTML=chTab==='whisper'?`<select id="chDm" aria-label="1:1 상대">${dmThreads().map(n=>`<option ${n===dmSel?'selected':''}>${esc(n)}</option>`).join('')}</select>`
     :chTab==='group'?`<select id="chGrp" aria-label="그룹">${GROUPS.map(g=>`<option value="${g.id}" ${g.id===grpSel?'selected':''}>${esc(g.n)}</option>`).join('')}</select>`:'';
@@ -1432,7 +1436,7 @@ function setChat(openIt){
 }
 function sendMsg(tab,text){
   window.HW_ev&&window.HW_ev('chat',1);
-  if(tab==='all'&&window.HW_CHATNET&&window.HW_CHATNET.send(text)) return;   /* 서버로 보내면 실시간으로 돌아와 표시됨 */
+  if(window.HW_CHATNET&&window.HW_CHATNET.on()){ window.HW_CHATNET.send(text); return }   /* 서버로 보내면 실시간으로 돌아와 표시됨 */
   const m={ch:tab,w:'하루',t:text}; if(tab==='whisper') m.to=dmSel; if(tab==='group') m.g=grpSel;
   addChat(m); markSeen(keyOf(tab,tab==='whisper'?dmSel:grpSel));
 }
@@ -1448,11 +1452,12 @@ $('#chat').addEventListener('change',e=>{ if(e.target.id==='chDm'){dmSel=e.targe
 
 /* ---- 소셜 화면 ---- */
 let scTab='all',frTab='friends',frQuery='';
-function openDM(n){ scTab='all'; chTab='all'; if($('#social').classList.contains('on')) renderSocial(); else go('social') }
+function openDM(n){ dmSel=n; scTab='whisper'; chTab='whisper'; if($('#social').classList.contains('on')) renderSocial(); else go('social') }
 function renderSocial(keepInput){
+  if(window.HW_CHATNET&&window.HW_CHATNET.on()){ window.HW_CHATNET.renderSocial(); renderFriends(); return }
   const k=keyOf(scTab,scTab==='whisper'?dmSel:grpSel); markSeen(k);
   const nav=(id,l,sub,cnt,on)=>`<button class="sc-nav ${on?'on':''}" ${id}><b>${l}</b>${sub?`<small>${sub}</small>`:''}${cnt?`<em>${cnt}</em>`:''}</button>`;
-  scTab='all'; $('#scNav').innerHTML=`<div class="sc-sec">채널</div>${nav('data-sctab="all"','월드',`접속 <span data-onlinen>${fmt((window.HW&&window.HW.onlineN)?window.HW.onlineN():1)}</span>명`,unreadOf('all'),true)}<p class="sc-note">채팅은 모든 시드가 함께 쓰는 월드 채널 하나예요. 이름을 누르면 프로필을 볼 수 있어요.</p>`;
+  $('#scNav').innerHTML=`<div class="sc-sec">채널</div>${nav('data-sctab="all"','월드',`접속 <span data-onlinen>${fmt((window.HW&&window.HW.onlineN)?window.HW.onlineN():1)}</span>명`,unreadOf('all'),scTab==='all')}${nav('data-sctab="party"','파티',`${party.filter(Boolean).length} / 4`,unreadOf('party'),scTab==='party')}<div class="sc-sec">1:1 대화 <button class="sc-plus" data-scnewdm aria-label="새 1:1 대화">+</button></div>${dmThreads().filter(Boolean).map(n=>{const l=lastOf(n);return nav(`data-scdm="${esc(n)}"`,esc(n),l?esc(l.t.slice(0,18)):'새 대화',unreadOf(n),scTab==='whisper'&&dmSel===n)}).join('')}<div class="sc-sec">그룹 <button class="sc-plus" data-open="grpNew" aria-label="그룹 만들기">+</button></div>${GROUPS.map(g=>{const l=lastOf(g.id);return nav(`data-scgrp="${g.id}"`,`# ${esc(g.n)}`,`${g.members.length+1}명`,unreadOf(g.id),scTab==='group'&&grpSel===g.id)}).join('')}`;
   const g=GROUPS.find(x=>x.id===grpSel);
   const title=scTab==='all'?['월드 채팅','서버 KR-01 전체']:scTab==='party'?['파티 채팅',party.filter(Boolean).map(p=>p.name).join(', ')]:scTab==='whisper'?[dmSel,stTxt(dmSel)]:[g?'# '+g.n:'그룹',g?['하루 (나)',...g.members].join(', '):''];
   $('#scHead').innerHTML=`<div><b>${esc(title[0])}</b><small>${esc(title[1])}</small></div>${scTab==='whisper'?`<div class="sc-hacts">${FRIENDS.has(dmSel)?'':`<button class="btn sm" data-fradd="${esc(dmSel)}">친구 추가</button>`}<button class="btn sm ghost" data-go="trade" data-trwith="${esc(dmSel)}">거래 신청</button></div>`:scTab==='group'?`<div class="sc-hacts"><button class="btn sm ghost" data-scgrpinv>친구 초대</button><button class="btn sm ghost" data-scgrpleave>나가기</button></div>`:''}`;
@@ -1505,6 +1510,7 @@ document.addEventListener('click',e=>{
   else if(d.frmore){ const n=d.frmore; ask(`${n}님을 친구 목록에서 삭제합니다.`,()=>{FRIENDS.delete(n);toast('친구를 삭제했습니다');renderSocial(true)},'FRIEND') }
   else if('scgrpleave' in d){ const g=GROUPS.find(x=>x.id===grpSel); if(g) ask(`「${g.n}」 그룹에서 나갑니다.`,()=>{GROUPS.splice(GROUPS.indexOf(g),1);grpSel=GROUPS[0]?.id||'';scTab=GROUPS.length?'group':'all';renderSocial()}) }
   else if('scgrpinv' in d){ const g=GROUPS.find(x=>x.id===grpSel); const cand=[...FRIENDS].filter(n=>!g.members.includes(n)); if(!cand.length) return toast('초대할 친구가 없습니다'); const n=cand[0]; g.members.push(n); addChat({ch:'group',g:g.id,w:n,t:'초대 고마워요! 반가워요~'}); toast(`${n}을(를) 그룹에 초대했습니다`); renderSocial() }
+  else if(t.id==='grpMake'&&window.HW_CHATNET&&window.HW_CHATNET.on()){ window.HW_CHATNET.makeGroup() }
   else if(t.id==='grpMake'){ const nm=$('#grpName').value.trim()||'새 그룹', mem=[...document.querySelectorAll('#grpPick input:checked')].map(x=>x.value); if(!mem.length) return toast('친구를 한 명 이상 선택하세요');
     const g={id:'g'+Date.now(),n:nm,members:mem}; GROUPS.push(g); grpSel=g.id; scTab='group'; close(); addChat({ch:'group',g:g.id,w:mem[0],t:`「${nm}」 그룹 좋아요!`}); toast(`「${nm}」 그룹을 만들었습니다`); renderSocial() }
 });
@@ -1512,7 +1518,7 @@ document.addEventListener('submit',e=>{
   if(e.target.id==='scForm'){ e.preventDefault(); const v=$('#scInput').value.trim(); if(!v) return; sendMsg(scTab,v); $('#scInput').value=''; renderSocial(true) }
   if(e.target.id==='frForm'){ e.preventDefault(); frQuery=$('#frQ').value.trim(); renderFriends() }
 });
-function renderGrpNew(){ $('#grpPick').innerHTML=[...FRIENDS].map(n=>`<label class="gp"><input type="checkbox" value="${esc(n)}"> <i class="dot ${STATUS[n]?.on?'on':''}"></i>${esc(n)} <small>${stTxt(n)}</small></label>`).join(''); $('#grpName').value='' }
+function renderGrpNew(){ if(window.HW_CHATNET&&window.HW_CHATNET.on()) return window.HW_CHATNET.grpForm(); $('#grpPick').innerHTML=[...FRIENDS].map(n=>`<label class="gp"><input type="checkbox" value="${esc(n)}"> <i class="dot ${STATUS[n]?.on?'on':''}"></i>${esc(n)} <small>${stTxt(n)}</small></label>`).join(''); $('#grpName').value='' }
 
 /* ======================= SHOP ======================= */
 const WALLET={gold:12480};
@@ -2741,9 +2747,9 @@ document.addEventListener('click',e=>{
   if(t.id==='setApply'){ close(); toast('설정이 적용되었습니다'); return }
   if(t.id==='setReset'){ renderSettings(); toast('기본값으로 되돌렸습니다'); return }
   if(t.id==='matchBtn'){ toggleMatch(); return }
-  if(t.id==='readyBtn'){ party[0].ready=!party[0].ready; renderParty(); return }
-  if(t.id==='departBtn'){ const rl=hwRaidLock(coSel); if(rl){ toast(rl); return } if(matchT){clearInterval(matchT);matchT=null} party[0].ready=false; go('battle'); return }
-  if(t.id==='pvLeave'){ ask('파티에서 나갑니다. 다른 파티원과의 연결이 끊어집니다.',()=>{ if(matchT){clearInterval(matchT);matchT=null} party=[{...party[0],ready:false},null,null,null]; addChat({ch:'sys',w:'SYSTEM',t:'파티에서 나갔습니다.'}); renderLobbyParty(); renderPartyView(); toast('파티에서 나갔습니다') }); return }
+  if(t.id==='readyBtn'){ party[0].ready=!party[0].ready; renderParty(); window.HW_COOPNET&&window.HW_COOPNET.ready(party[0].ready); return }
+  if(t.id==='departBtn'){ const nb=window.HW_COOPNET&&window.HW_COOPNET.blockDepart(); if(nb){ toast(nb); return } const rl=hwRaidLock(coSel); if(rl){ toast(rl); return } window.HW_COOPNET&&window.HW_COOPNET.start(coSel); if(matchT){clearInterval(matchT);matchT=null} party[0].ready=false; go('battle'); return }
+  if(t.id==='pvLeave'){ ask('파티에서 나갑니다. 다른 파티원과의 연결이 끊어집니다.',()=>{ if(matchT){clearInterval(matchT);matchT=null} window.HW_COOPNET&&window.HW_COOPNET.leave(); party=[{...party[0],ready:false},null,null,null]; addChat({ch:'sys',w:'SYSTEM',t:'파티에서 나갔습니다.'}); renderLobbyParty(); renderPartyView(); toast('파티에서 나갔습니다') }); return }
   if(t.id==='roomsRefresh'){ rooms=[]; renderRooms(); toast('방 목록을 새로고침했습니다'); return }
   if(t.id==='lfDo'){ lifeAct(); return }
   if(t.id==='endTalk'){ endDialogue(); return }
@@ -2856,7 +2862,7 @@ window.HW_API={
   addItems(o){ Object.entries(o||{}).forEach(([k,v])=>INV[k]=(INV[k]||0)+(+v||0)); try{ refreshInvViews() }catch(e){} }, startBattle(co){ coSel=Math.max(0,Math.min(COOP.length-1,+co||0)); go('battle') },
   mails:MAILS, refreshMail(){ renderMailBadge(); if($('#mail').classList.contains('on')) renderMail() },
   addGold(n){ WALLET.gold=Math.max(0,WALLET.gold+(+n||0)); renderWallet() }, stories:()=>ST_ALL.map(e=>({id:e.id,type:e.type,ch:e.ch,lock:e.chLock,t:e.t})), coopNames:()=>COOP.map(c=>c.n),
-  farmFig:()=>hwFarmFig(), closeAll:()=>closeAll(), get coSel(){ return coSel }, setCo(i){ coSel=Math.max(0,Math.min(COOP.length-1,+i||0)); if($('#coop').classList.contains('on')) renderCoop() }, party:()=>party, partyAdd(m){ if(!m||party.some(p=>p&&m.uid&&p.uid===m.uid)) return 'dup'; const i=party.indexOf(null); if(i<0) return 'full'; party[i]={name:m.name||'시드',uid:m.uid,title:m.title||null,role:m.role||'딜러',lv:+m.lv||1,ready:true,friend:true}; renderParty(); renderLobbyParty(); return 'ok' }, partyRemove(uid){ const i=party.findIndex(p=>p&&!p.me&&p.uid===uid); if(i>0){ party[i]=null; renderParty(); renderLobbyParty() } }, raidLock:co=>hwRaidLock(+co||0), chatIn(m,quiet){ if(m.id&&CHAT.some(x=>x.id===m.id)) return; if(quiet){ CHAT.push(m); return } addChat(m) },
+  farmFig:()=>hwFarmFig(), closeAll:()=>closeAll(), get coSel(){ return coSel }, battle:()=>({inBattle,hp,boss,co:coSel}), bossSync(v){ if(!inBattle) return; v=Math.max(0,+v||0); if(v<boss){ if(v<=0) return hitBoss(boss+1,true,true); boss=v; updateBars() } }, allyHp(uid,v){ const al=party.filter(p=>p&&!p.me), i=al.findIndex(p=>p.uid===uid); const el=document.querySelector(`#bParty [data-ally="${i}"]`); if(el) el.style.width=Math.max(0,Math.min(100,+v||0))+'%' }, partySet(list){ const me0=party[0]; party=[me0,null,null,null]; (list||[]).slice(0,3).forEach((m,i)=>party[i+1]={name:m.name||'시드',uid:m.uid,title:m.title||null,role:m.role||'딜러',lv:+m.lv||1,ready:!!m.ready,friend:true,lead:!!m.lead}); try{ renderParty() }catch(e){} try{ renderLobbyParty() }catch(e){} }, partyReady(uid,r){ const p=party.find(x=>x&&x.uid===uid); if(p){ p.ready=!!r; try{ renderParty() }catch(e){} } }, setCo(i){ coSel=Math.max(0,Math.min(COOP.length-1,+i||0)); if($('#coop').classList.contains('on')) renderCoop() }, party:()=>party, partyAdd(m){ if(!m||party.some(p=>p&&m.uid&&p.uid===m.uid)) return 'dup'; const i=party.indexOf(null); if(i<0) return 'full'; party[i]={name:m.name||'시드',uid:m.uid,title:m.title||null,role:m.role||'딜러',lv:+m.lv||1,ready:true,friend:true}; renderParty(); renderLobbyParty(); return 'ok' }, partyRemove(uid){ const i=party.findIndex(p=>p&&!p.me&&p.uid===uid); if(i>0){ party[i]=null; renderParty(); renderLobbyParty() } }, raidLock:co=>hwRaidLock(+co||0), openLayer:(id)=>open(id), chatIn(m,quiet){ if(m.id&&CHAT.some(x=>x.id===m.id)) return; if(quiet){ CHAT.push(m); return } addChat(m) },
   chatLoad(list){ for(let i=CHAT.length-1;i>=0;i--) if(CHAT[i].ch==='all') CHAT.splice(i,1); list.forEach(m=>CHAT.push(m)); markSeen('all'); renderChat(); if($('#social').classList.contains('on')) renderSocial(true) }, renderFriends:()=>{ try{ if($('#social').classList.contains('on')) renderFriends() }catch(e){} }, raidNeed:()=>hwRaidNeed(),
   getState:hwGetState, setState:hwSetState, freshState:hwFreshState, setName:hwSetName, get name(){ return ME }, hwName:s=>hwName(s),
   itemNames:()=>[...new Set([...Object.keys(INV),...Object.keys(ITEM)])].sort(), houses:()=>HOUSES.map(h=>[h.id,h.n]),

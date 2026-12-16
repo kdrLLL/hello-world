@@ -72,6 +72,7 @@ const myPM=()=>(API.party()||[])[0]||{};
 async function invite(uid){
   const v=friends().find(x=>x.uid===uid); if(!v) return;
   if(!v.on) return say(`${v.nick}님은 지금 접속 중이 아니에요`);
+  const CN=window.HW_COOPNET; if(CN&&CN.leader&&!CN.isLeader()) return say('파티장만 초대할 수 있어요');
   const P=API.party(); if(P.some(p=>p&&p.uid===uid)) return say('이미 파티에 있어요'); if(!P.includes(null)) return say('파티가 가득 찼어요');
   try{ const r=await rpc('hw_coop_invite',{p_to:uid,p_co:API.coSel,p_role:myPM().role||null,p_lv:myPM().lv||null});
     if(!r||!r.ok) return say(MSG[r&&r.reason]||'초대할 수 없어요');
@@ -81,7 +82,7 @@ async function invite(uid){
 }
 function answered(r){
   if(!r||r.from_id!==me()) return; delete F.inviting[r.to_id];
-  if(r.status==='ok'){ const res=API.partyAdd({uid:r.to_id,name:r.to_nick||'친구',role:r.to_role,lv:r.to_lv}); say(res==='full'?`${r.to_nick}님이 수락했지만 파티가 가득 찼어요`:`${r.to_nick||'친구'}님이 파티에 들어왔어요`); window.SFX&&window.SFX('ok') }
+  if(r.status==='ok'){ const res=API.partyAdd({uid:r.to_id,name:r.to_nick||'친구',role:r.to_role,lv:r.to_lv}); say(res==='full'?`${r.to_nick}님이 수락했지만 파티가 가득 찼어요`:`${r.to_nick||'친구'}님이 파티에 들어왔어요`); if(res==='ok'&&window.HW_COOPNET) window.HW_COOPNET.hostAdded(); window.SFX&&window.SFX('ok') }
   else if(r.status==='no') say(`${r.to_nick||'친구'}님이 초대를 거절했어요`);
   refresh();
 }
@@ -101,8 +102,9 @@ async function replyInvite(ok){
   try{ const x=await rpc('hw_coop_answer',{p_id:r.id,p_ok:ok,p_role:myPM().role||null,p_lv:myPM().lv||null});
     if(!x||!x.ok) return say(MSG[x&&x.reason]||'처리할 수 없어요');
     if(!ok) return say('초대를 거절했어요');
-    API.setCo(r.co); API.partyAdd({uid:r.from_id,name:r.from_nick||'친구',title:r.from_title,role:r.from_role,lv:r.from_lv});
-    API.go('coop'); say(`${r.from_nick||'친구'}님의 파티에 합류했어요 — 준비를 누르고 출발하세요`);
+    if(API.party().some(p=>p&&!p.me)){ window.HW_COOPNET&&window.HW_COOPNET.leave(); API.partySet([]) }   /* 다른 파티에 있었다면 나옴 */
+    API.setCo(r.co); API.partyAdd({uid:r.from_id,name:r.from_nick||'친구',title:r.from_title,role:r.from_role,lv:r.from_lv,lead:true}); window.HW_COOPNET&&window.HW_COOPNET.joinedAs(r.from_id);
+    API.go('coop'); say(`${r.from_nick||'친구'}님의 파티에 합류했어요 — 파티장이 출발하면 함께 전투가 시작돼요`);
   }catch(e){ say('실패: '+(e.message||e)) }
 }
 
@@ -129,7 +131,7 @@ function bodyHTML(where){
       const main=where==='coop'
         ?(inP?`<button class="btn sm ghost" data-hwfrkick="${esc(v.uid)}">파티에서 빼기</button>`:`<button class="btn sm solid" data-hwfrinv="${esc(v.uid)}" ${!v.on||wait?'disabled':''}>${wait?'초대 중…':'초대'}</button>`)
         :'';
-      return row(v,`${main}<button class="btn sm ghost" data-hwfrdel="${esc(v.uid)}" data-n="${esc(v.nick)}" aria-label="${esc(v.nick)} 친구 삭제">✕</button>`) }).join('')
+      return row(v,`${main}<button class="btn sm" data-hcdm="${esc(v.uid)}" data-n="${esc(v.nick)}" title="1:1 대화">1:1</button><button class="btn sm ghost" data-hwfrdel="${esc(v.uid)}" data-n="${esc(v.nick)}" aria-label="${esc(v.nick)} 친구 삭제">✕</button>`) }).join('')
       :'<p class="hwfr-note">아직 친구가 없어요. 위에서 닉네임을 검색하거나, 프로필에서 「친구 신청」을 눌러 보세요.</p>';
   }else{
     h=inc.length?inc.map(v=>row(v,`<button class="btn sm solid" data-hwfrok="${esc(v.uid)}">수락</button><button class="btn sm ghost" data-hwfrno="${esc(v.uid)}">거절</button>`)).join(''):'<p class="hwfr-note">받은 친구 신청이 없어요</p>';
@@ -158,6 +160,7 @@ function decorate(){
   const el=$('#hwProf'); if(!el||el.hidden||!online()) return; const uid=el.dataset.uid; if(!uid||uid===me()) return;
   const acts=el.querySelector('.pl-acts'); if(!acts) return;
   let b=acts.querySelector('[data-hwfrp]'); if(!b){ b=document.createElement('button'); b.className='btn'; b.dataset.hwfrp=uid; acts.appendChild(b) }
+  if(!acts.querySelector('[data-hcdm]')){ const d=document.createElement('button'); d.className='btn'; d.dataset.hcdm=uid; d.textContent='1:1 대화'; acts.appendChild(d) }
   const rel=relOf(uid); b.textContent=rel==='friend'?'친구 ✓':rel==='sent'?'친구 신청함':rel==='got'?'친구 수락':'친구 신청'; b.disabled=rel==='friend'||rel==='sent'||F.broken;
 }
 document.addEventListener('click',e=>{
@@ -167,7 +170,7 @@ document.addEventListener('click',e=>{
   if('cofr' in d){ if(!online()) return say('로그인하면 친구를 초대할 수 있어요'); coopPanel(); const box=$('#coFriends'); if(box){ box.scrollIntoView({behavior:'smooth',block:'nearest'}); box.classList.remove('flash'); void box.offsetWidth; box.classList.add('flash'); const i=box.querySelector('[data-hwfrinv]:not([disabled])')||box.querySelector('input'); i&&i.focus() } return }
   if(d.hwfrtab){ F.tab=d.hwfrtab; refresh(); return }
   if(d.hwfrinv){ invite(d.hwfrinv); return }
-  if(d.hwfrkick){ API.partyRemove(d.hwfrkick); refresh(); return }
+  if(d.hwfrkick){ API.partyRemove(d.hwfrkick); window.HW_COOPNET&&window.HW_COOPNET.hostAdded(); refresh(); return }
   if(d.hwfrdel){ remove(d.hwfrdel,'cancel' in d?`${d.n}님에게 보낸 친구 신청을 취소할까요?`:`${d.n}님을 친구 목록에서 삭제할까요?`); return }
   if(d.hwfrok){ answer(d.hwfrok,true); return }
   if(d.hwfrno){ answer(d.hwfrno,false); return }

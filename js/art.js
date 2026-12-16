@@ -66,7 +66,7 @@ const ICON={
  bag:'M5 8H19L18 21H6ZM9 8V6A3 3 0 0 1 15 6V8'
 };
 const KW=[[/씨앗/,'seed'],[/곡괭이/,'pick'],[/낚싯대|찌/,'rod'],[/약혼 반지|결혼 반지/,'ring'],[/청첩장|편지|초대/,'letter'],[/케이크/,'cake'],[/빵|차$|샐러드|리조또|죽$|타르트|매운탕|화채|정식|튀김|스테이크|구이|수프|볶음|스튜/,'bowl'],[/팔찌/,'bracelet'],[/귀걸이|티아라|반지|브로치/,'ring'],[/랜턴/,'lamp'],[/물뿌리개|비료/,'sprout'],[/밧줄/,'rope'],[/미끼/,'bait'],[/석탄/,'coal'],[/별가루/,'dust'],[/파편/,'shard'],[/약초/,'herb'],[/버섯/,'mush'],[/원석|감정/,'gem'],[/광석|광물/,'ore'],[/수정게/,'shell'],[/붕어|송어|피라미|은어|송사리|빙어|메기|뱀장어|연어|쏘가리|잉어|농어|아귀|철갑상어|정령어|물고기/,'fish'],[/밀$|토마토|양배추|옥수수|호박|딸기|수박|감자|당근|작물/,'veg'],[/빵|차$|샐러드|리조또|죽$|타르트|매운탕|화채|정식|튀김|스테이크|구이|수프|볶음|스튜/,'bowl'],[/귀걸이|티아라/,'ring'],[/석탄|파편|별가루/,'crystal'],[/약초|버섯/,'plant'],[/밀$|토마토|양배추|옥수수|호박|딸기|수박/,'veg'],[/은어|메기|연어|잉어/,'fish'],[/수프|볶음|구이|스테이크|스튜/,'bowl'],[/반지|팔찌|브로치/,'ring'],[/원석|감정/,'gem'],[/검$/,'sword'],[/투구/,'helmet'],[/갑옷/,'armor'],[/망토/,'cape'],[/목걸이/,'necklace'],[/소파/,'sofa'],[/침대/,'bed'],[/조명/,'lamp'],[/화분|정원/,'plant'],[/러그/,'rug'],[/책장/,'shelf'],[/의자/,'chair'],[/씨앗/,'seed'],[/목재/,'wood'],[/광석|광물/,'crystal'],[/물약/,'potion'],[/미끼/,'hook'],[/낚싯대/,'rod'],[/곡괭이/,'pick'],[/지도/,'map'],[/붕어|송어|물고기/,'fish'],[/감자|당근|작물/,'veg'],[/패키지/,'box'],[/사건|기록/,'scroll']];
-const iconFor=t=>{for(const [r,k] of KW) if(r.test(t)) return k; return 'box'};
+const iconFor=t=>{t=String(t||'').replace(/\s*\(?(일반|고급|희귀|전설)\)?\s*$/,'');for(const [r,k] of KW) if(r.test(t)) return k; return 'box'};
 /* 아이콘 타일: 밝은 블루 그라데이션 + 하프톤 + 라인 아이콘 */
 const tile=(k,dark)=>svg(100,100,`<rect width='100' height='100' fill='${dark?B:'#e4eaff'}'/>
   <g transform='translate(26 26) scale(2)' fill='none' stroke='${dark?'#fff':B}' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'><path d='${ICON[k]}'/></g>`,'xMidYMid meet');

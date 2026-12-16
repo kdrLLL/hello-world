@@ -69,13 +69,17 @@ function finish(quick){
   const cutQ=J.res.length?J.res[0]:.6;
   const score=quick?.6:(J.rec.appraise?cutQ:cutQ*.6+(J.polQ||0)*.4);
   const g=quick?'ok':score>=.9?'perfect':score>=.7?'good':score>=.4?'ok':'fail';
-  let n=g==='fail'?0:1; if(g==='perfect'&&Math.random()<.3) n++;
+  /* 장비(장신구)는 결과 등급이 곧 품질: 완벽 → 희귀(20% 전설) · 좋음 → 고급(10% 희귀) · 보통 → 일반(10% 고급)
+     원석 감정은 예전처럼 완벽일 때 30% 확률로 하나 더 */
+  const qAble=!J.rec.appraise&&API.qAble&&API.qAble(J.rec.name);
+  let n=g==='fail'?0:1; if(!qAble&&g==='perfect'&&Math.random()<.3) n++;
+  let qi=0; if(qAble&&n){ const r=Math.random(); qi=g==='perfect'?(r<.2?3:2):g==='good'?(r<.1?2:1):(r<.1?1:0) }
   const got={};
-  for(let i=0;i<n;i++){ const it=J.rec.appraise?(J.rec.name==='상급 원석 감정'?(Math.random()<.5?'홍옥 원석':'비취 원석'):(Math.random()<.55?'자수정 원석':'청옥 원석')):J.rec.name; got[it]=(got[it]||0)+1 }
+  for(let i=0;i<n;i++){ const it=J.rec.appraise?(J.rec.name==='상급 원석 감정'?(Math.random()<.5?'홍옥 원석':'비취 원석'):(Math.random()<.55?'자수정 원석':'청옥 원석')):(qAble?API.qName(J.rec.name,qi):J.rec.name); got[it]=(got[it]||0)+1 }
   if(n) API.addItems(got);
   API.profExp('jewel',g==='perfect'?22:g==='good'?16:g==='ok'?9:4);
   window.HW_ev&&window.HW_ev('craft_jewel',1); SFX(g==='fail'?'hookMiss':'win');
-  J.done=true; J.phase='done'; J.result={g,got,score:Math.round(score*100)}; render();
+  J.done=true; J.phase='done'; J.result={g,got,qi:qAble&&n?qi:-1,score:Math.round(score*100)}; render();
 }
 let flT=0;
 function flash(t,k){ const m=$('#jwMsg'); if(m){ m.textContent=t; m.className='hwck-tip jw-msg '+(k||'') } clearTimeout(flT); flT=setTimeout(()=>{ const m2=$('#jwMsg'); if(m2) m2.className='hwck-tip jw-msg' },900) }
@@ -110,7 +114,7 @@ function render(){
       <button class="btn solid hwck-act" data-jwpol>누르고 있기 (Space)</button></div>` }
   else { const r=J.result, got=Object.entries(r.got).map(([k,v])=>`<b>${esc(k)} ×${v}</b>`).join(', ');
     body=`<div class="hwck-stage hwck-done ${r.g}"><small class="eyebrow">RESULT · 정확도 ${r.score}%</small><h3>${esc(R.name)} — ${GRADE[r.g]}</h3>
-      <div class="jw-stage">${gemSVG(false)}</div><p>${got?`${got}을(를) 가방에 넣었어요${Object.values(r.got).reduce((a,b)=>a+b,0)>1?' (보너스!)':''}`:'원석이 깨져 버렸어요…'}</p>${J.polTxt?`<p class="hwck-tip">${esc(J.polTxt)}</p>`:''}
+      <div class="jw-stage">${gemSVG(false)}</div>${r.qi>=0?`<p class="jw-q"><span class="q-tag q${r.qi}">${['일반','고급','희귀','전설'][r.qi]} 품질</span>${r.qi?` 일반보다 능력치 약 ${[1,1.3,1.6,2][r.qi]}배`:' — 더 정확하게 하면 고급·희귀·전설이 나와요'}</p>`:''}<p>${got?`${got}을(를) 가방에 넣었어요${Object.values(r.got).reduce((a,b)=>a+b,0)>1?' (보너스!)':''}`:'원석이 깨져 버렸어요…'}</p>${J.polTxt?`<p class="hwck-tip">${esc(J.polTxt)}</p>`:''}
       <button class="btn solid hwck-act" data-jwclose>확인</button></div>` }
   el.innerHTML=`<div class="hwck-card"><div class="hwck-h"><div><small class="mono">JEWELCRAFT · ${'★'.repeat(R.tier)}</small><h2>${esc(R.name)}</h2></div>${J.phase==='done'?'':'<button class="icon-btn" data-jwquit aria-label="그만두기">✕</button>'}</div>
     <ol class="hwck-steps">${steps.map((s,i)=>`<li class="${i<cur?'done':i===cur?'on':''}">${s}</li>`).join('')}</ol>${body}

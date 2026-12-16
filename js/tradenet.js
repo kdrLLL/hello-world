@@ -22,7 +22,8 @@ const gold=()=>API.getState().gold||0;
 const FEE=API.trFee||.05;
 const MSG={login:'로그인한 계정에서 쓸 수 있어요',bad:'거래할 수 없는 아이템이에요',price:'가격을 확인해 주세요 (총액 100,000 글라디까지)',limit:'판매 등록은 20건까지예요',slow:'조금 뒤에 다시 등록해 주세요',gone:'이미 팔렸거나 취소된 물품이에요',self:'내 물품은 살 수 없어요'};
 const CATS=['전체','장비','소모품','요리','재료','도구'];
-const card=(n,q)=>`<div class="ph"><span>IT</span></div><b>${esc(n)}</b>${q>1?`<em>${q}</em>`:''}`;
+const QL=n=>window.HW_QUAL?window.HW_QUAL.label(n):esc(n);
+const card=(n,q)=>`<div class="ph"><span>IT</span></div><b>${QL(n)}</b>${q>1?`<em>${q}</em>`:''}`;
 async function rpc(n,a){ const {data,error}=await HW.sb.rpc(n,a); if(error) throw error; return data }
 
 /* =============== ① 거래소 =============== */
@@ -57,7 +58,7 @@ function renderMarket(){
     <div class="iv-tool"><div class="seg" role="group" aria-label="분류">${CATS.map(c=>`<button data-tncat="${c}" aria-pressed="${c===M.cat}">${c}</button>`).join('')}</div><input class="tn-q" type="search" data-tnq value="${esc(M.q||'')}" placeholder="아이템·판매자 검색" aria-label="거래소 검색"><span class="mono grow">${L.length}건 등록됨 · 실시간</span><button class="btn sm ghost" data-tnreload>새로고침</button></div>
     <div class="mk-list">${L.length?L.map(m=>{ const mine=m.seller===me(), tot=m.price*m.qty, poor=gold()<tot;
       return `<div class="mk-row"><div class="mk-it">${card(m.item,m.qty)}</div>
-      <div><b>${esc(m.item)}${m.qty>1?` ×${m.qty}`:''}</b><small>${esc(API.itemInfo(m.item).cat||'재료')} · 판매자 <button class="hw-chat-who" data-plprof="${esc(m.seller)}">${esc(m.seller_nick||'시드')}</button>${mine?' (나)':''}</small></div>
+      <div><b>${QL(m.item)}${m.qty>1?` ×${m.qty}`:''}</b><small>${esc(API.itemInfo(m.item).cat||'재료')} · 판매자 <button class="hw-chat-who" data-plprof="${esc(m.seller)}">${esc(m.seller_nick||'시드')}</button>${mine?' (나)':''}</small></div>
       <div class="mk-p"><span class="coin"></span>${fmt(tot)}<small>${m.qty>1?`개당 ${fmt(m.price)}`:''}</small></div>
       ${mine?`<button class="btn sm ghost" data-tncancel="${m.id}">등록 취소</button>`:`<button class="btn sm solid" data-tnbuy="${m.id}" ${poor?'disabled':''}>${poor?'글라디 부족':'구매'}</button>`}</div>` }).join(''):'<span class="mono">해당 분류에 등록된 물품이 없어요. 첫 판매자가 되어 보세요!</span>'}</div></div>
     <aside class="mk-sell">
@@ -68,8 +69,8 @@ function renderMarket(){
       <div class="mono" id="tnCalc"></div><button class="btn solid" data-tnreg>등록하기</button>`:'<span class="mono">판매할 아이템이 없어요</span>'}
       <p class="lg-note mono">등록한 물품은 거래소에 보관돼요. 다른 시드가 사면 판매 대금(수수료 ${Math.round(FEE*100)}% 제외)이 우편함으로 와요.</p>
       <div class="eyebrow" style="margin-top:10px">내 판매 목록 · ${open.length}</div>
-      ${open.length?open.map(m=>`<div class="mk-mine"><b>${esc(m.item)} ×${m.qty}</b><small>${fmt(m.price*m.qty)} 글라디 · 판매 대기</small><button class="btn sm ghost" data-tncancel="${m.id}">취소</button></div>`).join(''):'<span class="mono" style="color:var(--mid)">등록한 물품이 없어요</span>'}
-      ${done.length?`<div class="eyebrow" style="margin-top:10px">최근 판매됨</div>${done.map(m=>`<div class="mk-mine"><b>${esc(m.item)} ×${m.qty}</b><small>${fmt(Math.floor(m.price*m.qty*(1-FEE)))} 글라디 · ${esc(m.buyer_nick||'시드')}님이 구매</small></div>`).join('')}`:''}
+      ${open.length?open.map(m=>`<div class="mk-mine"><b>${QL(m.item)} ×${m.qty}</b><small>${fmt(m.price*m.qty)} 글라디 · 판매 대기</small><button class="btn sm ghost" data-tncancel="${m.id}">취소</button></div>`).join(''):'<span class="mono" style="color:var(--mid)">등록한 물품이 없어요</span>'}
+      ${done.length?`<div class="eyebrow" style="margin-top:10px">최근 판매됨</div>${done.map(m=>`<div class="mk-mine"><b>${QL(m.item)} ×${m.qty}</b><small>${fmt(Math.floor(m.price*m.qty*(1-FEE)))} 글라디 · ${esc(m.buyer_nick||'시드')}님이 구매</small></div>`).join('')}`:''}
     </aside></div>`;
   calc();
 }

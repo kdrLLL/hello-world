@@ -915,3 +915,13 @@ body.hw-tb-on .chat{z-index:36}
 .tb-fig{width:clamp(96px,10vw,132px)}
 .tb-log{max-height:62px}
 .tb-field{top:17%}
+/* 전투 배경: 사진 대신 단색 + 그리드 + 그라데이션 (전투마다 색) */
+.tb-bg{--t1:#0b1f8f;--t2:#050a2c;background-color:var(--t2);
+  background-image:linear-gradient(rgba(159,220,255,.09) 1px,transparent 1px),linear-gradient(90deg,rgba(159,220,255,.09) 1px,transparent 1px),radial-gradient(120% 90% at 70% 40%,var(--t1) 0%,var(--t2) 70%);
+  background-size:48px 48px,48px 48px,100% 100%;background-position:center}
+.tb-bg::after{content:'';position:absolute;left:0;right:0;bottom:0;height:42%;background:linear-gradient(transparent,rgba(5,10,44,.55))}
+.tb-bg.c1{--t1:#1f3f6e;--t2:#081325}
+.tb-bg.c2{--t1:#1d5a4a;--t2:#061a16}
+.tb-bg.c3{--t1:#4a5878;--t2:#101626}
+.tb-bg.c4{--t1:#2a1f6e;--t2:#07051e}
+.tb-shade{background:transparent}

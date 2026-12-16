@@ -239,6 +239,7 @@ document.addEventListener('change',e=>{
 document.addEventListener('input',e=>{ if(e.target.id==='tnQty'||e.target.id==='tnPrice') calc() });
 if(HW.on){
   HW.on('presence',()=>{ const s=T.s; if(s&&s.state!=='incoming'&&HW.presence&&!HW.isOnline(s.with)){ T.s=null; hidePopup(); say(`${s.nick}님의 접속이 끊겨 거래가 취소됐어요`); render() } else if($('#trade')&&$('#trade').classList.contains('on')&&!s) render() });
+  HW.on('playerLoaded',()=>{ if(!online()) return; setTimeout(()=>{ const n=API.marketLocalRefund(); if(n){ say(`서버 연결 전에 등록해 둔 판매 물품 ${n}건을 가방으로 돌려드렸어요 — 거래소에서 다시 등록해 주세요`); HW.savePlayer&&HW.savePlayer() } },800) });
   HW.on('screen',id=>{ if(id==='trade'&&on()&&!M.busy){ M.busy=true; loadMarket().finally(()=>M.busy=false) } });
 }
 const on=()=>online()&&M.ready&&!M.broken;

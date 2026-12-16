@@ -497,3 +497,44 @@ p.hw-raid-lock{margin:6px 0 0}
 .pl-person-tx small{font-size:12px;color:var(--ink2);display:flex;align-items:center;gap:5px}
 .pl-dot{width:7px;height:7px;border-radius:50%;background:#b9bcc8;display:inline-block}
 .pl-dot.on{background:#1fae5b}
+
+/* ===== 월드 채팅 ===== */
+.sc-note{margin:8px 12px;font-size:12px;line-height:1.6;color:var(--ink2)}
+.hw-chat-who{cursor:pointer}
+.hw-chat-who:hover{text-decoration:underline}
+
+/* 낚시 바: 바늘은 transform으로만 움직여 매 프레임 레이아웃·페인트가 일어나지 않게 함 */
+.fs-curw{position:absolute;inset:0;pointer-events:none;will-change:transform;transform:translate3d(0,0,0)}
+.fs-curw .fs-cur{left:0}
+.fs-track{contain:layout style}
+/* 낚시 미니게임 중에는 화면 전체 블러를 꺼서 매 프레임 블러 재계산을 막음 */
+body.hw-fishing .scrim,body.hw-fishing .hdr{backdrop-filter:none;-webkit-backdrop-filter:none}
+body.hw-fishing .scrim{background:rgba(10,19,80,.72)}
+
+/* 친구 목록 (협동 전투 오른쪽 · 소셜 친구 탭) */
+.hwfr-box{display:flex;flex-direction:column;gap:6px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.hwfr-box.flash{animation:hwfrFlash .9s}
+@keyframes hwfrFlash{0%{box-shadow:0 0 0 3px var(--blue)}100%{box-shadow:0 0 0 0 transparent}}
+#frBody .hwfr-box{margin-top:0;padding-top:0;border-top:0}
+.hwfr-tabs{display:flex;gap:4px}
+.hwfr-tabs button{flex:1;font:600 12px var(--mono);padding:6px 4px;border:1px solid var(--line);background:transparent;color:inherit;cursor:pointer;position:relative}
+.hwfr-tabs button[aria-selected=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.hwfr-new{display:inline-block;width:6px;height:6px;border-radius:50%;background:#e0402c;vertical-align:middle}
+.hwfr-search{display:flex;gap:4px}.hwfr-search input{flex:1;min-width:0;padding:6px 8px;border:1px solid var(--line);font:inherit;font-size:13px}
+.hwfr{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px dashed var(--line)}
+.hwfr.off{opacity:.6}
+.hwfr .dot{flex:none;width:8px;height:8px;border-radius:50%;background:#b9b9b9}.hwfr .dot.on{background:#2fbf6a}
+.hwfr-who{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;text-align:left;background:none;border:0;padding:0;color:inherit;cursor:pointer;font:inherit}
+.hwfr-who b{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}.hwfr-who small{font:500 10px var(--mono);color:var(--mid)}
+.hwfr-who:hover b{text-decoration:underline}
+.hwfr-acts{display:flex;gap:4px;flex:none}
+.hwfr-tag{font:600 10px var(--mono);color:var(--mid);padding:3px 6px;border:1px solid var(--line)}
+.hwfr-sec{font:600 11px var(--mono);color:var(--mid);margin-top:8px}
+.hwfr-note{font-size:11px;line-height:1.6;color:var(--mid);margin:4px 0}
+#coFrBtn[data-badge]::after{content:attr(data-badge);margin-left:6px;background:#e0402c;color:#fff;font:700 10px var(--mono);padding:1px 5px;border-radius:8px}
+/* 협동 전투 초대 알림 */
+.hw-coinv{position:fixed;right:16px;bottom:84px;z-index:120;width:min(300px,calc(100% - 32px));background:#fff;border:2px solid var(--blue);box-shadow:0 10px 30px rgba(10,19,80,.25);padding:14px;display:flex;flex-direction:column;gap:4px}
+.hw-coinv[hidden]{display:none}
+.hw-coinv small{color:var(--blue)}.hw-coinv p{margin:0;font-size:13px}
+.hw-coinv-acts{display:flex;gap:6px;align-items:center;margin-top:8px}.hw-coinv-acts .mono{margin-left:auto;font-size:11px;color:var(--mid)}
+.co-rooms{overflow:auto}

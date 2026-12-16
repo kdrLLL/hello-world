@@ -16,7 +16,9 @@ const ago=t=>{ const s=(Date.now()-new Date(t))/1000; if(s<60) return '방금'; 
 async function rpc(name,args){ const {data,error}=await HW.sb.rpc(name,args); if(error) throw error; return data }
 const MAX=280, CMAX=150, PAGE=20;
 const COLS='id,user_id,nick,title,body,likes,comments,created_at';
-const CCOLS='id,post_id,user_id,nick,title,body,created_at';
+const CCOLS0='id,post_id,user_id,nick,title,body,created_at';
+let CCOLS=CCOLS0+',parent_id', NOREPLY=false;   /* 서버에 대댓글 칸이 없으면(setup.sql 이전) 답글 없이 동작 */
+const REPLY={};   /* 글 id → 답글 대상 {id, nick} */
 const MSG={slow:'조금만 천천히 올려 주세요',length:'글자 수를 확인해 주세요',login:'로그인한 계정에서 쓸 수 있어요',nopost:'지워진 글이에요'};
 
 let FEED=null;          /* 게시글 배열 | {error} | null(안 불러옴) */
@@ -47,7 +49,9 @@ async function loadLikes(ids){
 }
 async function loadComments(id){
   OPEN[id]='loading'; renderPost(id);
-  try{ const {data,error}=await HW.sb.from('hw_comments').select(CCOLS).eq('post_id',id).order('id',{ascending:true}).limit(200); if(error) throw error; OPEN[id]=data||[] }
+  try{ let {data,error}=await HW.sb.from('hw_comments').select(CCOLS).eq('post_id',id).order('id',{ascending:true}).limit(300);
+    if(error&&/parent_id/.test(error.message||'')){ NOREPLY=true; CCOLS=CCOLS0; ({data,error}=await HW.sb.from('hw_comments').select(CCOLS).eq('post_id',id).order('id',{ascending:true}).limit(300)) }
+    if(error) throw error; OPEN[id]=data||[] }
   catch(e){ OPEN[id]=[]; say('댓글을 불러오지 못했어요: '+(e.message||e)) }
   renderPost(id);
 }
@@ -82,8 +86,13 @@ const text=s=>esc(s).replace(/\n/g,'<br>');
 function commentsHTML(p){
   const c=OPEN[p.id]; if(c===undefined) return '';
   if(c==='loading') return '<div class="hwf-cmts"><p class="mono hwf-mut">댓글 불러오는 중…</p></div>';
-  return `<div class="hwf-cmts">${c.map(x=>`<div class="hwf-cmt">${who(x.user_id,x.nick,x.title)}<small class="mono hwf-mut">${ago(x.created_at)}</small>${canDel(x.user_id)?`<button class="hwf-x" data-sncdel="${x.id}" data-post="${p.id}" aria-label="댓글 삭제">✕</button>`:''}<p>${text(x.body)}</p></div>`).join('')||'<p class="hwf-mut">아직 댓글이 없어요.</p>'}
-    <form class="hwf-cform" data-sncmt="${p.id}"><input name="b" maxlength="${CMAX}" placeholder="댓글 달기 (최대 ${CMAX}자)" autocomplete="off"><button class="btn sm solid">등록</button></form></div>`;
+  const ids=new Set(c.map(x=>x.id)), tops=c.filter(x=>!x.parent_id||!ids.has(x.parent_id)), kids={};
+  c.forEach(x=>{ if(x.parent_id&&ids.has(x.parent_id)) (kids[x.parent_id]=kids[x.parent_id]||[]).push(x) });
+  const one=(x,top,isReply)=>`<div class="hwf-cmt${isReply?' hwf-reply':''}">${who(x.user_id,x.nick,x.title)}<small class="mono hwf-mut">${ago(x.created_at)}</small>${canDel(x.user_id)?`<button class="hwf-x" data-sncdel="${x.id}" data-post="${p.id}" aria-label="댓글 삭제">✕</button>`:''}<p>${text(x.body)}</p>${NOREPLY?'':`<button class="hwf-rep" data-snrep="${top.id}" data-post="${p.id}" data-n="${esc(x.nick||'시드')}" data-at="${isReply?1:''}">답글</button>`}</div>`;
+  const R=REPLY[p.id];
+  return `<div class="hwf-cmts">${tops.map(x=>{ const k=kids[x.id]||[]; return one(x,x,false)+(k.length?`<div class="hwf-replies">${k.map(r=>one(r,x,true)).join('')}</div>`:'') }).join('')||'<p class="hwf-mut">아직 댓글이 없어요.</p>'}
+    ${R?`<div class="hwf-reptag">↳ <b>${esc(R.nick)}</b>님 댓글에 답글 다는 중 <button class="hwf-x" data-snrepx="${p.id}" aria-label="답글 취소">✕</button></div>`:''}
+    <form class="hwf-cform" data-sncmt="${p.id}"><input name="b" maxlength="${CMAX}" placeholder="${R?`${esc(R.nick)}님에게 답글 (최대 ${CMAX}자)`:`댓글 달기 (최대 ${CMAX}자)`}" autocomplete="off"><button class="btn sm solid">등록</button></form></div>`;
 }
 function postHTML(p){
   const liked=LIKED.has(p.id), open=OPEN[p.id]!==undefined;
@@ -140,7 +149,9 @@ async function like(id){
 let cBusy=false;
 async function comment(f){
   const id=+f.dataset.sncmt, b=f.b.value.trim(); if(!b||cBusy) return; cBusy=true;
-  try{ const r=await rpc('hw_comment_add',{p_post:id,p_body:b}); if(!r||!r.ok){ say(MSG[r&&r.reason]||'댓글을 달 수 없어요'); return }
+  const R=REPLY[id], args={p_post:id,p_body:b}; if(R&&!NOREPLY) args.p_parent=R.id;
+  try{ const r=await rpc('hw_comment_add',args); if(!r||!r.ok){ say(r&&r.reason==='noparent'?'원래 댓글이 지워졌어요':MSG[r&&r.reason]||'댓글을 달 수 없어요'); if(r&&r.reason==='noparent'){ delete REPLY[id]; renderPost(id) } return }
+    delete REPLY[id];
     window.HW_ev&&window.HW_ev('sns_cmt',1);
     const {data}=await HW.sb.from('hw_comments').select(CCOLS).eq('id',r.id).maybeSingle();
     const list=OPEN[id]; if(data&&Array.isArray(list)&&!list.some(c=>c.id===data.id)) list.push(data);
@@ -163,8 +174,10 @@ async function delComment(cid,pid){
 
 document.addEventListener('click',e=>{
   if(HW.editMode) return;
-  const t=e.target.closest('[data-snlike],[data-sncm],[data-sndel],[data-sncdel],[data-snmore],[data-snmode],[data-snfresh]'); if(!t||!t.closest('#sns')) return;
+  const t=e.target.closest('[data-snlike],[data-sncm],[data-sndel],[data-sncdel],[data-snmore],[data-snmode],[data-snfresh],[data-snrep],[data-snrepx]'); if(!t||!t.closest('#sns')) return;
   const d=t.dataset;
+  if(d.snrep){ const pid=+d.post; REPLY[pid]={id:+d.snrep,nick:d.n}; renderPost(pid); const inp=document.querySelector(`[data-sncmt="${pid}"] input`); if(inp){ if(d.at&&!inp.value) inp.value=`@${d.n} `; inp.focus() } return }
+  if(d.snrepx){ delete REPLY[+d.snrepx]; renderPost(+d.snrepx); return }
   if(d.snlike){ like(+d.snlike); return }
   if(d.sncm){ const id=+d.sncm; if(OPEN[id]!==undefined){ delete OPEN[id]; renderPost(id) } else loadComments(id); return }
   if(d.sndel){ delPost(+d.sndel); return }

@@ -153,7 +153,7 @@ function refresh(){
   if($('#coop')&&$('#coop').classList.contains('on')) coopPanel();
   if($('#social')&&$('#social').classList.contains('on')&&online()) social();
   const n=incoming().length; const b=$('#coFrBtn'); if(b){ if(n) b.dataset.badge=n; else delete b.dataset.badge }
-  decorate();
+  decorate(); relSearch();
 }
 /* 프로필 창에 친구 버튼 */
 function decorate(){
@@ -177,6 +177,27 @@ document.addEventListener('click',e=>{
   if(d.hwfradd){ request(d.hwfradd); return }
   if(d.hwfrp){ const rel=relOf(d.hwfrp); if(rel==='got') answer(d.hwfrp,true); else request(d.hwfrp); return }
   if(d.coinv!=null){ replyInvite(d.coinv==='1'); return }
+});
+/* 관계 화면 「+ 유저 검색」 */
+let relQ='';
+function relSearch(){
+  const box=$('#relSearch'); if(!box||box.hidden) return;
+  if(!online()){ box.innerHTML='<p class="hwfr-note">로그인하면 다른 시드를 찾을 수 있어요</p>'; return }
+  const PP=window.HW_PEOPLE; if(!PP){ box.innerHTML='<p class="hwfr-note">검색을 쓸 수 없어요</p>'; return }
+  const list=PP.find(relQ).filter(p=>p.user_id!==me()).sort((a,b)=>(b.on-a.on)).slice(0,20);
+  const rows=PP.loading()?'<p class="hwfr-note">찾는 중…</p>':list.length?list.map(p=>{ const rel=relOf(p.user_id);
+    return row({uid:p.user_id,nick:p.nick||'이름 없는 시드',title:p.title,on:p.on,seen:p.updated_at},
+      `<button class="btn sm" data-hcdm="${esc(p.user_id)}" data-n="${esc(p.nick||'')}">1:1</button>`+(rel==='friend'?'<span class="hwfr-tag">친구</span>':rel==='sent'?'<span class="hwfr-tag">신청함</span>':rel==='got'?`<button class="btn sm solid" data-hwfrok="${esc(p.user_id)}">수락</button>`:`<button class="btn sm solid" data-hwfradd="${esc(p.user_id)}">친구 신청</button>`)) }).join(''):`<p class="hwfr-note">${relQ?'검색 결과가 없어요':'아직 다른 시드가 없어요'}</p>`;
+  box.innerHTML=`<form class="hwfr-search" data-relq><input name="q" value="${esc(relQ)}" placeholder="닉네임·호칭으로 찾기" aria-label="유저 검색"><button class="btn sm">검색</button></form><small class="hwfr-sec">${relQ?'검색 결과':'접속 중인 시드부터'}</small>${rows}`;
+}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-relsearch]'); if(!t) return;
+  const box=$('#relSearch'); if(!box) return; box.hidden=!box.hidden; t.setAttribute('aria-expanded',!box.hidden);
+  if(!box.hidden){ const PP=window.HW_PEOPLE; if(PP&&online()){ PP.find(''); setTimeout(relSearch,700) } relSearch(); const i=box.querySelector('input'); i&&i.focus() }
+});
+document.addEventListener('submit',e=>{
+  const f=e.target.closest('[data-relq]'); if(!f) return; e.preventDefault();
+  relQ=f.q.value.trim(); const PP=window.HW_PEOPLE; if(PP&&PP.reload) PP.reload(); relSearch(); setTimeout(relSearch,700);
 });
 document.addEventListener('submit',e=>{
   const f=e.target.closest('[data-hwfrq]'); if(!f) return; e.preventDefault();

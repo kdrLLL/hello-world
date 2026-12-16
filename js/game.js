@@ -204,7 +204,7 @@ function renderHeaders(){
   $$('[data-header]').forEach(h=>{
     const cur=h.dataset.header;
     h.outerHTML=`<header class="hdr" data-cur="${cur}" data-anno="공통 헤더: 브랜드 / 주요 메뉴 / 접속자·재화. 모바일은 햄버거 드로어">
-      <div class="brand"><button class="burger icon-btn" data-open="drawer" aria-label="메뉴">≡</button>
+      <div class="brand"><button class="icon-btn hw-back" data-hwback aria-label="뒤로가기" title="뒤로가기 (이전 화면)">←</button><button class="burger icon-btn" data-open="drawer" aria-label="메뉴">≡</button>
         <button class="mark" data-go="title" aria-label="타이틀로"><b>HW</b></button>
         <small>Hello<br>World<br>Online</small></div>
       <nav class="nav" aria-label="주요 메뉴">${navBtns(cur)}</nav>
@@ -217,6 +217,9 @@ function renderHeaders(){
 
 /* ======================= ROUTER ======================= */
 const SCREENS=['map','sns','plaza','ach','cpage','title','lobby','coop','life','house','rel','shop','archive','battle','custom','skillwin','char','trade','social','story','mini'];
+const HWNAV={n:0,ready:false};
+addEventListener('pointerdown',()=>{HWNAV.ready=true},{once:true,capture:true}); addEventListener('keydown',()=>{HWNAV.ready=true},{once:true,capture:true});
+function hwBack(){ if(stack.length){ if(stack[stack.length-1]==='confirm'&&cfLock) return; close(); return } if(document.body.dataset.screen==='battle'&&inBattle){ open('pause'); return } if(HWNAV.n>0) history.back(); else if(document.body.dataset.screen!=='lobby') go('lobby') }
 function go(id,opts={}){
   if(typeof id==='string'&&/^p_/.test(id)){ if(window.HW_hasPage&&window.HW_hasPage(id)){ CURPAGE=id; id='cpage' } else id='title' }
   if(id==='cpage'&&!CURPAGE) id='title';
@@ -226,7 +229,8 @@ function go(id,opts={}){
   $$('.wf [data-go]').forEach(b=>b.setAttribute('aria-current',b.dataset.go===id));
   document.body.dataset.screen=id; bgmSceneFor(id);
   $('#chat').classList.toggle('on',id!=='title');
-  const hid=id==='cpage'?CURPAGE:id; if(location.hash!=='#'+hid) history.replaceState(null,'','#'+hid);
+  const hid=id==='cpage'?CURPAGE:id; if(location.hash!=='#'+hid){ if(opts.fromPop||!HWNAV.ready) history.replaceState(null,'','#'+hid); else { history.pushState(null,'','#'+hid); HWNAV.n++ } }
+  $$('[data-hwback]').forEach(b=>b.disabled=!HWNAV.n&&id==='lobby');
   if(id==='archive') renderArchive();
   if(id==='lobby') renderLobbyParty();
   if(id==='coop') renderCoop();
@@ -274,13 +278,14 @@ function open(id,opts={}){
 }
 function close(){
   const id=stack.pop(); if(!id) return false; SFX('close');
+  if(id==='confirm'){ document.body.classList.remove('hw-lockdlg'); if(cfLock&&pending){ const fn=pending; pending=null; cfLock=false; setTimeout(fn,0) } cfLock=false }
   $('#'+id).classList.remove('on');
   $('#scrim').classList.toggle('on',stack.some(s=>s!=='pause'));
   return true;
 }
 function closeAll(){while(close());$('#arDet').classList.remove('on')}
-let pending=null;
-function ask(msg,fn,k='CONFIRM',okOnly=false){$('#cfK').textContent=k;$('#cfMsg').textContent=msg;$('#cfH').textContent=okOnly?'결과':'정말 진행할까요?';$('#cfCancel').hidden=okOnly;pending=fn;open('confirm')}
+let pending=null, cfLock=false;
+function ask(msg,fn,k='CONFIRM',okOnly=false){cfLock=!!okOnly;document.body.classList.toggle('hw-lockdlg',cfLock);$('#cfK').textContent=k;$('#cfMsg').textContent=msg;$('#cfH').textContent=okOnly?'결과':'정말 진행할까요?';$('#cfCancel').hidden=okOnly;pending=fn;open('confirm')}
 
 /* ======================= SAVE ======================= */
 let saveMode='load';
@@ -408,6 +413,7 @@ function craftBlock(){
 }
 function craft(kind,i){
   if(i===undefined){i=kind;kind='craft'}
+  if(kind==='cook'&&window.HW_COOKCRAFT){ const r=COOK[i]; if(!r||PROF.cook.lv<r[2]||!canCraft(r[1])) return; window.HW_COOKCRAFT.open({name:r[0],req:r[1],tier:r[2]}); return }
   const r=CF_LIST(kind)[i]; if(!r) return; const [name,req]=r; const P=PROF[kind];
   if(P&&P.lv<r[2]) return; if(!canCraft(req)) return;
   Object.entries(req).forEach(([k,v])=>INV[k]-=v);
@@ -453,7 +459,7 @@ function renderLifeDetail(){
     ${lifeSel==='craft'?craftBlock():''}
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:auto">
       ${lifeSel==='craft'?'':`<button class="btn solid" id="lfDo" ${busy?'disabled':''}>${a.verb}</button>`}
-      <button class="btn ghost" data-toast="${a.n} 숙련도 보상표(미구현)">숙련도 보상</button></div>`;
+      </div>`;
 }
 
 let st=100,busy=false;
@@ -718,7 +724,6 @@ document.addEventListener('click',e=>{
   else if(d.mnv!=null){ MN.vi=+d.mnv; renderMine() }
   else if(t.id==='mnStart'){ mineStart() }
   else if(t.id==='mnRock'){ mineHit(e) }
-  else if(t.id==='lgSkip'){ LGS.toff+=10; lgSave(); toast('개발용: 시간을 10분 앞당겼습니다'); renderLg() }
 });
 document.addEventListener('change',e=>{ if(e.target.id==='fmFert') fmFert=e.target.checked });
 document.addEventListener('keydown',e=>{
@@ -1282,6 +1287,7 @@ function renderMarket(){
       <div><label class="mono" for="mkPrice">개당 가격</label><input id="mkPrice" type="number" min="1" value="${Math.round(itemOf(trSellItem).price*1.2)}"></div></div>
       <div class="mono" id="mkCalc"></div><button class="btn solid" id="mkReg">등록하기</button>`:'<span class="mono">판매할 아이템이 없습니다</span>'}
       <div class="eyebrow" style="margin-top:10px">내 판매 목록 · ${MYLIST.length}</div>
+      <p class="lg-note mono">다른 시드가 실제로 사 가는 실시간 거래소는 준비 중이에요. 지금은 등록해도 팔리지 않으니, 필요하면 취소해서 돌려받으세요.</p>
       ${MYLIST.length?MYLIST.map(m=>`<div class="mk-mine"><b>${esc(m.item)} ×${m.qty}</b><small>${fmt(m.price*m.qty)} 글라디 · 판매 대기</small><button class="btn sm ghost" data-mkcancel="${m.id}">취소</button></div>`).join(''):'<span class="mono" style="color:var(--mid)">등록한 물품이 없습니다</span>'}
     </aside></div>`;
   calcSell();
@@ -1300,11 +1306,7 @@ function marketRegister(){
   if(!(q>=1&&q<=(INV[n]||0))) return toast('수량을 확인하세요');
   if(!(p>=1)) return toast('가격을 확인하세요');
   INV[n]-=q; const m={id:++trSeq,item:n,qty:q,price:p}; MYLIST.push(m);
-  toast('판매 등록 완료 — 아이템은 거래소에 보관됩니다'); renderTrade();
-  setTimeout(()=>{ if(!MYLIST.includes(m)) return; MYLIST=MYLIST.filter(x=>x!==m); const got=Math.floor(q*p*(1-TR_FEE)); WALLET.gold+=got; renderWallet();
-    const buyer=pick(NAMES); logTr(`거래소 판매 · ${n} ×${q} · +${fmt(got)} 글라디 (구매자 ${buyer})`);
-    addChat({ch:'sys',w:'SYSTEM',t:`거래소에 등록한 ${n} ×${q}이(가) ${buyer}에게 판매되었습니다. (+${fmt(got)} 글라디)`});
-    if($('#trade').classList.contains('on')) renderTrade(); },7000+Math.random()*5000);
+  toast('판매 등록 완료 — 아이템은 거래소에 보관되고, 취소하면 돌아와요'); renderTrade();
 }
 /* ---- 1:1 거래 ---- */
 const offerHTML=(o,g,mine)=>`${Object.entries(o).map(([n,q])=>`<button class="of" ${mine?`data-trrm="${esc(n)}"`:'disabled'}>${trItemCard(n,q)}</button>`).join('')}
@@ -1316,7 +1318,7 @@ function renderDirect(){
     $('#trPane').innerHTML=`<div class="dt-pick"><div class="eyebrow">거래할 캐릭터 선택 · 접속 중 ${on.length}명</div>
       <div class="dt-people">${on.map(p=>`<button class="pr" data-trpick="${esc(p.name)}" aria-pressed="${p.name===trWith}"><div class="ph"><span>${esc(p.name.slice(0,1))}</span></div><div><b>${esc(p.name)}</b><small>${esc(p.ch)} · Lv.${p.lv}</small></div></button>`).join('')}</div>
       <div class="rl-acts"><button class="btn solid" id="trReq" ${!trWith||trState==='pending'?'disabled':''}>${trState==='pending'?`${esc(trWith)}의 응답 대기 중…`:trWith?`${esc(trWith)}에게 거래 신청`:'캐릭터를 선택하세요'}</button>
-      <span class="mono" style="color:var(--mid)">상대가 수락하면 거래 창이 열립니다. 양쪽 모두 잠금 후 확정해야 교환됩니다.</span></div></div>`;
+      <span class="mono" style="color:var(--mid)">다른 시드와 실시간으로 주고받는 1:1 거래는 준비 중이에요. 지금은 프로필의 「선물 보내기」를 이용해 주세요.</span></div></div>`;
     return;
   }
   const own=tradable().filter(([n,v])=>v-(trMine[n]||0)>0);
@@ -1335,15 +1337,7 @@ function renderDirect(){
       <button class="btn solid" id="trDone" ${trLockMe&&trLockThem?'':'disabled'}>거래 확정</button></div></div>`;
   const g=$('#trGold'); if(g) g.addEventListener('change',()=>{let v=Math.max(0,Math.min(WALLET.gold,Math.floor(+g.value||0)));trMyGold=v;trUnlock();renderDirect()});
 }
-function trRequest(){
-  trState='pending'; renderDirect(); addChat({ch:'sys',w:'SYSTEM',t:`${trWith}에게 거래를 신청했습니다.`});
-  setTimeout(()=>{ if(trState!=='pending') return; trState='open'; trMine={};trMyGold=0;trLockMe=trLockThem=false;
-    const [o,g]=PARTNER_OFFER[trWith]||[{'목재':2},0]; trTheirs={};trTheirGold=0;
-    toast(`${trWith}이(가) 거래를 수락했습니다`); addChat({ch:'whisper',w:trWith,t:'거래 수락했어요! 잠깐만요, 올릴게요.'});
-    if($('#trade').classList.contains('on')) renderDirect();
-    setTimeout(()=>{ if(trState!=='open') return; trTheirs={...o}; trTheirGold=g; trLockThem=false; if($('#trade').classList.contains('on')) renderDirect() },1200);
-  },1500);
-}
+function trRequest(){ toast('1:1 거래는 아직 다른 시드와 연결되지 않았어요 — 지금은 프로필의 「선물 보내기」로 아이템·글라디를 보낼 수 있어요') }
 function trToggleLock(){
   trLockMe=!trLockMe;
   if(trLockMe) setTimeout(()=>{ if(trState==='open'&&trLockMe){ trLockThem=true; if($('#trade').classList.contains('on')) renderDirect() } },900);
@@ -2595,6 +2589,7 @@ function renderYM(){
   const head=`<div class="mg-head"><div><small class="eyebrow">YACHT DICE · ONLINE</small><h2>요트 다이스</h2></div>${ytTabs()}
     <div class="mg-stat"><span>최고 <b class="mono">${MGBEST.yacht||0}</b></span><span>보상 <b class="mono">1위 300 글라디~</b></span></div></div>`;
   if(!YRM){ // 로비
+    $('#mgMain').innerHTML=head+`<div class="hw-empty yr-soon"><b>같이 하는 요트 다이스는 준비 중이에요</b><span>다른 시드와 실제로 연결되는 방이 생기면 이곳에 열려요. 지금은 「혼자 하기」로 즐겨 주세요.</span><button class="btn solid" data-ytmode="solo">혼자 하기</button></div>`; return;
     $('#mgMain').innerHTML=head+`<div class="yr-lobby"><div class="yr-list"><div class="yr-lh"><span class="eyebrow">ROOMS · ${YR_ROOMS.length}개</span><button class="btn sm ghost" data-yrrefresh>새로고침</button></div>
       ${YR_ROOMS.map(r=>{const full=r.players.length>=r.max, st=r.state!=='wait'?'게임 중':full?'꽉 참':r.lock?'비공개':'대기 중';
         return `<div class="yr-room ${r.state!=='wait'||full||r.lock?'off':''}"><span class="yr-no mono">${pad(r.id)}</span><div><b>${r.lock?'<svg viewBox="0 0 24 24" width="12" height="12" aria-label="비공개"><path d="M7 11V8A5 5 0 0 1 17 8V11M5 11H19V21H5Z" fill="none" stroke="currentColor" stroke-width="2.4"/></svg> ':''}${esc(r.n)}</b>
@@ -2756,13 +2751,14 @@ document.addEventListener('click',e=>{
   if(t.id==='annoBtn'){ annoOn=!annoOn; t.setAttribute('aria-pressed',annoOn); refreshAnno(); return }
   if(t.closest('.seg')){ $$('button',t.closest('.seg')).forEach(b=>b.setAttribute('aria-pressed',b===t)) }
 });
-$('#scrim').addEventListener('click',close);
+$('#scrim').addEventListener('click',()=>{ if(stack[stack.length-1]==='confirm'&&cfLock) return; close() });
 document.addEventListener('input',e=>{ if(e.target.matches('[data-out]')) e.target.nextElementSibling.textContent=e.target.value });
 document.addEventListener('keydown',e=>{
   const scr=$('.screen.on')?.id, inChat=e.target.id==='chInput';
   if(inChat){ if(e.key==='Escape'){ e.target.blur(); setChat(false) } return }
   if(e.key==='Escape'){
     if($('#arDet').classList.contains('on')&&!stack.length){$('#arDet').classList.remove('on');return}
+    if(stack[stack.length-1]==='confirm'&&cfLock) return;
     if(close()) return;
     if(scr==='battle') open('pause')
     return;
@@ -2774,7 +2770,11 @@ document.addEventListener('keydown',e=>{
   if(e.key===' '){ e.preventDefault(); useSkill('dodge'); return }
   const sk=SKILLS.find(x=>x.key===e.key); if(sk) useSkill(sk.k);
 });
-window.addEventListener('hashchange',()=>{ const id=location.hash.slice(1); if(/^p_/.test(id)){ if(id!==CURPAGE||!$('#cpage').classList.contains('on')) go(id); return } if(SCREENS.includes(id)&&!$('#'+id).classList.contains('on')) go(id) });
+window.addEventListener('hashchange',()=>{ const id=location.hash.slice(1); HWNAV.n=Math.max(0,HWNAV.n-1);
+  if(document.body.dataset.screen==='battle'&&inBattle&&id!=='battle'){ history.pushState(null,'','#battle'); HWNAV.n++; if(!stack.includes('pause')) open('pause'); return }   /* 전투 중 뒤로가기 → 일시정지 메뉴 */
+  if(stack.length&&!(stack[stack.length-1]==='confirm'&&cfLock)) closeAll();
+  if(/^p_/.test(id)){ if(id!==CURPAGE||!$('#cpage').classList.contains('on')) go(id,{fromPop:true}); return } if(SCREENS.includes(id)&&!$('#'+id).classList.contains('on')) go(id,{fromPop:true}) });
+document.addEventListener('click',e=>{ if(e.target.closest('[data-hwback]')){ e.preventDefault(); hwBack() } });
 setInterval(()=>{ if(st<100&&!busy){st=Math.min(100,st+1);const m=$('#lfSt');if(m){m.style.width=st+'%';m.parentElement.previousElementSibling.textContent=`스태미나 ${Math.round(st)} / 100`}} },700);
 const ro=new ResizeObserver(()=>annoOn&&refreshAnno()); ro.observe(document.body);
 
@@ -2782,7 +2782,7 @@ const ro=new ResizeObserver(()=>annoOn&&refreshAnno()); ro.observe(document.body
 const hwClone=o=>JSON.parse(JSON.stringify(o));
 /* ---- 시연용 가짜 사람 데이터 제거 (친구·관계·채팅 기록·그룹·거래소 글·우편) ---- */
 (function hwNoFake(){
-  PEOPLE.splice(0); REQS=[]; FRIENDS=new Set(); FREQS=[]; GROUPS.splice(0); FEED.length=0; USER_POOL.splice(0);
+  PEOPLE.splice(0); YR_ROOMS.splice(0); NAMES.splice(0); REQS=[]; FRIENDS=new Set(); FREQS=[]; GROUPS.splice(0); FEED.length=0; USER_POOL.splice(0);
   Object.keys(STATUS).forEach(k=>delete STATUS[k]); Object.keys(PARTNER_OFFER).forEach(k=>delete PARTNER_OFFER[k]);
   CHAT.splice(1); MARKET=[]; MAILS.splice(0); dmSel=null; grpSel=null; relSel=0;
 })();
@@ -2862,7 +2862,7 @@ window.HW_API={
   addItems(o){ Object.entries(o||{}).forEach(([k,v])=>INV[k]=(INV[k]||0)+(+v||0)); try{ refreshInvViews() }catch(e){} }, startBattle(co){ coSel=Math.max(0,Math.min(COOP.length-1,+co||0)); go('battle') },
   mails:MAILS, refreshMail(){ renderMailBadge(); if($('#mail').classList.contains('on')) renderMail() },
   addGold(n){ WALLET.gold=Math.max(0,WALLET.gold+(+n||0)); renderWallet() }, stories:()=>ST_ALL.map(e=>({id:e.id,type:e.type,ch:e.ch,lock:e.chLock,t:e.t})), coopNames:()=>COOP.map(c=>c.n),
-  farmFig:()=>hwFarmFig(), closeAll:()=>closeAll(), get coSel(){ return coSel }, battle:()=>({inBattle,hp,boss,co:coSel}), bossSync(v){ if(!inBattle) return; v=Math.max(0,+v||0); if(v<boss){ if(v<=0) return hitBoss(boss+1,true,true); boss=v; updateBars() } }, allyHp(uid,v){ const al=party.filter(p=>p&&!p.me), i=al.findIndex(p=>p.uid===uid); const el=document.querySelector(`#bParty [data-ally="${i}"]`); if(el) el.style.width=Math.max(0,Math.min(100,+v||0))+'%' }, partySet(list){ const me0=party[0]; party=[me0,null,null,null]; (list||[]).slice(0,3).forEach((m,i)=>party[i+1]={name:m.name||'시드',uid:m.uid,title:m.title||null,role:m.role||'딜러',lv:+m.lv||1,ready:!!m.ready,friend:true,lead:!!m.lead}); try{ renderParty() }catch(e){} try{ renderLobbyParty() }catch(e){} }, partyReady(uid,r){ const p=party.find(x=>x&&x.uid===uid); if(p){ p.ready=!!r; try{ renderParty() }catch(e){} } }, setCo(i){ coSel=Math.max(0,Math.min(COOP.length-1,+i||0)); if($('#coop').classList.contains('on')) renderCoop() }, party:()=>party, partyAdd(m){ if(!m||party.some(p=>p&&m.uid&&p.uid===m.uid)) return 'dup'; const i=party.indexOf(null); if(i<0) return 'full'; party[i]={name:m.name||'시드',uid:m.uid,title:m.title||null,role:m.role||'딜러',lv:+m.lv||1,ready:true,friend:true}; renderParty(); renderLobbyParty(); return 'ok' }, partyRemove(uid){ const i=party.findIndex(p=>p&&!p.me&&p.uid===uid); if(i>0){ party[i]=null; renderParty(); renderLobbyParty() } }, raidLock:co=>hwRaidLock(+co||0), openLayer:(id)=>open(id), chatIn(m,quiet){ if(m.id&&CHAT.some(x=>x.id===m.id)) return; if(quiet){ CHAT.push(m); return } addChat(m) },
+  farmFig:()=>hwFarmFig(), closeAll:()=>closeAll(), get coSel(){ return coSel }, cookDone(name){ SFX('craft'); refreshInvViews(); window.HW_ev&&window.HW_ev('craft_cook',1) }, get mgGame(){ return mgGame }, mgBest:()=>MGBEST, mgSave:()=>mgSave(), mgList:()=>renderMini(), cookList:()=>COOK.map(r=>({name:r[0],req:r[1],tier:r[2],item:ITEM[r[0]]||null})), cookProf:()=>({...PROF.cook}), cookExp(n){ const P=PROF.cook; P.exp+=n; let up=false; while(P.exp>=100){ P.exp-=100; P.lv++; up=true } if(up) toast(`요리 숙련도 Lv.${P.lv} 달성! 새 레시피가 열렸습니다`); refreshInvViews() }, battle:()=>({inBattle,hp,boss,co:coSel}), bossSync(v){ if(!inBattle) return; v=Math.max(0,+v||0); if(v<boss){ if(v<=0) return hitBoss(boss+1,true,true); boss=v; updateBars() } }, allyHp(uid,v){ const al=party.filter(p=>p&&!p.me), i=al.findIndex(p=>p.uid===uid); const el=document.querySelector(`#bParty [data-ally="${i}"]`); if(el) el.style.width=Math.max(0,Math.min(100,+v||0))+'%' }, partySet(list){ const me0=party[0]; party=[me0,null,null,null]; (list||[]).slice(0,3).forEach((m,i)=>party[i+1]={name:m.name||'시드',uid:m.uid,title:m.title||null,role:m.role||'딜러',lv:+m.lv||1,ready:!!m.ready,friend:true,lead:!!m.lead}); try{ renderParty() }catch(e){} try{ renderLobbyParty() }catch(e){} }, partyReady(uid,r){ const p=party.find(x=>x&&x.uid===uid); if(p){ p.ready=!!r; try{ renderParty() }catch(e){} } }, setCo(i){ coSel=Math.max(0,Math.min(COOP.length-1,+i||0)); if($('#coop').classList.contains('on')) renderCoop() }, party:()=>party, partyAdd(m){ if(!m||party.some(p=>p&&m.uid&&p.uid===m.uid)) return 'dup'; const i=party.indexOf(null); if(i<0) return 'full'; party[i]={name:m.name||'시드',uid:m.uid,title:m.title||null,role:m.role||'딜러',lv:+m.lv||1,ready:true,friend:true}; renderParty(); renderLobbyParty(); return 'ok' }, partyRemove(uid){ const i=party.findIndex(p=>p&&!p.me&&p.uid===uid); if(i>0){ party[i]=null; renderParty(); renderLobbyParty() } }, raidLock:co=>hwRaidLock(+co||0), openLayer:(id)=>open(id), chatIn(m,quiet){ if(m.id&&CHAT.some(x=>x.id===m.id)) return; if(quiet){ CHAT.push(m); return } addChat(m) },
   chatLoad(list){ for(let i=CHAT.length-1;i>=0;i--) if(CHAT[i].ch==='all') CHAT.splice(i,1); list.forEach(m=>CHAT.push(m)); markSeen('all'); renderChat(); if($('#social').classList.contains('on')) renderSocial(true) }, renderFriends:()=>{ try{ if($('#social').classList.contains('on')) renderFriends() }catch(e){} }, raidNeed:()=>hwRaidNeed(),
   getState:hwGetState, setState:hwSetState, freshState:hwFreshState, setName:hwSetName, get name(){ return ME }, hwName:s=>hwName(s),
   itemNames:()=>[...new Set([...Object.keys(INV),...Object.keys(ITEM)])].sort(), houses:()=>HOUSES.map(h=>[h.id,h.n]),

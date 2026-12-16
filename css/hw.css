@@ -593,3 +593,14 @@ body.hw-lockdlg .chat,body.hw-lockdlg .hdr,body.hw-lockdlg .wf,body.hw-lockdlg #
 .hdr .hw-back:disabled{opacity:.3;cursor:default}
 /* 관계 화면 유저 검색 */
 .rel-search{margin-top:8px}.rel-search[hidden]{display:none}
+
+/* 관계 (단짝 · 연인 · 가족) · 친밀도 */
+.hwrel-tag{font:600 10px var(--mono);padding:1px 6px;border:1px solid var(--line);color:var(--mid);margin-right:2px}
+.hwrel-tag.on{border-color:#e04a5f;color:#c8321f}
+.hwrel-pop{z-index:66}
+.hwrel-card{width:min(560px,calc(100% - 24px));display:flex;flex-direction:column;gap:6px}
+.hwrel-card-b{display:flex;flex-direction:column;gap:14px}
+.hwrel-top h3{margin:4px 0 6px}
+.hwrel-note{margin:6px 0 0;font-size:12px;color:var(--mid)}
+.hwrel-ask{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;border:1px solid #e04a5f;background:#fff5f6}
+.hwrel-ask b{font-size:13px}

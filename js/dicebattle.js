@@ -394,7 +394,7 @@ function build(){
     </div>
     <div class="tb-side"><div class="tb-order" id="tbOrder"></div><div class="tb-log" id="tbLog"></div></div><div class="tb-bottom"><div class="tb-cards" id="tbCards"></div></div>`;
   ($('#battle')||document.body).appendChild(el); document.body.classList.add('hw-tb-on');
-  el.querySelector('.tb-bg').style.backgroundImage=bg; el.querySelector('#tbBossFig').style.backgroundImage=cr;
+  el.querySelector('.tb-bg').classList.add('c'+(S.co===5&&window.HW_DAILY?window.HW_DAILY.base:S.co)); el.querySelector('#tbBossFig').style.backgroundImage=cr;
 }
 let LOG=[];
 function log(t,c){ LOG.push({t,c}); LOG=LOG.slice(-6); const l=$('#tbLog'); if(l) l.innerHTML=LOG.map(x=>`<div class="${x.c||''}">${esc(x.t)}</div>`).join('') }

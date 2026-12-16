@@ -44,14 +44,16 @@ create table if not exists public.hw_codes (
   created_by    uuid,
   created_at    timestamptz not null default now()
 );
--- 코드를 등록한 계정 (코드 하나 = 계정 하나)
+-- 코드를 등록한 계정 (코드마다 정원 max_uses만큼 · 기본 1명)
 create table if not exists public.hw_members (
   user_id    uuid primary key references auth.users(id) on delete cascade,
   code       text not null references public.hw_codes(code) on delete cascade,
   joined_at  timestamptz not null default now()
 );
-drop index if exists public.hw_members_code_idx;
-create unique index if not exists hw_members_code_uidx on public.hw_members(code);
+-- 코드 하나를 여러 명이 쓸 수 있도록 (정원은 hw_codes.max_uses · 비우면 무제한)
+alter table public.hw_codes add column if not exists max_uses integer default 1 check (max_uses is null or max_uses >= 1);
+drop index if exists public.hw_members_code_uidx;
+create index if not exists hw_members_code_idx on public.hw_members(code);
 -- 사이트 설정 (입장 제한 켜기/끄기)
 create table if not exists public.hw_settings (
   id            integer primary key default 1 check (id = 1),
@@ -183,9 +185,10 @@ begin
   if not found then perform pg_sleep(0.6); return json_build_object('ok', false, 'reason', 'invalid'); end if;
   if c.revoked then return json_build_object('ok', false, 'reason', 'revoked'); end if;
   if c.expires_at is not null and c.expires_at <= now() then return json_build_object('ok', false, 'reason', 'expired'); end if;
-  if exists (select 1 from public.hw_members where code = v_code and user_id is distinct from auth.uid()) then
-    return json_build_object('ok', false, 'reason', 'used'); end if;
-  return json_build_object('ok', true);
+  if exists (select 1 from public.hw_members where code = v_code and user_id = auth.uid()) then return json_build_object('ok', true); end if;
+  if c.max_uses is not null and (select count(*) from public.hw_members where code = v_code) >= c.max_uses then
+    return json_build_object('ok', false, 'reason', case when c.max_uses = 1 then 'used' else 'full' end); end if;
+  return json_build_object('ok', true, 'left', case when c.max_uses is null then null else c.max_uses - (select count(*) from public.hw_members where code = v_code) end);
 end;
 $$;
 -- 접속코드를 내 계정에 등록 (코드 하나는 계정 하나에만)
@@ -197,18 +200,15 @@ declare
   uid uuid := auth.uid();
 begin
   if not public.hw_is_user() then return json_build_object('ok', false, 'reason', 'login'); end if;
-  select * into c from public.hw_codes where code = v_code;
+  select * into c from public.hw_codes where code = v_code for update;   -- 동시에 여러 명이 넣어도 정원을 넘지 않게 잠금
   if not found then perform pg_sleep(0.6); return json_build_object('ok', false, 'reason', 'invalid'); end if;
   if c.revoked then return json_build_object('ok', false, 'reason', 'revoked'); end if;
   if c.expires_at is not null and c.expires_at <= now() then return json_build_object('ok', false, 'reason', 'expired'); end if;
-  if exists (select 1 from public.hw_members where code = v_code and user_id <> uid) then
-    return json_build_object('ok', false, 'reason', 'used'); end if;
-  begin
-    insert into public.hw_members (user_id, code) values (uid, v_code)
-      on conflict (user_id) do update set code = excluded.code, joined_at = now();
-  exception when unique_violation then
-    return json_build_object('ok', false, 'reason', 'used');
-  end;
+  if c.max_uses is not null and not exists (select 1 from public.hw_members where code = v_code and user_id = uid)
+     and (select count(*) from public.hw_members where code = v_code) >= c.max_uses then
+    return json_build_object('ok', false, 'reason', case when c.max_uses = 1 then 'used' else 'full' end); end if;
+  insert into public.hw_members (user_id, code) values (uid, v_code)
+    on conflict (user_id) do update set code = excluded.code, joined_at = now();
   update public.hw_codes set uses = uses + 1, last_used_at = now() where code = v_code;
   return json_build_object('ok', true, 'label', c.label);
 end;

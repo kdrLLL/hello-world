@@ -475,3 +475,8 @@ button.hwf-who:hover b{color:var(--blue);text-decoration:underline}
 .hwmap-svg .pt.on .ld{stroke-opacity:1}
 .hwmap-svg .t-lv{font:500 9px var(--mono,monospace);fill:#6f7383;letter-spacing:.1em}
 @media (max-width:1000px){ .hwmap-svg .t-lv{display:none} }
+
+/* ===== 레이드 입장 조건 ===== */
+.hw-raid-lock{display:inline-block;margin-top:6px;color:#c0392b;font-size:12.5px;font-weight:600;line-height:1.5}
+p.hw-raid-lock{margin:6px 0 0}
+.hw-raid-tag{display:inline-block;margin-left:6px;padding:0 6px;font:600 10px/17px var(--mono,monospace);color:#fff;background:#c0392b;vertical-align:2px}

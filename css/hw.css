@@ -480,3 +480,20 @@ button.hwf-who:hover b{color:var(--blue);text-decoration:underline}
 .hw-raid-lock{display:inline-block;margin-top:6px;color:#c0392b;font-size:12.5px;font-weight:600;line-height:1.5}
 p.hw-raid-lock{margin:6px 0 0}
 .hw-raid-tag{display:inline-block;margin-left:6px;padding:0 6px;font:600 10px/17px var(--mono,monospace);color:#fff;background:#c0392b;vertical-align:2px}
+
+/* ===== 시드 명단 ===== */
+.pl-psearch{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.pl-psearch input[type=search]{flex:1;min-width:200px;font:inherit;font-size:14px;padding:9px 12px;border:1px solid var(--line);background:var(--white)}
+.pl-psearch input[type=search]:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}
+.pl-chk{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--ink2);white-space:nowrap}
+.pl-people{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.pl-person{display:flex;align-items:center;gap:10px;padding:10px 12px;text-align:left;background:var(--white);box-shadow:0 0 0 1px var(--line);color:var(--ink);min-width:0}
+.pl-person:hover{box-shadow:0 0 0 1px var(--blue)}
+.pl-person.on{box-shadow:0 0 0 1px var(--blue),inset 3px 0 0 var(--blue)}
+.pl-person-em{flex:none;width:40px;height:40px;display:block}
+.pl-person-em svg{width:100%;height:100%;display:block}
+.pl-person-tx{display:flex;flex-direction:column;gap:2px;min-width:0}
+.pl-person-tx b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl-person-tx small{font-size:12px;color:var(--ink2);display:flex;align-items:center;gap:5px}
+.pl-dot{width:7px;height:7px;border-radius:50%;background:#b9bcc8;display:inline-block}
+.pl-dot.on{background:#1fae5b}

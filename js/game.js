@@ -3,12 +3,12 @@
 const HWC=window.HW_CONTENT||{}; /* 관리자 콘텐츠 (js/hw-core.js가 주입) */
 const HW_DEF=window.HW_DEF={}, hwc0=o=>JSON.parse(JSON.stringify(o)); /* 기본값(원래대로 되돌리기용) */
 let CURPAGE=null;
-let ME='하루'; window.HW_ME=ME;
+let ME='기록자'; window.HW_ME=ME;
 const hwTitleTag=()=>{ const t=window.HW_TITLE&&window.HW_TITLE(); return t?`<span class="hw-title">${esc(t)}</span>`:'' };   /* 플레이어 캐릭터 이름 — 스토리 주인공 '하루' 자리에 표시 */
 const hwJong=s=>{ const c=String(s).charCodeAt(String(s).length-1); return c>=0xAC00&&c<=0xD7A3?(c-0xAC00)%28:0 };
 const HW_PART={'가':['이','가'],'는':['은','는'],'를':['을','를'],'와':['과','와'],'야':['아','야'],'여':['이여','여'],'로':['으로','로'],'랑':['이랑','랑']};
 /* 문장 속 '하루'(와 {이름})를 캐릭터 이름으로 바꾸고 조사(이/가·은/는…)도 맞춤 */
-const hwName=s=>{ s=String(s==null?'':s); if(ME==='하루') return s.replace(/\{이름\}/g,'하루');
+const hwName=s=>{ s=String(s==null?'':s); 
   return s.replace(/(하루|\{이름\})(가|는|를|와|야|여|로|랑)?/g,(m,_,p)=>{ if(!p) return ME; const j=hwJong(ME); if(p==='로') return ME+(j&&j!==8?'으로':'로'); return ME+(j?HW_PART[p][0]:HW_PART[p][1]) }) };
 /* ======================= DATA ======================= */
 const NAV=[['lobby','로비'],['story','스토리'],['coop','협동 전투'],['life','생활'],['house','하우징'],['rel','관계'],['shop','상점'],['trade','거래'],['archive','아카이브'],['mini','미니게임']];
@@ -2494,7 +2494,7 @@ function yrPool(){ const used=new Set(YR_ROOMS.flatMap(r=>r.players).concat(YRM?
 
 function yrCreate(n,max,lock){
   const id=++yrRoomSeq;
-  YRM={id,n:n||'하루의 요트 방',max,lock,host:'하루',state:'wait',players:[{name:'하루',me:true,ready:true}],chat:[{w:'SYSTEM',t:'방을 만들었습니다. 다른 유저가 들어오면 시작할 수 있어요.'}]};
+  YRM={id,n:n||ME+'의 요트 방',max,lock,host:'하루',state:'wait',players:[{name:'하루',me:true,ready:true}],chat:[{w:'SYSTEM',t:'방을 만들었습니다. 다른 유저가 들어오면 시작할 수 있어요.'}]};
   YR_ROOMS.unshift({id,n:YRM.n,max,lock,state:'wait',players:['하루'],mine:true});
   if(!lock) yrSimJoin(id,1800);
   renderYacht();
@@ -2790,8 +2790,10 @@ function hwFreshState(start){
     lgs:{},sp:{done:[],flags:{}},mg:{},furn,owned:[h],curHouse:h,mainHouse:h,layouts:{},roomdeco:{},ownWall:[...HW_BASE.ownWall],ownFloor:[...HW_BASE.ownFloor],
     bought:{},mylist:[],trlog:[],saves:[null,null,null,null],charimg:null,look:null};
 }
+const hwDefName=()=>{ const u=window.HW&&window.HW.user; return (u&&u.user_metadata&&u.user_metadata.nick)||'기록자' };
 function hwSetName(n,quiet){
-  n=String(n||'').replace(/\s+/g,' ').trim().slice(0,12)||'하루'; ME=n; window.HW_ME=n;
+  n=String(n||'').replace(/\s+/g,' ').trim().slice(0,12)||hwDefName(); ME=n; window.HW_ME=n;
+  document.querySelectorAll('[data-hwme]').forEach(e=>e.textContent=n);
   if(party[0]&&party[0].me) party[0].name=`${n} (나)`; const own=residents.find(r=>r.role==='집주인'); if(own) own.name=`${n} (나)`;
   if(quiet) return n;
   try{ renderLobbyParty(); renderStLobby(); window.HW_refreshArt&&window.HW_refreshArt() }catch(e){}
@@ -2823,7 +2825,7 @@ function hwSetState(s){
   MYLIST=Array.isArray(s.mylist)?hwClone(s.mylist):[]; TR_LOG=Array.isArray(s.trlog)?hwClone(s.trlog):[];
   saves=Array.isArray(s.saves)?hwClone(s.saves):[null,null,null,null];
   CHARIMG=s.charimg||null; window.HW_CHARIMG=CHARIMG;
-  hwSetName(s.name||'하루',true);
+  hwSetName(s.name&&s.name!=='하루'?s.name:'',true);
   window.HW_ACH&&window.HW_ACH.set(s.ach||null);
   window.HW_COMM&&window.HW_COMM.set(s.comm||null);
   window.HW_TUT&&window.HW_TUT.set(s.tut||null);

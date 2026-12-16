@@ -265,6 +265,7 @@ async function useCoupon(f){
 
 /* ---------------- 프로필 공개 (랭킹·구경용) ---------------- */
 let lastPub='';
+window.HW_publishProfile=()=>publishProfile();
 async function publishProfile(){
   if(!online()||!ready||HW.gated) return;
   try{

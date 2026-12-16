@@ -501,8 +501,8 @@ HW.showAuth=showAuth;
 /* ---------- 게임 설정 › 계정 탭 ---------- */
 window.HW_accountHTML=()=>{
   const API=window.HW_API, u=HW.user, m=u&&u.user_metadata||{};
-  const nameRow=`<div class="row"><label for="accName">캐릭터 이름</label><div class="hw-acc-line"><input id="accName" maxlength="12" value="${esc(API?API.name:'')}" placeholder="1~12자"><button class="btn sm" data-acc="name">변경</button></div><span></span></div>
-    <p class="hw-note" style="margin:0">스토리 속 주인공 「하루」 자리, 파티·하우징·채팅에 이 이름이 쓰입니다. 언제든 바꿀 수 있어요.</p>
+  const nameRow=`<div class="row"><label for="accName">닉네임</label><div class="hw-acc-line"><input id="accName" maxlength="12" value="${esc(API?API.name:'')}" placeholder="1~12자"><button class="btn sm" data-acc="name">변경</button></div><span></span></div>
+    <p class="hw-note" style="margin:0">스토리 주인공 자리, 피드·광장·파티·채팅 등 모든 곳에 이 닉네임이 쓰입니다. 캐릭터 화면에서도 바꿀 수 있어요.</p>
     <div class="row"><label>튜토리얼</label><div class="hw-acc-line"><button class="btn sm" data-hwtut>튜토리얼 다시 보기</button></div><span></span></div>`;
   const err=`<p class="hw-err" id="accErr" role="alert"></p>`;
   if(!HW.sb) return `<div class="hw-acc">${nameRow}${err}</div>`;
@@ -514,16 +514,33 @@ window.HW_accountHTML=()=>{
     ${err}
     <div class="hw-acc-acts"><button class="btn solid" data-acc="logout">로그아웃</button>${HW.isAdmin?'':`<button class="btn ghost" data-acc="delete">회원 탈퇴</button>`}</div></div>`;
 };
+/* 닉네임 바꾸기 — 설정(계정 탭)과 캐릭터 화면이 함께 사용. 게임 속 주인공 이름·계정 닉네임·피드/광장 프로필이 모두 이 값 */
+async function renameTo(raw){
+  const v=String(raw||'').replace(/\s+/g,' ').trim();
+  if(!v) throw new Error('닉네임을 입력해 주세요.');
+  if(v.length>12) throw new Error('닉네임은 12자까지 쓸 수 있어요.');
+  window.HW_API.setName(v); window.HW_ev&&window.HW_ev('rename',1); savePlayer();
+  if(HW.sb&&HW.user){ const {data,error}=await HW.sb.auth.updateUser({data:{nick:v}}); if(error) throw error; HW.user=data.user; await touch(v); presenceTrack(true) }
+  window.HW_publishProfile&&window.HW_publishProfile();
+  const ci=$('#chNickIn'); if(ci) ci.value=v;
+  return v;
+}
+HW.renameTo=renameTo;
+document.addEventListener('submit',async e=>{
+  const f=e.target; if(!f.matches||!f.matches('[data-hwnick]')) return; e.preventDefault();
+  const msg=$('#chNickMsg'), btn=f.querySelector('button'); btn.disabled=true;
+  try{ const v=await renameTo(f.querySelector('input').value); if(msg){ msg.className='hw-nick-msg ok'; msg.textContent=`닉네임을 「${v}」(으)로 바꿨어요.` } }
+  catch(x){ if(msg){ msg.className='hw-nick-msg err'; msg.textContent=krErr(x) } }
+  finally{ btn.disabled=false }
+});
+if(HW.on) HW.on('screen',id=>{ if(id==='char'){ const ci=$('#chNickIn'); if(ci&&window.HW_API) ci.value=window.HW_API.name||''; const m=$('#chNickMsg'); if(m) m.textContent='' } });
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-acc]'); if(!b) return;
   const k=b.dataset.acc, err=$('#accErr'), say=(t,ok)=>{ if(err){ err.style.color=ok?'var(--blue)':''; err.textContent=t } };
   try{
     if(k==='login'){ showAuth('login',{dismiss:true}); return }
     if(k==='logout'){ HW.logout(); return }
-    if(k==='name'){ const v=$('#accName').value.replace(/\s+/g,' ').trim(); if(!v) return say('이름을 입력해 주세요.'); if(v.length>12) return say('이름은 12자까지 쓸 수 있어요.');
-      window.HW_API.setName(v); window.HW_ev&&window.HW_ev('rename',1); savePlayer();
-      if(HW.sb&&HW.user){ const {data,error}=await HW.sb.auth.updateUser({data:{nick:v}}); if(error) throw error; HW.user=data.user; await touch(v); presenceTrack(true) }
-      if(window.HW_API) window.HW_API.open('settings'); setTimeout(()=>{ const e2=$('#accErr'); if(e2){ e2.style.color='var(--blue)'; e2.textContent=`이름을 「${v}」(으)로 바꿨어요.` } },30); return }
+    if(k==='name'){ const v=await renameTo($('#accName').value); if(window.HW_API) window.HW_API.open('settings'); setTimeout(()=>{ const e2=$('#accErr'); if(e2){ e2.style.color='var(--blue)'; e2.textContent=`닉네임을 「${v}」(으)로 바꿨어요.` } },30); return }
     if(k==='pw'){ const v=$('#accPw').value; if(v.length<8) return say('비밀번호는 8자 이상이어야 합니다.');
       const {error}=await HW.sb.auth.updateUser({password:v}); if(error) throw error; $('#accPw').value=''; say('비밀번호를 바꿨어요.',true); return }
     if(k==='delete'){ if(!await hwConfirm('정말 탈퇴할까요?\n계정과 등록된 접속코드 연결이 삭제되며 되돌릴 수 없습니다.','탈퇴하기')) return;
@@ -663,7 +680,7 @@ async function loadPlayer(){
   }else{ try{ data=JSON.parse(localStorage.getItem(localSaveKey())||'null') }catch(e){} }
   const fresh=!data;
   if(fresh){ data=API.freshState(C().start||{}); const n=HW.user&&HW.user.user_metadata&&HW.user.user_metadata.nick; if(n) data.name=n }
-  else if(!data.name){ const n=HW.user&&HW.user.user_metadata&&HW.user.user_metadata.nick; if(n) data.name=n }
+  else if(!data.name||data.name==='하루'){ const n=HW.user&&HW.user.user_metadata&&HW.user.user_metadata.nick; if(n) data.name=n }
   API.setState(data);
   SAVE.ready=true; SAVE.last='';
   if(fresh&&!SAVE.disabled) savePlayer();

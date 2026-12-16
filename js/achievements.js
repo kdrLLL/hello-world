@@ -72,7 +72,7 @@ const ACH=[
   {id:'furn15',cat:'house',name:'아늑한 집',d:'하우징에 가구 15개 배치',g:15,p:c=>c.placed,pts:20,gold:1000,title:'인테리어 장인'},
   {id:'house2',cat:'house',name:'두 번째 열쇠',d:'집 2채 이상 보유',g:2,p:c=>(c.s.owned||[]).length,pts:30,gold:0,title:'건물주'},
 
-  {id:'rename',cat:'me',name:'새 이름',d:'설정 › 계정에서 캐릭터 이름 정하기',g:1,p:c=>(c.st.rename||0)||(c.s.name&&c.s.name!=='하루'?1:0),pts:5,gold:100},
+  {id:'rename',cat:'me',name:'새 이름',d:'캐릭터 화면이나 설정 › 계정에서 닉네임 바꾸기',g:1,p:c=>(c.st.rename||0),pts:5,gold:100},
   {id:'emblem',cat:'me',name:'나만의 문양',d:'캐릭터 엠블럼을 꾸미거나 캐릭터 이미지 올리기',g:1,p:c=>{ const l=c.s.look; return c.s.charimg||(l&&(l.shape!==0||l.ring!==1||String(l.c1).toLowerCase()!=='#1d3ce0'||String(l.c2).toLowerCase()!=='#ffffff'))?1:0 },pts:5,gold:100,title:'개성파'},
   {id:'skill2',cat:'me',name:'새로운 기술',d:'스킬 트리에서 새 스킬 2개 배우기',g:2,p:c=>Math.max(0,Object.values(c.s.sklv||{}).filter(v=>v>0).length-c.baseSkills),pts:15,gold:500},
   {id:'stat',cat:'me',name:'단련 완료',d:'스탯 포인트를 모두 사용하기',g:1,p:c=>c.s.stp===0?1:0,pts:10,gold:300},

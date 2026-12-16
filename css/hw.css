@@ -926,3 +926,66 @@ body.hw-tb-on .chat{z-index:36}
 .tb-bg.c4{--t1:#2a1f6e;--t2:#07051e}
 .tb-shade{background:transparent}
 .st-max{display:inline-block;margin-left:4px;font:800 9px/1 ui-monospace,monospace;color:#c9861a;letter-spacing:.06em;vertical-align:2px}
+.jw-qty{display:flex;align-items:center;justify-content:center;gap:12px;margin:18px 0 8px}
+.jw-qty b{font:800 34px/1 ui-monospace,monospace;min-width:56px;text-align:center}
+.tb-tgt{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:4px 0 10px}
+.tb-tgt small{margin-right:4px}
+.tb-tgt button{border:1px solid #9aa0ad;background:#fff;padding:5px 10px;font-weight:700;font-size:12px;cursor:pointer}
+.tb-tgt button.on{background:#2fbf6a;border-color:#2fbf6a;color:#fff}
+.tb-fig.tgt .tb-ring{border-color:#2fbf6a;box-shadow:0 0 0 5px rgba(47,191,106,.35)}
+.tb-fig[data-u]{cursor:default}
+/* 궁극기 컷인 */
+.tbu{position:absolute;inset:0;z-index:20;pointer-events:none;overflow:hidden}
+.tbu-dim{position:absolute;inset:0;background:rgba(3,6,20,.72);animation:tbuDim 1.5s ease forwards}
+@keyframes tbuDim{0%{opacity:0}12%{opacity:1}80%{opacity:1}100%{opacity:0}}
+.tbu-band{position:absolute;left:-20%;right:-20%;top:50%;height:min(260px,36vh);margin-top:calc(min(260px,36vh) / -2);background:var(--u1);transform:rotate(-8deg) scaleY(0);animation:tbuBand 1.5s cubic-bezier(.2,.9,.2,1) forwards;overflow:hidden;box-shadow:0 0 0 6px rgba(255,255,255,.9),0 0 0 14px rgba(3,6,20,.9)}
+@keyframes tbuBand{0%{transform:rotate(-8deg) scaleY(0)}12%{transform:rotate(-8deg) scaleY(1.08)}18%{transform:rotate(-8deg) scaleY(1)}78%{transform:rotate(-8deg) scaleY(1)}100%{transform:rotate(-8deg) scaleY(0)}}
+.tbu-lines{position:absolute;inset:-50% -10%;background:repeating-linear-gradient(90deg,rgba(255,255,255,.0) 0 38px,rgba(255,255,255,.75) 38px 41px,rgba(255,255,255,0) 41px 90px);animation:tbuLines .25s linear infinite;opacity:.65}
+.tbu-lines.l2{background:repeating-linear-gradient(90deg,rgba(3,6,20,0) 0 60px,rgba(3,6,20,.35) 60px 64px,rgba(3,6,20,0) 64px 150px);animation-duration:.4s}
+@keyframes tbuLines{from{transform:translateX(0)}to{transform:translateX(-180px)}}
+.tbu-por{position:absolute;left:4%;top:50%;width:min(380px,40vw);aspect-ratio:1;transform:translate(-120%,-50%) rotate(-8deg);animation:tbuPor 1.5s cubic-bezier(.15,.9,.2,1) forwards;filter:drop-shadow(10px 10px 0 rgba(3,6,20,.85))}
+.tbu-por img,.tbu-por svg{width:100%;height:100%;object-fit:cover;display:block}
+.tbu-por img{border:6px solid #fff}
+@keyframes tbuPor{0%{transform:translate(-120%,-50%) rotate(-8deg)}16%{transform:translate(0,-50%) rotate(-8deg)}75%{transform:translate(8%,-50%) rotate(-8deg)}100%{transform:translate(160%,-50%) rotate(-8deg);opacity:0}}
+.tbu-name{position:absolute;right:6%;top:50%;transform:translate(60%,-50%) rotate(-8deg);opacity:0;text-align:right;animation:tbuName 1.5s cubic-bezier(.15,.9,.2,1) forwards}
+.tbu-name small{display:block;font:800 13px/1.2 ui-monospace,Menlo,monospace;letter-spacing:.3em;color:#05121a}
+.tbu-name b{display:block;font-size:clamp(40px,7vw,92px);font-weight:900;line-height:1;color:#fff;-webkit-text-stroke:3px #05121a;paint-order:stroke;letter-spacing:-.02em;text-shadow:6px 6px 0 #05121a}
+.tbu-name em{display:block;font:900 clamp(16px,2.4vw,28px)/1.2 Georgia,serif;font-style:italic;letter-spacing:.32em;color:var(--u2);-webkit-text-stroke:1px #05121a;paint-order:stroke}
+@keyframes tbuName{0%{transform:translate(60%,-50%) rotate(-8deg);opacity:0}18%{transform:translate(0,-50%) rotate(-8deg);opacity:1}76%{transform:translate(-4%,-50%) rotate(-8deg);opacity:1}100%{transform:translate(-30%,-50%) rotate(-8deg);opacity:0}}
+.tbu-flash{position:absolute;inset:0;background:#fff;opacity:0;animation:tbuFlash 1.5s ease forwards}
+@keyframes tbuFlash{0%,74%{opacity:0}78%{opacity:.95}100%{opacity:0}}
+.tbu-cv{position:absolute;inset:0;z-index:19;pointer-events:none}
+.tb.tb-shake{animation:tbShake .5s cubic-bezier(.3,.7,.4,1)}
+@keyframes tbShake{10%{transform:translate(-10px,6px)}25%{transform:translate(9px,-7px)}40%{transform:translate(-7px,4px)}60%{transform:translate(5px,-3px)}80%{transform:translate(-2px,1px)}}
+.hwpx-role{margin:12px 0 4px}
+.hwpx-role>div{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}
+.hwpx-role button{text-align:left;background:#fff;border:1px solid var(--line);padding:8px 10px;cursor:pointer;display:grid;gap:2px}
+.hwpx-role button b{font-size:14px}.hwpx-role button small{font-size:11px;color:var(--mid,#6b7080);line-height:1.35}
+.hwpx-role button.on{background:var(--blue,#1d3ce0);border-color:var(--blue,#1d3ce0);color:#fff}.hwpx-role button.on small{color:#cddbff}
+.pl-lv{font:700 13px/1 ui-monospace,monospace;color:var(--blue,#1d3ce0);vertical-align:4px}
+
+/* =====================================================
+   하우징 입체 보기 — 바닥을 기울여 눕히고(시점 4방향), 가구는 세워서(빌보드) 보여 줌, 벽 4면은 안쪽에서만 보임
+===================================================== */
+.hwrap.h3d{perspective:1700px;perspective-origin:50% 30%;padding:clamp(40px,7vw,90px) clamp(10px,3vw,40px) clamp(70px,9vw,120px);overflow:hidden}
+.hwrap.h3d .hwallbox{display:none}
+.hroom.h3d{transform-style:preserve-3d;transform:rotateX(56deg) rotateZ(var(--hv,45deg)) scale(.74);transform-origin:50% 50%;transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+.hroom.h3d .hfloor{box-shadow:0 0 0 3px #24140c}
+.hroom.h3d .cell{transform-style:preserve-3d}
+.hw3{position:absolute;backface-visibility:hidden;-webkit-backface-visibility:hidden;pointer-events:none;line-height:0;background:#3a2c26}
+.hw3 svg{width:100%;height:100%;display:block}
+.hw3-n{left:0;right:0;bottom:100%;height:calc(var(--wh,28%));transform-origin:50% 100%;transform:rotateX(-90deg)}
+.hw3-s{left:0;right:0;top:100%;height:calc(var(--wh,28%));transform-origin:50% 0;transform:rotateX(90deg)}
+.hw3-w{top:0;bottom:0;right:100%;width:calc(var(--wh,28%) * .7);transform-origin:100% 50%;transform:rotateY(90deg)}
+.hw3-e{top:0;bottom:0;left:100%;width:calc(var(--wh,28%) * .7);transform-origin:0 50%;transform:rotateY(-90deg)}
+.hroom.h3d .fu{transform-style:preserve-3d;overflow:visible;position:relative}
+.hroom.h3d .fu:not(.floor)>svg{display:none}
+.hroom.h3d .fu-s{position:absolute;bottom:50%;display:block;transform-origin:50% 100%;transform:rotateZ(calc(var(--hv,45deg) * -1)) rotateX(-90deg);pointer-events:none}
+.hroom.h3d .fu-s svg{width:100%;height:100%;display:block;filter:drop-shadow(0 3px 0 rgba(59,35,20,.35))}
+.hroom.h3d .fu-s.mir svg{transform:scaleX(-1)}
+.hroom.h3d .fu-sh{position:absolute;left:12%;right:12%;top:30%;bottom:30%;border-radius:50%;background:rgba(20,10,4,.32)}
+.hroom.h3d .fu[aria-pressed=true]{outline:3px dashed #fff;outline-offset:-2px}
+.hroom.h3d .fu[aria-pressed=true] .fu-s svg{filter:brightness(1.15) drop-shadow(0 0 4px #fff)}
+.hroom.h3d.deco .cell{box-shadow:inset 0 0 0 .5px rgba(255,255,255,.35)}
+.tbu-por{background:var(--u2);clip-path:polygon(8% 0,100% 0,92% 100%,0 100%);padding:4%;box-sizing:border-box}
+.tbu-por img{border:0}

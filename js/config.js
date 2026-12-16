@@ -6,10 +6,10 @@
 ===================================================== */
 window.HW_CONFIG = {
   /* Supabase → Project Settings → API 의 Project URL  (예: https://abcdxyz.supabase.co) */
-  supabaseUrl: '',
+  supabaseUrl: 'https://bwrmjqlqoqpsaiglnxqs.supabase.co',
 
   /* Supabase → Project Settings → API 의 anon public 키 (공개되어도 되는 키입니다. service_role 키는 절대 넣지 마세요) */
-  supabaseAnonKey: '',
+  supabaseAnonKey: 'sb_publishable_L4vsRrD-hXnblbNfSVhj4Q_vhsAX_nN',
 
   /* 로컬 모드(위 두 값이 비어 있을 때)에서만 쓰는 관리자 비밀번호.
      로컬 모드는 보안 기능이 아닙니다 — 실제 운영은 Supabase 관리자 계정을 쓰세요. */

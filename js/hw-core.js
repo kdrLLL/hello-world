@@ -392,7 +392,7 @@ async function access(){
   try{ return await rpc('hw_access') }
   catch(e){ console.warn('[HW] 입장 상태 확인 실패 (setup.sql 최신 버전을 실행했는지 확인)',e); HW.accessError=e.message||String(e); return null }
 }
-HW.nick=()=>{ const m=HW.user&&HW.user.user_metadata; if(m&&m.nick) return m.nick;
+HW.nick=()=>{ const m=HW.user&&HW.user.user_metadata; if(m&&m.nick) return m.nick; if(window.HW_API&&window.HW_API.name&&window.HW_API.name!=='하루') return window.HW_API.name;
   let g=''; try{ g=sessionStorage.getItem('hw-guest-nick')||'' }catch(e){} if(!g){ g='손님#'+String(Math.floor(1000+Math.random()*9000)); try{ sessionStorage.setItem('hw-guest-nick',g) }catch(e){} } return g };
 const touch=nick=>{ if(HW.sb&&HW.user&&!HW.isAdmin) return rpc('hw_touch',{p_nick:nick||null}).catch(()=>{}) };
 function hwConfirm(msg,ok='확인'){ return new Promise(res=>{ const el=document.createElement('div'); el.className='hw-modal'; el.innerHTML=`<div class="hw-modal-card" role="alertdialog"><p class="hw-note" style="font-size:14px;color:var(--ink)">${esc(msg).replace(/\n/g,'<br>')}</p><div class="hw-modal-acts"><button class="btn ghost" data-v="0">취소</button><button class="btn solid" data-v="1">${esc(ok)}</button></div></div>`; document.body.appendChild(el); el.onclick=e=>{ const b=e.target.closest('[data-v]'); if(b||e.target===el){ el.remove(); res(!!(b&&b.dataset.v==='1')) } } }) }
@@ -500,16 +500,17 @@ HW.showAuth=showAuth;
 
 /* ---------- 게임 설정 › 계정 탭 ---------- */
 window.HW_accountHTML=()=>{
-  if(!HW.sb) return `<p class="hw-note">서버에 연결되어 있지 않습니다.</p>`;
-  const u=HW.user;
-  if(!u) return `<div class="hw-acc"><p class="hw-note">로그인하지 않은 상태(손님)입니다.</p><button class="btn solid" data-acc="login">로그인 · 가입하기</button></div>`;
-  const m=u.user_metadata||{};
-  return `<div class="hw-acc">
-    <div class="row"><label for="accNick">닉네임</label><div class="hw-acc-line"><input id="accNick" maxlength="16" value="${esc(m.nick||'')}"><button class="btn sm" data-acc="nick">변경</button></div><span></span></div>
+  const API=window.HW_API, u=HW.user, m=u&&u.user_metadata||{};
+  const nameRow=`<div class="row"><label for="accName">캐릭터 이름</label><div class="hw-acc-line"><input id="accName" maxlength="12" value="${esc(API?API.name:'')}" placeholder="1~12자"><button class="btn sm" data-acc="name">변경</button></div><span></span></div>
+    <p class="hw-note" style="margin:0">스토리 속 주인공 「하루」 자리, 파티·하우징·채팅에 이 이름이 쓰입니다. 언제든 바꿀 수 있어요.</p>`;
+  const err=`<p class="hw-err" id="accErr" role="alert"></p>`;
+  if(!HW.sb) return `<div class="hw-acc">${nameRow}${err}</div>`;
+  if(!u) return `<div class="hw-acc">${nameRow}${err}<p class="hw-note">로그인하지 않은 상태(손님)입니다. 진행 상황은 이 브라우저에만 저장돼요.</p><div class="hw-acc-acts"><button class="btn solid" data-acc="login">로그인 · 가입하기</button></div></div>`;
+  return `<div class="hw-acc">${nameRow}
     <div class="row"><label>이메일</label><b class="hw-acc-v">${esc(u.email||'')}</b><span></span></div>
     <div class="row"><label>계정 종류</label><b class="hw-acc-v">${HW.isAdmin?'관리자':HW.member?'접속코드 등록됨':'일반'}</b><span></span></div>
     <div class="row"><label for="accPw">새 비밀번호</label><div class="hw-acc-line"><input id="accPw" type="password" minlength="8" autocomplete="new-password" placeholder="8자 이상"><button class="btn sm" data-acc="pw">변경</button></div><span></span></div>
-    <p class="hw-err" id="accErr" role="alert"></p>
+    ${err}
     <div class="hw-acc-acts"><button class="btn solid" data-acc="logout">로그아웃</button>${HW.isAdmin?'':`<button class="btn ghost" data-acc="delete">회원 탈퇴</button>`}</div></div>`;
 };
 document.addEventListener('click',async e=>{
@@ -518,8 +519,10 @@ document.addEventListener('click',async e=>{
   try{
     if(k==='login'){ showAuth('login',{dismiss:true}); return }
     if(k==='logout'){ HW.logout(); return }
-    if(k==='nick'){ const v=$('#accNick').value.trim(); if(v.length<2) return say('닉네임은 2자 이상이어야 합니다.');
-      const {data,error}=await HW.sb.auth.updateUser({data:{nick:v}}); if(error) throw error; HW.user=data.user; await touch(v); presenceTrack(true); say('닉네임을 바꿨어요.',true); return }
+    if(k==='name'){ const v=$('#accName').value.replace(/\s+/g,' ').trim(); if(!v) return say('이름을 입력해 주세요.'); if(v.length>12) return say('이름은 12자까지 쓸 수 있어요.');
+      window.HW_API.setName(v); window.HW_ev&&window.HW_ev('rename',1); savePlayer();
+      if(HW.sb&&HW.user){ const {data,error}=await HW.sb.auth.updateUser({data:{nick:v}}); if(error) throw error; HW.user=data.user; await touch(v); presenceTrack(true) }
+      if(window.HW_API) window.HW_API.open('settings'); setTimeout(()=>{ const e2=$('#accErr'); if(e2){ e2.style.color='var(--blue)'; e2.textContent=`이름을 「${v}」(으)로 바꿨어요.` } },30); return }
     if(k==='pw'){ const v=$('#accPw').value; if(v.length<8) return say('비밀번호는 8자 이상이어야 합니다.');
       const {error}=await HW.sb.auth.updateUser({password:v}); if(error) throw error; $('#accPw').value=''; say('비밀번호를 바꿨어요.',true); return }
     if(k==='delete'){ if(!await hwConfirm('정말 탈퇴할까요?\n계정과 등록된 접속코드 연결이 삭제되며 되돌릴 수 없습니다.','탈퇴하기')) return;
@@ -644,6 +647,44 @@ function watchAccess(){
 }
 
 /* =====================================================
+   플레이어 진행 저장 — 로그인한 계정은 Supabase(hw_saves), 손님·로컬 모드는 이 브라우저
+   처음 오는 사람은 관리자가 정한 시작값(골드·아이템·가구·집)으로 빈 상태에서 시작
+===================================================== */
+const SAVE={ready:false,last:'',busy:false,disabled:false};
+const localSaveKey=()=>HW.sb?'hw-save-guest':'hw-save-local';
+async function loadPlayer(){
+  const API=window.HW_API; if(!API||!API.setState) return;
+  let data=null;
+  if(HW.sb&&HW.user){
+    try{ const {data:r,error}=await timeout(HW.sb.from('hw_saves').select('data').eq('user_id',HW.user.id).maybeSingle(),8000,'저장 데이터 응답 지연'); if(error) throw error; data=r&&r.data }
+    catch(e){ console.warn('[HW] 진행 불러오기 실패 — 덮어쓰지 않도록 이번 접속은 저장을 멈춥니다',e); SAVE.disabled=true; HW.saveError=e.message||String(e);
+      setTimeout(()=>window.HW_API&&window.HW_API.toast('진행 상황을 불러오지 못했어요. 새로고침해 주세요 (이번 접속은 저장되지 않습니다)'),800) }
+  }else{ try{ data=JSON.parse(localStorage.getItem(localSaveKey())||'null') }catch(e){} }
+  const fresh=!data;
+  if(fresh){ data=API.freshState(C().start||{}); const n=HW.user&&HW.user.user_metadata&&HW.user.user_metadata.nick; if(n) data.name=n }
+  else if(!data.name){ const n=HW.user&&HW.user.user_metadata&&HW.user.user_metadata.nick; if(n) data.name=n }
+  API.setState(data);
+  SAVE.ready=true; SAVE.last='';
+  if(fresh&&!SAVE.disabled) savePlayer();
+  HW.emit('playerLoaded',fresh);
+}
+async function savePlayer(){
+  const API=window.HW_API;
+  if(!SAVE.ready||SAVE.disabled||SAVE.busy||!API||HW.gated||document.body.classList.contains('hw-banned')) return;
+  let st; try{ st=API.getState() }catch(e){ return }
+  const j=JSON.stringify(st); if(j===SAVE.last) return;
+  if(HW.sb&&HW.user){
+    SAVE.busy=true;
+    try{ const {error}=await HW.sb.from('hw_saves').upsert({user_id:HW.user.id,data:st,updated_at:new Date().toISOString()}); if(error) throw error; SAVE.last=j }
+    catch(e){ console.warn('[HW] 진행 저장 실패',e) } finally{ SAVE.busy=false }
+  }else{ try{ localStorage.setItem(localSaveKey(),j); SAVE.last=j }catch(e){} }
+}
+HW.savePlayer=savePlayer;
+setInterval(savePlayer,15000);
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) savePlayer() });
+addEventListener('pagehide',()=>savePlayer());
+
+/* =====================================================
    BOOT
 ===================================================== */
 const observer=new MutationObserver(muts=>{
@@ -690,10 +731,13 @@ async function boot(){
     window.HW_CONTENT=clone(HW.content);
     await loadScript('js/game.js');
     await loadScript('js/art.js');
+    await loadScript('js/achievements.js').catch(e=>console.warn('[HW] 업적 스크립트 로드 실패',e));
+    await loadScript('js/community.js').catch(e=>console.warn('[HW] 광장 스크립트 로드 실패',e));
     HW.text.setAll(HW.content.texts);
     observer.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['placeholder','title']});
     if(document.body.dataset.screen==='cpage') renderPage(HW.curPage);
     applyImgs(); updateBgm();
+    await loadPlayer();
     if(HW.user&&!wantAdmin) touch();
     if(wantAdmin) await becomeAdmin();
     if(HW.sb){ startOnline(); watchAccess() }

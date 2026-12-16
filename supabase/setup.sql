@@ -59,6 +59,86 @@ create table if not exists public.hw_settings (
 );
 insert into public.hw_settings (id) values (1) on conflict (id) do nothing;
 
+-- 플레이어 진행 저장 (골드·가방·장비·스토리·생활·하우징 등 — 계정마다 한 줄)
+create table if not exists public.hw_saves (
+  user_id     uuid primary key references auth.users(id) on delete cascade,
+  data        jsonb not null default '{}'::jsonb,
+  updated_at  timestamptz not null default now()
+);
+
+-- 광장: 플레이어 프로필(랭킹·구경) · 하트 · 방명록 · 라운지 · 쿠폰 · 주간 보스
+create table if not exists public.hw_profiles (
+  user_id     uuid primary key references auth.users(id) on delete cascade,
+  nick        text, title text, look jsonb,
+  ach_pts     integer not null default 0, ach_n integer not null default 0,
+  gold        bigint  not null default 0, wins  integer not null default 0,
+  story       integer not null default 0, streak integer not null default 0,
+  house       text,
+  hearts      integer not null default 0,      -- 하트 수 (hw_heart 함수로만 증가)
+  updated_at  timestamptz not null default now()
+);
+create table if not exists public.hw_hearts (
+  from_id uuid not null references auth.users(id) on delete cascade,
+  to_id   uuid not null references auth.users(id) on delete cascade,
+  day     date not null,
+  primary key (from_id, to_id, day)
+);
+create table if not exists public.hw_guestbook (
+  id bigserial primary key,
+  to_id   uuid not null references auth.users(id) on delete cascade,
+  from_id uuid references auth.users(id) on delete set null,
+  nick text, title text,
+  body text not null check (char_length(body) between 1 and 150),
+  created_at timestamptz not null default now()
+);
+create index if not exists hw_guestbook_to_idx on public.hw_guestbook(to_id, created_at desc);
+create table if not exists public.hw_lounge (
+  id bigserial primary key,
+  user_id uuid references auth.users(id) on delete set null,
+  nick text, title text,
+  body text not null check (char_length(body) between 1 and 300),
+  created_at timestamptz not null default now()
+);
+create index if not exists hw_lounge_time_idx on public.hw_lounge(created_at desc);
+create table if not exists public.hw_coupons (
+  code text primary key,
+  reward jsonb not null default '{}'::jsonb,   -- {"gold":500,"items":[{"n":"회복 물약","q":3}]}
+  max_uses integer,                              -- 비우면 무제한 (계정마다 1번)
+  uses integer not null default 0,
+  expires_at timestamptz,
+  active boolean not null default true,
+  memo text,
+  created_at timestamptz not null default now()
+);
+create table if not exists public.hw_coupon_uses (
+  code    text not null references public.hw_coupons(code) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  used_at timestamptz not null default now(),
+  primary key (code, user_id)
+);
+create table if not exists public.hw_boss_hits (
+  id bigserial primary key,
+  week text not null, day date not null,
+  user_id uuid references auth.users(id) on delete cascade,
+  nick text,
+  dmg integer not null check (dmg between 0 and 3000),
+  created_at timestamptz not null default now()
+);
+create index if not exists hw_boss_week_idx on public.hw_boss_hits(week);
+-- 선물 (받는 사람 우편함으로 도착)
+create table if not exists public.hw_gifts (
+  id bigserial primary key,
+  to_id   uuid not null references auth.users(id) on delete cascade,
+  from_id uuid references auth.users(id) on delete set null,
+  nick text, title text,
+  gold integer not null default 0 check (gold between 0 and 100000),
+  items jsonb not null default '{}'::jsonb,
+  msg text check (msg is null or char_length(msg) <= 80),
+  created_at timestamptz not null default now(),
+  claimed_at timestamptz
+);
+create index if not exists hw_gifts_to_idx on public.hw_gifts(to_id, claimed_at);
+
 -- 2) 관리자 판별 함수 --------------------------------------
 create or replace function public.hw_is_admin()
 returns boolean language sql stable security definer set search_path = public as $$
@@ -153,6 +233,119 @@ create or replace function public.hw_delete_me()
 returns void language sql volatile security definer set search_path = public, auth as $$
   delete from auth.users where id = auth.uid() and not public.hw_is_admin();
 $$;
+-- ===== 광장 함수 =====
+create or replace function public.hw_kst_day() returns date language sql stable as $$ select (now() at time zone 'Asia/Seoul')::date $$;
+create or replace function public.hw_week() returns text language sql stable as $$ select to_char(now() at time zone 'Asia/Seoul', 'IYYY-"W"IW') $$;
+create or replace function public.hw_banned() returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.hw_bans where user_id = auth.uid() and (until is null or until > now()));
+$$;
+create or replace function public.hw_my_name(out nick text, out title text) language sql stable security definer set search_path = public as $$
+  select coalesce((select p.nick from public.hw_profiles p where p.user_id = auth.uid()), (select pl.nick from public.hw_players pl where pl.user_id = auth.uid()), '기록자'),
+         (select p.title from public.hw_profiles p where p.user_id = auth.uid());
+$$;
+-- 하트 (같은 사람에게 하루 1번)
+create or replace function public.hw_heart(p_to uuid) returns json language plpgsql volatile security definer set search_path = public as $$
+declare n integer;
+begin
+  if not public.hw_is_user() or not public.hw_can_play() or public.hw_banned() then return json_build_object('ok', false, 'reason', 'login'); end if;
+  if p_to = auth.uid() then return json_build_object('ok', false, 'reason', 'self'); end if;
+  insert into public.hw_hearts (from_id, to_id, day) values (auth.uid(), p_to, public.hw_kst_day()) on conflict do nothing;
+  get diagnostics n = row_count;
+  if n = 0 then return json_build_object('ok', false, 'reason', 'today'); end if;
+  update public.hw_profiles set hearts = hearts + 1 where user_id = p_to;
+  return json_build_object('ok', true);
+end; $$;
+-- 라운지 글 (5초에 1번)
+create or replace function public.hw_lounge_post(p_body text) returns json language plpgsql volatile security definer set search_path = public as $$
+declare b text := btrim(coalesce(p_body, '')); me record; nid bigint;
+begin
+  if not public.hw_is_user() or not public.hw_can_play() or public.hw_banned() then return json_build_object('ok', false, 'reason', 'login'); end if;
+  if char_length(b) < 1 or char_length(b) > 300 then return json_build_object('ok', false, 'reason', 'length'); end if;
+  if exists (select 1 from public.hw_lounge where user_id = auth.uid() and created_at > now() - interval '5 seconds') then return json_build_object('ok', false, 'reason', 'slow'); end if;
+  select * into me from public.hw_my_name();
+  insert into public.hw_lounge (user_id, nick, title, body) values (auth.uid(), me.nick, me.title, b) returning id into nid;
+  return json_build_object('ok', true, 'id', nid);
+end; $$;
+-- 방명록 (5초에 1번)
+create or replace function public.hw_guest_post(p_to uuid, p_body text) returns json language plpgsql volatile security definer set search_path = public as $$
+declare b text := btrim(coalesce(p_body, '')); me record;
+begin
+  if not public.hw_is_user() or not public.hw_can_play() or public.hw_banned() then return json_build_object('ok', false, 'reason', 'login'); end if;
+  if char_length(b) < 1 or char_length(b) > 150 then return json_build_object('ok', false, 'reason', 'length'); end if;
+  if not exists (select 1 from auth.users where id = p_to) then return json_build_object('ok', false, 'reason', 'nouser'); end if;
+  if exists (select 1 from public.hw_guestbook where from_id = auth.uid() and created_at > now() - interval '5 seconds') then return json_build_object('ok', false, 'reason', 'slow'); end if;
+  select * into me from public.hw_my_name();
+  insert into public.hw_guestbook (to_id, from_id, nick, title, body) values (p_to, auth.uid(), me.nick, me.title, b);
+  return json_build_object('ok', true);
+end; $$;
+-- 쿠폰 (계정마다 1번)
+create or replace function public.hw_redeem_coupon(p_code text) returns json language plpgsql volatile security definer set search_path = public as $$
+declare v text := upper(btrim(coalesce(p_code, ''))); c public.hw_coupons;
+begin
+  if not public.hw_is_user() or not public.hw_can_play() then return json_build_object('ok', false, 'reason', 'login'); end if;
+  select * into c from public.hw_coupons where code = v for update;
+  if not found or not c.active then perform pg_sleep(0.5); return json_build_object('ok', false, 'reason', 'invalid'); end if;
+  if c.expires_at is not null and c.expires_at <= now() then return json_build_object('ok', false, 'reason', 'expired'); end if;
+  if c.max_uses is not null and c.uses >= c.max_uses then return json_build_object('ok', false, 'reason', 'soldout'); end if;
+  begin
+    insert into public.hw_coupon_uses (code, user_id) values (v, auth.uid());
+  exception when unique_violation then return json_build_object('ok', false, 'reason', 'used'); end;
+  update public.hw_coupons set uses = uses + 1 where code = v;
+  return json_build_object('ok', true, 'reward', c.reward);
+end; $$;
+-- 주간 보스 (하루 도전 횟수는 관리자 설정 data.weekly.tries, 기본 3)
+create or replace function public.hw_boss_tries() returns integer language sql stable security definer set search_path = public as $$
+  select coalesce((select nullif(data #>> '{weekly,tries}', '')::integer from public.hw_content where id = 'main'), 3);
+$$;
+create or replace function public.hw_boss_hit(p_dmg integer) returns json language plpgsql volatile security definer set search_path = public as $$
+declare used integer; me record; d integer := least(greatest(coalesce(p_dmg, 0), 0), 3000);
+begin
+  if not public.hw_is_user() or not public.hw_can_play() or public.hw_banned() then return json_build_object('ok', false, 'reason', 'login'); end if;
+  select count(*) into used from public.hw_boss_hits where user_id = auth.uid() and day = public.hw_kst_day();
+  if used >= public.hw_boss_tries() then return json_build_object('ok', false, 'reason', 'tries'); end if;
+  select * into me from public.hw_my_name();
+  insert into public.hw_boss_hits (week, day, user_id, nick, dmg) values (public.hw_week(), public.hw_kst_day(), auth.uid(), me.nick, d);
+  return json_build_object('ok', true, 'dmg', d, 'tries_left', public.hw_boss_tries() - used - 1);
+end; $$;
+create or replace function public.hw_boss_state() returns json language sql stable security definer set search_path = public as $$
+  select json_build_object(
+    'week', public.hw_week(),
+    'total', coalesce((select sum(dmg) from public.hw_boss_hits where week = public.hw_week()), 0),
+    'my', coalesce((select sum(dmg) from public.hw_boss_hits where week = public.hw_week() and user_id = auth.uid()), 0),
+    'tries_left', greatest(public.hw_boss_tries() - (select count(*) from public.hw_boss_hits where user_id = auth.uid() and day = public.hw_kst_day()), 0),
+    'tries', public.hw_boss_tries(),
+    'players', (select count(distinct user_id) from public.hw_boss_hits where week = public.hw_week()),
+    'top', coalesce((select json_agg(t) from (select user_id, max(nick) as nick, sum(dmg) as dmg from public.hw_boss_hits where week = public.hw_week() group by user_id order by sum(dmg) desc limit 10) t), '[]'::json));
+$$;
+-- 선물 보내기 (하루 20번까지) · 받기 (한 번만)
+create or replace function public.hw_gift_send(p_to uuid, p_gold integer, p_items jsonb, p_msg text) returns json language plpgsql volatile security definer set search_path = public as $$
+declare me record; g integer := coalesce(p_gold, 0); it jsonb := coalesce(p_items, '{}'::jsonb); n integer; bad integer; m text := nullif(btrim(coalesce(p_msg, '')), '');
+begin
+  if not public.hw_is_user() or not public.hw_can_play() or public.hw_banned() then return json_build_object('ok', false, 'reason', 'login'); end if;
+  if p_to = auth.uid() then return json_build_object('ok', false, 'reason', 'self'); end if;
+  if not exists (select 1 from public.hw_profiles where user_id = p_to) then return json_build_object('ok', false, 'reason', 'nouser'); end if;
+  if jsonb_typeof(it) <> 'object' or g < 0 or g > 100000 then return json_build_object('ok', false, 'reason', 'bad'); end if;
+  select count(*), count(*) filter (where jsonb_typeof(value) <> 'number' or (value)::text::numeric < 1 or (value)::text::numeric > 999 or (value)::text::numeric <> floor((value)::text::numeric)) into n, bad from jsonb_each(it);
+  if bad > 0 or n > 10 or (n = 0 and g = 0) then return json_build_object('ok', false, 'reason', 'bad'); end if;
+  if m is not null and char_length(m) > 80 then return json_build_object('ok', false, 'reason', 'bad'); end if;
+  if (select count(*) from public.hw_gifts where from_id = auth.uid() and created_at >= (public.hw_kst_day()::timestamp at time zone 'Asia/Seoul')) >= 20 then return json_build_object('ok', false, 'reason', 'limit'); end if;
+  select * into me from public.hw_my_name();
+  insert into public.hw_gifts (to_id, from_id, nick, title, gold, items, msg) values (p_to, auth.uid(), me.nick, me.title, g, it, m);
+  return json_build_object('ok', true);
+end; $$;
+create or replace function public.hw_gift_claim(p_id bigint) returns json language plpgsql volatile security definer set search_path = public as $$
+declare r record;
+begin
+  if not public.hw_is_user() then return json_build_object('ok', false, 'reason', 'login'); end if;
+  update public.hw_gifts set claimed_at = now() where id = p_id and to_id = auth.uid() and claimed_at is null returning gold, items into r;
+  if not found then return json_build_object('ok', false, 'reason', 'claimed'); end if;
+  return json_build_object('ok', true, 'gold', r.gold, 'items', r.items);
+end; $$;
+grant execute on function public.hw_gift_send(uuid, integer, jsonb, text), public.hw_gift_claim(bigint) to authenticated;
+grant execute on function public.hw_kst_day(), public.hw_week() to anon, authenticated;
+grant execute on function public.hw_banned(), public.hw_my_name(), public.hw_boss_tries() to authenticated;
+grant execute on function public.hw_heart(uuid), public.hw_lounge_post(text), public.hw_guest_post(uuid, text), public.hw_redeem_coupon(text), public.hw_boss_hit(integer), public.hw_boss_state() to authenticated;
+
 grant execute on function public.hw_access() to anon, authenticated;
 grant execute on function public.hw_check_code(text) to anon, authenticated;
 grant execute on function public.hw_redeem(text) to authenticated;
@@ -169,6 +362,15 @@ alter table public.hw_bans    enable row level security;
 alter table public.hw_codes    enable row level security;
 alter table public.hw_members  enable row level security;
 alter table public.hw_settings enable row level security;
+alter table public.hw_saves    enable row level security;
+alter table public.hw_profiles    enable row level security;
+alter table public.hw_hearts      enable row level security;
+alter table public.hw_guestbook   enable row level security;
+alter table public.hw_lounge      enable row level security;
+alter table public.hw_coupons     enable row level security;
+alter table public.hw_coupon_uses enable row level security;
+alter table public.hw_boss_hits   enable row level security;
+alter table public.hw_gifts       enable row level security;
 
 drop policy if exists "content read"         on public.hw_content;
 drop policy if exists "content admin insert" on public.hw_content;
@@ -203,12 +405,73 @@ create policy "members admin delete" on public.hw_members  for delete to authent
 create policy "settings read"        on public.hw_settings for select using (true);
 create policy "settings admin write" on public.hw_settings for all    to authenticated using (public.hw_is_admin()) with check (public.hw_is_admin());
 
+drop policy if exists "saves read"         on public.hw_saves;
+drop policy if exists "saves self insert"  on public.hw_saves;
+drop policy if exists "saves self update"  on public.hw_saves;
+drop policy if exists "saves admin delete" on public.hw_saves;
+create policy "saves read"         on public.hw_saves for select to authenticated using (user_id = auth.uid() or public.hw_is_admin());
+create policy "saves self insert"  on public.hw_saves for insert to authenticated with check (user_id = auth.uid());
+create policy "saves self update"  on public.hw_saves for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+create policy "saves admin delete" on public.hw_saves for delete to authenticated using (public.hw_is_admin());
+
+drop policy if exists "profiles read"   on public.hw_profiles;
+drop policy if exists "profiles insert" on public.hw_profiles;
+drop policy if exists "profiles update" on public.hw_profiles;
+create policy "profiles read"   on public.hw_profiles for select using (public.hw_can_play());
+create policy "profiles insert" on public.hw_profiles for insert to authenticated with check (user_id = auth.uid());
+create policy "profiles update" on public.hw_profiles for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+drop policy if exists "hearts read" on public.hw_hearts;
+create policy "hearts read" on public.hw_hearts for select to authenticated using (from_id = auth.uid() or to_id = auth.uid() or public.hw_is_admin());
+drop policy if exists "guestbook read"   on public.hw_guestbook;
+drop policy if exists "guestbook delete" on public.hw_guestbook;
+create policy "guestbook read"   on public.hw_guestbook for select using (public.hw_can_play());
+create policy "guestbook delete" on public.hw_guestbook for delete to authenticated using (from_id = auth.uid() or to_id = auth.uid() or public.hw_is_admin());
+drop policy if exists "lounge read"   on public.hw_lounge;
+drop policy if exists "lounge delete" on public.hw_lounge;
+create policy "lounge read"   on public.hw_lounge for select using (public.hw_can_play());
+create policy "lounge delete" on public.hw_lounge for delete to authenticated using (user_id = auth.uid() or public.hw_is_admin());
+drop policy if exists "coupons admin" on public.hw_coupons;
+create policy "coupons admin" on public.hw_coupons for all to authenticated using (public.hw_is_admin()) with check (public.hw_is_admin());
+drop policy if exists "coupon uses read" on public.hw_coupon_uses;
+create policy "coupon uses read" on public.hw_coupon_uses for select to authenticated using (user_id = auth.uid() or public.hw_is_admin());
+drop policy if exists "boss read"   on public.hw_boss_hits;
+drop policy if exists "boss delete" on public.hw_boss_hits;
+create policy "boss read"   on public.hw_boss_hits for select to authenticated using (user_id = auth.uid() or public.hw_is_admin());
+create policy "boss delete" on public.hw_boss_hits for delete to authenticated using (public.hw_is_admin());
+drop policy if exists "gifts read" on public.hw_gifts;
+create policy "gifts read" on public.hw_gifts for select to authenticated using (to_id = auth.uid() or from_id = auth.uid() or public.hw_is_admin());
+
+-- 권한 (최근 Supabase 프로젝트는 SQL로 만든 테이블에 자동으로 권한을 주지 않으므로 직접 부여 · 실제 접근은 위 RLS 규칙이 제한)
+grant usage on schema public to anon, authenticated;
+grant select on public.hw_content, public.hw_settings to anon, authenticated;
+grant insert, update on public.hw_content to authenticated;
+grant select on public.hw_admins to authenticated;
+grant select, insert, update on public.hw_players to authenticated;
+grant select, insert, update, delete on public.hw_bans to authenticated;
+grant select, insert, update, delete on public.hw_codes to authenticated;
+grant select, delete on public.hw_members to authenticated;
+grant insert, update on public.hw_settings to authenticated;
+grant select, insert, update, delete on public.hw_saves to authenticated;
+grant select on public.hw_profiles, public.hw_guestbook, public.hw_lounge to anon, authenticated;
+grant insert (user_id, nick, title, look, ach_pts, ach_n, gold, wins, story, streak, house, updated_at) on public.hw_profiles to authenticated;
+grant update (user_id, nick, title, look, ach_pts, ach_n, gold, wins, story, streak, house, updated_at) on public.hw_profiles to authenticated;
+grant select on public.hw_hearts, public.hw_coupon_uses, public.hw_boss_hits, public.hw_gifts to authenticated;
+grant delete on public.hw_guestbook, public.hw_lounge, public.hw_boss_hits to authenticated;
+grant select, insert, update, delete on public.hw_coupons to authenticated;
+grant execute on function public.hw_is_admin(), public.hw_is_member(), public.hw_can_play(), public.hw_is_user() to anon, authenticated;
+
 -- 4) 실시간 (수정 즉시 반영 · 추방 즉시 적용) ---------------
 do $$ begin
   alter publication supabase_realtime add table public.hw_content;
 exception when duplicate_object then null; end $$;
 do $$ begin
   alter publication supabase_realtime add table public.hw_bans;
+exception when duplicate_object then null; end $$;
+do $$ begin
+  alter publication supabase_realtime add table public.hw_lounge;
+exception when duplicate_object then null; end $$;
+do $$ begin
+  alter publication supabase_realtime add table public.hw_gifts;
 exception when duplicate_object then null; end $$;
 
 -- 5) 이미지·mp3 저장소 (공개 읽기, 관리자만 올리기/삭제) -----

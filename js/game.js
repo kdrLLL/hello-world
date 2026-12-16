@@ -3,11 +3,21 @@
 const HWC=window.HW_CONTENT||{}; /* 관리자 콘텐츠 (js/hw-core.js가 주입) */
 const HW_DEF=window.HW_DEF={}, hwc0=o=>JSON.parse(JSON.stringify(o)); /* 기본값(원래대로 되돌리기용) */
 let CURPAGE=null;
+let ME='하루'; window.HW_ME=ME;
+const hwTitleTag=()=>{ const t=window.HW_TITLE&&window.HW_TITLE(); return t?`<span class="hw-title">${esc(t)}</span>`:'' };   /* 플레이어 캐릭터 이름 — 스토리 주인공 '하루' 자리에 표시 */
+const hwJong=s=>{ const c=String(s).charCodeAt(String(s).length-1); return c>=0xAC00&&c<=0xD7A3?(c-0xAC00)%28:0 };
+const HW_PART={'가':['이','가'],'는':['은','는'],'를':['을','를'],'와':['과','와'],'야':['아','야'],'여':['이여','여'],'로':['으로','로'],'랑':['이랑','랑']};
+/* 문장 속 '하루'(와 {이름})를 캐릭터 이름으로 바꾸고 조사(이/가·은/는…)도 맞춤 */
+const hwName=s=>{ s=String(s==null?'':s); if(ME==='하루') return s.replace(/\{이름\}/g,'하루');
+  return s.replace(/(하루|\{이름\})(가|는|를|와|야|여|로|랑)?/g,(m,_,p)=>{ if(!p) return ME; const j=hwJong(ME); if(p==='로') return ME+(j&&j!==8?'으로':'로'); return ME+(j?HW_PART[p][0]:HW_PART[p][1]) }) };
 /* ======================= DATA ======================= */
 const NAV=[['lobby','로비'],['story','스토리'],['coop','협동 전투'],['life','생활'],['house','하우징'],['rel','관계'],['shop','상점'],['trade','거래'],['archive','아카이브'],['mini','미니게임']];
-NAV.push(['@notice','공지']); /* 공지도 메뉴 항목으로 관리 */
+NAV.push(['plaza','광장'],['ach','업적'],['@notice','공지']); /* 공지도 메뉴 항목으로 관리 */
 HW_DEF.nav=hwc0(NAV);
 if(Array.isArray(HWC.nav)) NAV.splice(0,NAV.length,...HWC.nav.map(x=>[x[0],x[1]]));
+/* 새로 생긴 메뉴(광장·업적)는 관리자가 메뉴를 바꿔 둔 사이트에도 자동으로 추가 (관리자가 숨기면 그대로) */
+function hwNavAuto(){ const off=(window.HW&&window.HW.content&&window.HW.content.navOff)||HWC.navOff||[]; [['plaza','광장'],['ach','업적']].forEach(([k,l])=>{ if(!NAV.some(x=>x[0]===k)&&!off.includes(k)){ const i=NAV.findIndex(x=>x[0]==='@notice'); NAV.splice(i<0?NAV.length:i,0,[k,l]) } }) }
+hwNavAuto();
 const NOTICES=[
   {a:['이벤트 · 겨울 낚시 대회','기간 중 낚은 물고기 크기로 순위를 겨룹니다.','상위 랭커에게 칭호 지급.'],b:['업데이트 노트','신규 협동 던전 「폐광 심층부」 추가.','상세는 공지 모달에서 확인.']},
   {a:['점검 안내','정기 점검 일정과 영향 범위.','점검 보상 안내 한 줄.'],b:['커뮤니티','공식 채널 소식 요약 두 줄.','외부 링크로 연결.']},
@@ -38,9 +48,9 @@ const JEWEL=[['원석 감정',{'철광석':2,'구리광석':2},1],['구리 반�
   ['홍옥 목걸이',{'홍옥 원석':2,'금광석':1},4],['별의 티아라',{'별가루':2,'자수정 원석':1,'청옥 원석':1,'홍옥 원석':1,'비취 원석':1,'금광석':2},5]];
 Object.assign(INV,{'당근':2,'송어':1,'밀':3,'토마토':2,'은어':1,'석탄':2,'은광석':2,'금광석':1,'약초':2,'버섯':1,'자수정 원석':1,'청옥 원석':0,'당근 씨앗':3,'밀 씨앗':3,'비료':1});
 const COOP=[
-  {n:'고대 골렘',type:'보스 레이드',lv:20,size:'4인',min:2,diff:'★★★',hp:100},
-  {n:'폐광 심층부',type:'협동 던전',lv:12,size:'2~4인',min:2,diff:'★★☆',hp:100},
-  {n:'농장 습격 방어전',type:'방어전',lv:8,size:'2~4인',min:2,diff:'★☆☆',hp:100}
+  {n:'고대 골렘',type:'보스 레이드',lv:20,size:'1~4인',min:1,diff:'★★★',hp:100},
+  {n:'폐광 심층부',type:'협동 던전',lv:12,size:'1~4인',min:1,diff:'★★☆',hp:100},
+  {n:'농장 습격 방어전',type:'방어전',lv:8,size:'1~4인',min:1,diff:'★☆☆',hp:100}
 ];
 const NAMES=['리아','노아','세라','카이','루카','미오'];
 const ROLES=['탱커','딜러','서포터'];
@@ -54,7 +64,7 @@ const SETTINGS={
   '조작':[['range','텍스트 속도',50],['seg','진행 키',['클릭','Space','둘 다'],2]],
   '온라인':[['seg','채팅 표시',['끄기','파티만','전체'],2],['seg','파티 초대 받기',['끄기','친구만','모두'],1],['range','채팅 투명도',30],['select','언어',['한국어','English','日本語']]]
 };
-if(window.HW&&window.HW.online) SETTINGS['계정']=[]; /* 이메일 계정: 닉네임·비밀번호·로그아웃·탈퇴 */
+SETTINGS[window.HW&&window.HW.online?'계정':'캐릭터']=[]; /* 캐릭터 이름 · (온라인) 이메일 계정 관리 */
 const CH_TABS=[['all','전체'],['party','파티'],['whisper','귓속말']];
 const CHAT=[
   {ch:'sys',w:'SYSTEM',t:'HELLO WORLD 서버 KR-01에 접속했습니다.'},
@@ -205,7 +215,7 @@ function renderHeaders(){
 }
 
 /* ======================= ROUTER ======================= */
-const SCREENS=['cpage','title','lobby','coop','life','house','rel','shop','archive','battle','custom','skillwin','char','trade','social','story','mini'];
+const SCREENS=['plaza','ach','cpage','title','lobby','coop','life','house','rel','shop','archive','battle','custom','skillwin','char','trade','social','story','mini'];
 function go(id,opts={}){
   if(typeof id==='string'&&/^p_/.test(id)){ if(window.HW_hasPage&&window.HW_hasPage(id)){ CURPAGE=id; id='cpage' } else id='title' }
   if(id==='cpage'&&!CURPAGE) id='title';
@@ -297,7 +307,7 @@ function slotAction(kind,i){
 let setTab=Object.keys(SETTINGS)[0];
 function renderSettings(){
   $('#setTabs').innerHTML=Object.keys(SETTINGS).map(k=>`<button role="tab" aria-selected="${k===setTab}" data-settab="${k}">${k}</button>`).join('');
-  if(setTab==='계정'){ $('#setBody').innerHTML=window.HW_accountHTML?window.HW_accountHTML():''; return }
+  if(setTab==='계정'||setTab==='캐릭터'){ $('#setBody').innerHTML=window.HW_accountHTML?window.HW_accountHTML():''; return }
   if(setTab==='사운드'){ const rg=(k,l)=>`<div class="row"><label for="snd-${k}">${l}</label><input type="range" id="snd-${k}" min="0" max="100" value="${AU[k]}" data-sndv="${k}"><output>${AU[k]}</output></div>`;
     $('#setBody').innerHTML=`<div class="row"><label>배경음 (BGM)</label>${swHTML('bgm','',AU.bgm)}<span></span></div><div class="row"><label>효과음</label>${swHTML('sfx','',AU.sfx)}<span></span></div>${rg('master','마스터 볼륨')}${rg('bv','배경음 볼륨')}${rg('sv','효과음 볼륨')}
       <p class="mono" style="font-size:11px;color:var(--mid);margin:4px 0 0">배경음은 화면에 따라 바뀝니다 (마을 · 스토리 · 전투 · 미니게임). 설정은 이 브라우저에 저장됩니다.</p>`; return }
@@ -358,6 +368,7 @@ function renderMail(){
 }
 function claim(i){
   const m=MAILS[i]; if(m.got||!hasItems(m)) return;
+  if(m.gid&&window.HW_giftClaim){ window.HW_giftClaim(m); return }
   Object.entries(m.items).forEach(([k,v])=>INV[k]=(INV[k]||0)+v); m.got=true;
   toast(`${m.t} — 보상을 받았습니다`); refreshInvViews();
 }
@@ -403,7 +414,7 @@ function craft(kind,i){
     INV[got]=(INV[got]||0)+1; P.exp+=kind==='cook'?14:16;
     if(P.exp>=100){P.exp-=100;P.lv++;toast(`${P.n} 숙련도 Lv.${P.lv} 달성! 새 레시피가 열렸습니다`)} else toast(`${got} ${kind==='cook'?'요리':'획득'} 완료 (+1)`);
   }
-  SFX('craft'); refreshInvViews();
+  SFX('craft'); refreshInvViews(); window.HW_ev&&window.HW_ev('craft_'+kind,1);
 }
 function eatFood(n){
   const it=ITEM[n]; if(!it?.eat||!(INV[n]>0)) return;
@@ -452,7 +463,7 @@ const NOW=()=>Date.now()+LGS.toff*60000;
 const mmss=ms=>{ms=Math.max(0,ms);const t=Math.ceil(ms/1000),h=Math.floor(t/3600),m=Math.floor(t%3600/60),x=t%60;return h?`${h}:${pad(m)}:${pad(x)}`:`${pad(m)}:${pad(x)}`};
 const has=n=>(INV[n]||0)>0;
 const useSt=c=>{ if(st<c){ toast(`스태미나가 부족합니다 (필요 ${c}) — 요리를 먹거나 잠시 기다리세요`); return false } st-=c; return true };
-const gainExp=(k,v)=>{ ACTS[k].exp+=v; levelCheck(k) };
+const gainExp=(k,v)=>{ ACTS[k].exp+=v; levelCheck(k); window.HW_ev&&window.HW_ev('life_'+k,1) };
 const addItems=o=>Object.entries(o).forEach(([k,v])=>INV[k]=(INV[k]||0)+v);
 const itemsTxt=o=>Object.entries(o).map(([k,v])=>`${k} ×${v}`).join(', ');
 function lifeAct(){ if(lifeSel==='craft') return; lgMode=lifeSel; open('lfGame') }
@@ -713,14 +724,14 @@ function renderParty(){
   renderLobbyParty();
   const n=party.filter(Boolean).length, allReady=party.filter(Boolean).every(p=>p.ready);
   $('#departBtn').disabled=!(n>=COOP[coSel].min&&allReady);
-  $('#matchBtn').textContent=matchT?'매칭 취소':'빠른 매칭';
+  $('#matchBtn').style.display='none'; /* 다른 플레이어 매칭은 서버 미연동 — 자동 동료 대신 혼자 출격 */
   $('#matchState').textContent=matchT?`매칭 중 · ${n}/4`:`파티 ${n}/4 · ${allReady?'전원 준비':'준비 대기'}`;
   $('#readyBtn').setAttribute('aria-pressed',party[0].ready);
   $('#readyBtn').textContent=party[0].ready?'준비 취소':'준비';
 }
 let rooms=[];
 function renderRooms(){
-  if(!rooms.length) rooms=[0,1,2,0].map((c,i)=>({n:['골렘 잡으실 분','초보 환영 던전','빠르게 한 판','숙련자만'][i],c,m:1+(i%3)}));
+  $('#rooms').innerHTML='<span class="mono" style="color:var(--mid)">열린 공개 방이 없습니다 · 준비를 누르면 혼자서도 출격할 수 있어요</span>'; return;
   $('#rooms').innerHTML=rooms.map((r,i)=>`<div class="room"><b>${esc(r.n)}</b><small>${COOP[r.c].n} · ${r.m}/4</small><button class="btn sm" data-room="${i}">참가</button></div>`).join('');
 }
 function newMember(){const used=party.filter(Boolean).map(p=>p.name);return {name:pick(NAMES.filter(n=>!used.includes(n))),role:pick(ROLES),lv:8+Math.floor(Math.random()*14),ready:true}}
@@ -729,19 +740,20 @@ function renderLobbyParty(){
   const n=party.filter(Boolean).length;
   $('#lpCount').textContent=`${n} / 4`;
   $('#lobbyParty').innerHTML=party.map((p,i)=>p
-    ?`<button class="slot" data-open="partyView"><div class="ph"><span>C${i+1}</span></div><div><b>Character ${pad(i+1)}</b><small>${esc(p.name)} · ${p.role}${p.me?' · 나':''}</small></div></button>`
+    ?`<button class="slot" data-open="partyView"><div class="ph"><span>C${i+1}</span></div><div><b>Character ${pad(i+1)}</b><small>${p.me?hwTitleTag():''}${esc(p.name)} · ${p.role}${p.me?' · 나':''}</small></div></button>`
     :`<button class="slot empty" data-go="coop"><div class="ph"><span>+</span></div><div><b>Character ${pad(i+1)}</b><small>빈 자리 · 파티원 찾기</small></div></button>`).join('');
 }
 function renderPartyView(){
   const n=party.filter(Boolean).length;
   $('#pvSub').textContent=`PARTY / ${n} · 4 — ${COOP[coSel].n}`;
   $('#pvBody').innerHTML=party.map((p,i)=>p
-    ?`<div class="pv-row"><div class="ph"><span>C${i+1}</span></div><div><b>Character ${pad(i+1)} — ${esc(p.name)}</b><small>Lv.${p.lv} · ${p.role}${p.me?' · 파티장':''}</small></div>
+    ?`<div class="pv-row"><div class="ph"><span>C${i+1}</span></div><div><b>Character ${pad(i+1)} — ${p.me?hwTitleTag():''}${esc(p.name)}</b><small>Lv.${p.lv} · ${p.role}${p.me?' · 파티장':''}</small></div>
       <div class="r"><span class="tag ${p.ready?'inv':'dash'}">${p.ready?'준비 완료':'대기'}</span>${p.me?'<button class="btn sm" data-go="custom">꾸미기</button>':`<button class="btn sm ghost" data-whisper="${esc(p.name)}">귓속말</button>`}</div></div>`
     :`<div class="pv-row"><div class="ph" style="border-style:dashed"><span>+</span></div><div><b style="color:var(--mid)">Character ${pad(i+1)} — 빈 자리</b><small>협동 전투에서 매칭 또는 공개 방 참가</small></div><div class="r"></div></div>`).join('');
   $('#pvLeave').disabled=n<2;
 }
 function toggleMatch(){
+  return toast('다른 플레이어와의 매칭은 준비 중이에요. 준비를 누르면 혼자 출격할 수 있습니다.');
   if(matchT){clearInterval(matchT);matchT=null;renderParty();return}
   if(party.every(Boolean)) return toast('파티가 가득 찼습니다');
   matchT=setInterval(()=>{
@@ -887,7 +899,7 @@ function startCast(){
 function interruptCast(){ clearTimeout(castT); casting=false; $('#bCast').classList.remove('on'); floatText('시전 차단!') }
 function hurt(d){
   hp=Math.max(0,hp-d); floatText(`-${Math.round(d)}`,false,'me'); updateBars();
-  if(hp<=0){ stopBattle(); ask('전투 불능 상태가 되었습니다. 협동 전투 화면으로 돌아갑니다.',()=>window.HW_storyLose&&window.HW_storyLose()||go('coop'),'DEFEAT',true) }
+  if(hp<=0){ stopBattle(); window.HW_ev&&window.HW_ev('battle_lose',1,{dealt:100-boss}); ask('전투 불능 상태가 되었습니다. 협동 전투 화면으로 돌아갑니다.',()=>window.HW_storyLose&&window.HW_storyLose()||go('coop'),'DEFEAT',true) }
 }
 function updateBars(){
   $('#hpBar').style.width=hp+'%';$('#hpTxt').textContent=Math.round(hp);
@@ -1039,7 +1051,7 @@ function floatText(t,heal,who){
 function hitBoss(d,ally){
   if(!inBattle) return;
   boss=Math.max(0,boss-d); updateBars();
-  if(boss<=0){ stopBattle(); INV['철광석']+=2;
+  if(boss<=0){ stopBattle(); INV['철광석']+=2; window.HW_ev&&window.HW_ev('battle_win',1,{co:coSel,solo:!party.some(p=>p&&!p.me),t:bTime});
     addChat({ch:'party',w:(party.find(p=>p&&!p.me)?.name||'SYSTEM'),t:'수고하셨습니다!'});
     ask(`${COOP[coSel].n} 클리어! (${$('#bTimer').firstChild.textContent}) 보상: 희귀 광석 ×2, 경험치 +320`,()=>window.HW_storyWin&&window.HW_storyWin()||go('coop'),'CO-OP RESULT',true) }
 }
@@ -1280,7 +1292,7 @@ function renderDirect(){
   }
   const own=tradable().filter(([n,v])=>v-(trMine[n]||0)>0);
   $('#trPane').innerHTML=`<div class="dt-win">
-    <div class="dt-side ${trLockMe?'locked':''}"><div class="dt-h"><b>하루 (나)</b><span class="tag ${trLockMe?'inv':'dash'}">${trLockMe?'잠금':'편집 중'}</span></div>
+    <div class="dt-side ${trLockMe?'locked':''}"><div class="dt-h"><b>${esc(ME)} (나)</b><span class="tag ${trLockMe?'inv':'dash'}">${trLockMe?'잠금':'편집 중'}</span></div>
       <div class="dt-offer">${offerHTML(trMine,trMyGold,true)}</div>
       <label class="dt-gold"><span class="coin"></span><input id="trGold" type="number" min="0" max="${WALLET.gold}" value="${trMyGold}" ${trLockMe?'disabled':''} aria-label="제안할 골드"> 골드</label></div>
     <div class="dt-mid"><svg viewBox="0 0 24 24" width="36" height="36" aria-hidden="true"><path d="M4 8H18L14 4M20 16H6L10 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -1370,7 +1382,7 @@ function addChat(m){CHAT.push(m); if(m.w!=='하루'&&m.ch!=='sys') SFX('msg'); c
 function msgLi(m,showTag){
   if(m.ch==='sys') return `<li class="sys">— ${esc(m.t)}</li>`;
   const tag=showTag?({party:'파티',whisper:m.w==='하루'?`→${m.to}`:'1:1',group:(GROUPS.find(g=>g.id===m.g)||{}).n}[m.ch]):'';
-  return `<li class="${m.w==='하루'?'me':''}">${tag?`<span class="k">${esc(tag)}</span>`:''}<b>${esc(m.w)}</b>${esc(m.t)}</li>`;
+  return `<li class="${m.w==='하루'?'me':''}">${tag?`<span class="k">${esc(tag)}</span>`:''}<b>${m.w==='하루'?hwTitleTag():''}${esc(m.w==='하루'?ME:m.w)}</b>${esc(m.t)}</li>`;
 }
 function listFor(tab){ if(tab==='all') return CHAT.filter(m=>m.ch==='all'||m.ch==='sys'); if(tab==='party') return CHAT.filter(m=>m.ch==='party');
   if(tab==='whisper') return CHAT.filter(m=>m.ch==='whisper'&&threadOf(m)===dmSel); return CHAT.filter(m=>m.ch==='group'&&m.g===grpSel) }
@@ -1393,13 +1405,9 @@ function setChat(openIt){
   renderChat();
 }
 function sendMsg(tab,text){
+  window.HW_ev&&window.HW_ev('chat',1);
   const m={ch:tab,w:'하루',t:text}; if(tab==='whisper') m.to=dmSel; if(tab==='group') m.g=grpSel;
   addChat(m); markSeen(keyOf(tab,tab==='whisper'?dmSel:grpSel));
-  const who=tab==='party'?(party.find(p=>p&&!p.me)?.name||'파티원'):tab==='whisper'?dmSel:tab==='group'?pick((GROUPS.find(g=>g.id===grpSel)||{members:['리아']}).members):pick(NAMES);
-  const st=STATUS[who];
-  if(tab==='whisper'&&st&&!st.on){ setTimeout(()=>addChat({ch:'sys',w:'SYSTEM',t:`${who}님은 오프라인입니다. 접속하면 메시지를 확인합니다.`}),500); return }
-  const r={ch:tab,w:who,t:pick(REPLIES)}; if(tab==='group') r.g=grpSel; // 응답 시뮬레이션 (서버 미연동)
-  setTimeout(()=>addChat(r),1400);
 }
 $('#chForm').addEventListener('submit',e=>{ e.preventDefault(); const v=$('#chInput').value.trim(); if(!v) return; sendMsg(chTab,v); $('#chInput').value=''; });
 $('#chat').addEventListener('click',e=>{
@@ -1453,7 +1461,7 @@ function addFriendReq(n){
 }
 /* 활동 현황 시뮬레이션: 20초마다 몇 명의 상태가 바뀜 */
 setInterval(()=>{
-  const n=pick(USER_POOL), s=STATUS[n];
+  if(!USER_POOL.length) return; const n=pick(USER_POOL), s=STATUS[n]; if(!s) return;
   if(s.on&&Math.random()<.2){ STATUS[n]={on:false,ago:0}; pushFeed(`${n}님이 접속을 종료했습니다`) }
   else{ const a=pick(ACTS_POOL); STATUS[n]={on:true,a}; pushFeed(`${n}님이 ${a[0].replace(' 중','')}을(를) 시작했습니다${a[1]?' · '+a[1]:''}`) }
   if($('#social').classList.contains('on')) renderFriends();
@@ -1560,7 +1568,7 @@ function renderBuy(){
 }
 function doBuy(){
   const p=SHOP[buyI], tot=priceOf(buyI)*buyQ; if(WALLET[p.cur]<tot||buyQ>left(p)) return;
-  WALLET[p.cur]-=tot; p.bought+=buyQ;
+  WALLET[p.cur]-=tot; p.bought+=buyQ; window.HW_ev&&window.HW_ev('buy',buyQ,{spent:tot});
   for(let k=0;k<buyQ;k++){
     if(p.furn&&FURN[p.furn]) FURN[p.furn].n++;
     if(p.wall) OWN_WALL.add(p.wall); if(p.floor) OWN_FLOOR.add(p.floor);
@@ -1593,7 +1601,9 @@ function renderRel(){
   $('#prCount').textContent=PEOPLE.length;
   $('#prList').innerHTML=PEOPLE.map((p,i)=>`<button class="pr" aria-pressed="${i===relSel}" data-person="${i}"><div class="ph"><span>${esc(p.name.slice(0,1))}</span></div>
     <div><b><span class="on ${p.online?'':'off'}"></span>${esc(p.name)} <span class="tag ${p.type?'inv':'dash'}">${p.type||'관계 없음'} · ♡${p.alv}</span></b><small>${esc(p.ch)} · Lv.${p.lv}${residents.some(r=>r.name===p.name&&!r.pending)?' · 동거 중':''}</small></div></button>`).join('');
-  const p=PEOPLE[relSel], living=residents.some(r=>r.name===p.name), pend=p.pending;
+  if(!PEOPLE[relSel]) relSel=0; const p=PEOPLE[relSel];
+  if(!p){ $('#prList').innerHTML='<span class="mono" style="color:var(--mid)">아직 관계를 맺은 캐릭터가 없습니다</span>'; $('#rlDet').innerHTML='<div class="hw-empty"><b>아직 함께하는 캐릭터가 없어요</b><span>소셜에서 친구를 추가하고 함께 플레이하면 이곳에 관계가 표시됩니다.</span></div>'; return }
+  const living=residents.some(r=>r.name===p.name), pend=p.pending;
   $('#rlDet').innerHTML=`<div><div class="portrait ph"><span>CHARACTER<br>${esc(p.name)}</span></div></div>
     <div style="display:flex;flex-direction:column;gap:16px">
       <div><div class="eyebrow">${p.online?'● ONLINE':'○ OFFLINE'} · ${esc(p.ch)}</div><h2>${esc(p.name)}</h2></div>
@@ -2175,14 +2185,14 @@ function renderStory(){
   let c=STORY.find(x=>x.id===stCh);
   if(!c){ c=STORY[0]; if(!c){ $('#stHero').innerHTML='<h2>공개된 이야기가 없습니다</h2>'; $('#stTrack').innerHTML=''; $('#stRecap').innerHTML=''; $('#stDet').innerHTML=''; return } stCh=c.id }
   c.eps=c.eps||[];
-  $('#stHero').innerHTML=`<small class="eyebrow">CHAPTER ${pad(c.id)}${c.lock?' · COMING SOON':''}</small><h2>${esc(c.t)}</h2><p class="q">${esc(c.q)}</p><p class="syn">${esc(c.syn)}</p>`;
+  $('#stHero').innerHTML=`<small class="eyebrow">CHAPTER ${pad(c.id)}${c.lock?' · COMING SOON':''}</small><h2>${esc(c.t)}</h2><p class="q">${esc(hwName(c.q))}</p><p class="syn">${esc(hwName(c.syn))}</p>`;
   $('#stHero').style.setProperty('--stbg',stBgUrl(c.eps[0]?.bg));
   $('#stTrack').innerHTML=`<div class="st-line" aria-hidden="true"></div>`+c.eps.map((e,i)=>{const s=stState({...e,chLock:!!c.lock});
     return `<button class="st-node ${s} t-${e.type} ${e.id===stSel?'sel':''}" data-step="${e.id}" style="--i:${i}" aria-label="${e.id} ${esc(e.t)} · ${s==='done'?'완료':s==='cur'?'진행 가능':'잠김'}">
       <span class="ic"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">${ST_ICON[e.type]}</svg></span>
       <span class="cd">${e.id}</span><b>${c.lock?'???':esc(e.t)}</b><small>${ST_TYPE[e.type]}${s==='done'?' · CLEAR':s==='cur'?' · NEW':''}</small></button>`}).join('');
   const dn=c.lock?[]:c.eps.filter(e=>SP.done.includes(e.id));
-  $('#stRecap').innerHTML=`<small class="eyebrow">STORY SO FAR</small>`+(dn.length?`<ol>${dn.map(e=>`<li><span class="mono">${e.id}</span>${esc(e.sum)}</li>`).join('')}</ol>`:`<p class="mono">아직 이 챕터에서 읽은 이야기가 없습니다.</p>`);
+  $('#stRecap').innerHTML=`<small class="eyebrow">STORY SO FAR</small>`+(dn.length?`<ol>${dn.map(e=>`<li><span class="mono">${e.id}</span>${esc(hwName(e.sum))}</li>`).join('')}</ol>`:`<p class="mono">아직 이 챕터에서 읽은 이야기가 없습니다.</p>`);
   renderStDetail();
 }
 function renderStDetail(){
@@ -2192,7 +2202,7 @@ function renderStDetail(){
   const co=e.co!=null?COOP[e.co]:null;
   const choices=(e.lines||[]).concat(e.pre||[]).filter(l=>l.c).flatMap(l=>l.c).filter(o=>{const [k,v]=o.k.split(':');return SP.flags[k]===v});
   box.innerHTML=`<small class="eyebrow">EPISODE ${e.id} · ${ST_TYPE[e.type]}</small><h3>${e.chLock?'???':esc(e.t)}</h3>
-    <p>${e.chLock?'다음 업데이트에서 공개됩니다.':esc(e.sum)}</p>
+    <p>${e.chLock?'다음 업데이트에서 공개됩니다.':esc(hwName(e.sum))}</p>
     ${co?`<div class="st-kv"><span>전투</span><b>${esc(co.n)} · ${co.diff}</b><span>권장</span><b>Lv.${co.lv}+</b></div>`:''}
     <div class="st-kv"><span>첫 클리어 보상</span><b>${fmt(rw)} 골드${s==='done'?' (수령 완료)':''}</b></div>
     ${choices.length?`<div class="st-kv"><span>내 선택</span><b>${choices.map(o=>esc(o.l)).join('<br>')}</b></div>`:''}
@@ -2218,15 +2228,15 @@ function rdShow(l){ SFX('page');
   const box=$('#rdText'), nm=$('#rdName'), por=$('#rdPor');
   if(l.bg) $('#rdBg').style.backgroundImage=stBgUrl(l.bg);
   const who=l.s||''; $('#rdBox').classList.toggle('narr',!who);
-  nm.innerHTML=who?`<b>${esc(who)}</b><small>${esc(ST_CAST[who]?.role||'')}</small>`:'';
+  nm.innerHTML=who?`<b>${esc(who==='하루'?ME:who)}</b><small>${esc(ST_CAST[who]?.role||'')}</small>`:'';
   por.classList.toggle('on',!!who); por.classList.toggle('boss',!!ST_CAST[who]?.boss); por.classList.toggle('me',who==='하루');
-  if(who){ por.innerHTML=`<div class="ph"><span>${ST_CAST[who]?.boss?'BOSS':who==='하루'?'C1':'C2'}</span></div><b hidden>${esc(who==='하루'?'하루 (나)':who)}</b>`; window.HW_refreshArt&&window.HW_refreshArt() }
+  if(who){ por.innerHTML=`<div class="ph"><span>${ST_CAST[who]?.boss?'BOSS':who==='하루'?'C1':'C2'}</span></div><b hidden>${esc(who==='하루'?ME+' (나)':who)}</b>`; window.HW_refreshArt&&window.HW_refreshArt() }
   window.HW_onLine&&window.HW_onLine(l);
   RD.log.push(l); clearInterval(RD.typing);
-  let n=0; const txt=l.t; box.textContent=''; $('#rdBox').classList.remove('done');
+  let n=0; const txt=hwName(l.t); box.textContent=''; $('#rdBox').classList.remove('done');
   RD.typing=setInterval(()=>{ n+=2; box.textContent=txt.slice(0,n); if(n>=txt.length){ rdFinishType() } },28);
 }
-function rdFinishType(){ clearInterval(RD.typing); RD.typing=null; const l=RD.lines[RD.i]; if(l&&l.t) $('#rdText').textContent=l.t; $('#rdBox').classList.add('done');
+function rdFinishType(){ clearInterval(RD.typing); RD.typing=null; const l=RD.lines[RD.i]; if(l&&l.t) $('#rdText').textContent=hwName(l.t); $('#rdBox').classList.add('done');
   clearTimeout(RD.autoT); if(RD.auto) RD.autoT=setTimeout(()=>{ if(RD&&RD.auto&&!RD.typing&&!$('#rdChoice').classList.contains('on')) rdNext() },1700) }
 function rdNext(){
   if(!RD) return;
@@ -2235,7 +2245,7 @@ function rdNext(){
   RD.i++;
   const l=RD.lines[RD.i];
   if(!l){ rdEnd(); return }
-  if(l.c){ $('#rdChoice').innerHTML=l.c.map((o,j)=>`<button class="rd-opt" data-rdopt="${j}"><span class="mono">${String.fromCharCode(65+j)}</span>${esc(o.l)}</button>`).join(''); $('#rdChoice').classList.add('on'); $('#rdChoice button')?.focus({preventScroll:true}); return }
+  if(l.c){ $('#rdChoice').innerHTML=l.c.map((o,j)=>`<button class="rd-opt" data-rdopt="${j}"><span class="mono">${String.fromCharCode(65+j)}</span>${esc(hwName(o.l))}</button>`).join(''); $('#rdChoice').classList.add('on'); $('#rdChoice button')?.focus({preventScroll:true}); return }
   rdShow(l);
 }
 function rdPick(j){ SFX('pick');
@@ -2251,7 +2261,7 @@ function rdSkip(){ if(!RD) return; clearInterval(RD.typing); RD.typing=null;
 }
 function stClear(e){
   if(SP.done.includes(e.id)) return 0;
-  SP.done.push(e.id); stSave(); SFX('win'); const g=ST_REWARD[e.type]; WALLET.gold+=g; renderWallet();
+  SP.done.push(e.id); stSave(); window.HW_ev&&window.HW_ev('story',1,{type:e.type}); SFX('win'); const g=ST_REWARD[e.type]; WALLET.gold+=g; renderWallet();
   addChat({ch:'sys',w:'SYSTEM',t:`스토리 ${e.id} 「${e.t}」 클리어 · ${fmt(g)} 골드 획득`}); return g;
 }
 let STORY_FIGHT=null, stPrevCo=null;
@@ -2286,7 +2296,7 @@ document.addEventListener('click',e=>{
   else if(d.rdopt!=null){ rdPick(+d.rdopt) }
   else if(t.id==='rdAuto'){ RD.auto=!RD.auto; t.setAttribute('aria-pressed',RD.auto); if(RD.auto&&!RD.typing) rdFinishType() }
   else if(t.id==='rdSkip'){ rdSkip() }
-  else if(t.id==='rdLogBtn'){ const L=$('#rdLog'); L.innerHTML=`<div class="rd-log-h"><b>LOG</b><button class="icon-btn" id="rdLogX" aria-label="로그 닫기">✕</button></div>`+RD.log.map(l=>`<p>${l.s?`<b>${esc(l.s)}</b>`:''}${esc(l.t)}</p>`).join(''); L.classList.add('on'); L.scrollTop=L.scrollHeight }
+  else if(t.id==='rdLogBtn'){ const L=$('#rdLog'); L.innerHTML=`<div class="rd-log-h"><b>LOG</b><button class="icon-btn" id="rdLogX" aria-label="로그 닫기">✕</button></div>`+RD.log.map(l=>`<p>${l.s?`<b>${esc(l.s==='하루'?ME:l.s)}</b>`:''}${esc(hwName(l.t))}</p>`).join(''); L.classList.add('on'); L.scrollTop=L.scrollHeight }
   else if(t.id==='rdLogX'){ $('#rdLog').classList.remove('on') }
   else if(t.id==='rdExit'){ ask('읽던 에피소드를 닫습니다. 클리어 처리되지 않습니다.',()=>{ clearInterval(RD?.typing); RD=null; close() }) }
 });
@@ -2464,7 +2474,7 @@ const YR_ROOMS=[
 const YR_TALK=['잘 부탁해요!','요트 나와라~','오늘 운 좋은 날','ㅋㅋ 아깝다','풀하우스 가즈아','한 판 더 해요','좋은 게임!'];
 const yrAlive=id=>YRM&&YRM.id===id;
 function yrSay(w,t){ if(!YRM) return; YRM.chat.push({w,t}); if(YRM.chat.length>40) YRM.chat.shift(); const L=$('#yrChat'); if(L&&mgGame==='yacht'&&ytMode==='multi'){ L.innerHTML=yrChatHTML(); L.scrollTop=L.scrollHeight } }
-const yrChatHTML=()=>YRM.chat.map(m=>`<li class="${m.w==='하루'?'me':m.w==='SYSTEM'?'sys':''}">${m.w==='SYSTEM'?'':`<b>${esc(m.w)}</b>`}${esc(m.t)}</li>`).join('');
+const yrChatHTML=()=>YRM.chat.map(m=>`<li class="${m.w==='하루'?'me':m.w==='SYSTEM'?'sys':''}">${m.w==='SYSTEM'?'':`<b>${esc(m.w==='하루'?ME:m.w)}</b>`}${esc(m.t)}</li>`).join('');
 function yrRerender(){ if($('#mini').classList.contains('on')&&mgGame==='yacht'&&ytMode==='multi') renderYacht() }
 function yrPool(){ const used=new Set(YR_ROOMS.flatMap(r=>r.players).concat(YRM?YRM.players.map(p=>p.name):[])); return USER_POOL.filter(n=>!used.has(n)&&STATUS[n]?.on!==false) }
 
@@ -2568,7 +2578,7 @@ function renderYM(){
     const host=YRM.host==='하루', me=YRM.players.find(p=>p.me), canStart=host&&YRM.players.length>=2&&YRM.players.every(p=>p.ready);
     const inv=[...FRIENDS].filter(n=>STATUS[n]?.on&&!YRM.players.some(p=>p.name===n));
     $('#mgMain').innerHTML=head+`<div class="yr-wait"><div class="yr-wl"><div class="yr-lh"><div><span class="eyebrow">ROOM ${pad(YRM.id)}${YRM.lock?' · 비공개':''}</span><h3>${esc(YRM.n)}</h3></div><button class="btn sm ghost" data-yrleave>나가기</button></div>
-      <div class="yr-seats">${Array.from({length:YRM.max},(_,i)=>{const p=YRM.players[i]; return p?`<div class="yr-seat ${p.ready?'rd':''}"><div class="ph"><span>${p.me?'C1':'C2'}</span></div><b hidden>${p.me?'하루 (나)':esc(p.name)}</b><strong>${esc(p.name)}${p.me?' (나)':''}</strong>
+      <div class="yr-seats">${Array.from({length:YRM.max},(_,i)=>{const p=YRM.players[i]; return p?`<div class="yr-seat ${p.ready?'rd':''}"><div class="ph"><span>${p.me?'C1':'C2'}</span></div><b hidden>${p.me?esc(ME)+' (나)':esc(p.name)}</b><strong>${esc(p.me?ME:p.name)}${p.me?' (나)':''}</strong>
           <small>${p.name===YRM.host?'방장':p.ready?'준비 완료':'준비 중…'}</small>${host&&!p.me?`<button class="btn sm ghost" data-yrkick="${esc(p.name)}">내보내기</button>`:''}</div>`
         :`<div class="yr-seat empty"><span class="mono">빈 자리</span>${inv.length?`<button class="btn sm" data-yrinv>친구 초대</button>`:''}</div>`}).join('')}</div>
       <div class="lg-acts">${host?`<button class="btn solid" data-yrstart ${canStart?'':'disabled'}>${YRM.players.length<2?'다른 유저를 기다리는 중…':canStart?'게임 시작':'모두 준비하면 시작할 수 있어요'}</button>`
@@ -2671,7 +2681,7 @@ document.addEventListener('click',e=>{
   if(d.shcat){ shCat=d.shcat; renderShop(); return }
   if(d.buy){ buyI=+d.buy; buyQ=1; open('buy'); return }
   if(d.q){ const L=Math.min(left(SHOP[buyI]),99); buyQ=Math.max(1,Math.min(L,buyQ+(+d.q))); renderBuy(); return }
-  if(d.sell){ const k=d.sell, n=d.all==='1'?INV[k]:1; INV[k]-=n; WALLET.gold+=n*SELL[k]; toast(`${k} ×${n} 판매 — ${fmt(n*SELL[k])} 골드`); renderWallet(); renderShop(); return }
+  if(d.sell){ const k=d.sell, n=d.all==='1'?INV[k]:1; INV[k]-=n; WALLET.gold+=n*SELL[k]; window.HW_ev&&window.HW_ev('sell',n,{earn:n*SELL[k]}); toast(`${k} ×${n} 판매 — ${fmt(n*SELL[k])} 골드`); renderWallet(); renderShop(); return }
   if(d.person){ relSel=+d.person; renderRel(); return }
   if(d.reltype){ requestRel(d.reltype); return }
   if(d.rq){ const r=REQS.splice(+d.i,1)[0]; if(d.rq==='ok'){ PEOPLE.push({name:r.name,ch:r.ch,lv:10,type:r.type,aff:0,alv:1,online:true,raids:0,gifts:0}); toast(`${r.name}와(과) 「${r.type}」 관계가 되었습니다`) } else toast('신청을 거절했습니다'); renderRel(); return }
@@ -2699,7 +2709,7 @@ document.addEventListener('click',e=>{
   if(t.id==='coDeco'){ coDeco=!coDeco; renderHouse(); toast(coDeco?'동거인도 방을 꾸밀 수 있습니다':'집주인만 방을 꾸밀 수 있습니다'); return }
   if(t.id==='relCohab'){ inviteCohab(PEOPLE[relSel].name); return }
   if(t.id==='relCut'){ const p=PEOPLE[relSel]; ask(`${p.name}와(과)의 「${p.type}」 관계를 해제합니다. 동거 중이라면 동거도 함께 해제됩니다.`,()=>{ p.type=null; const k=residents.findIndex(r=>r.name===p.name); if(k>0) residents.splice(k,1); refreshSocial() }); return }
-  if(t.id==='mlAll'){ const n=mailCount(); MAILS.forEach((m,i)=>{ if(hasItems(m)&&!m.got){Object.entries(m.items).forEach(([k,v])=>INV[k]=(INV[k]||0)+v);m.got=true} }); toast(`우편 ${n}통의 보상을 모두 받았습니다`); refreshInvViews(); renderMail(); return }
+  if(t.id==='mlAll'){ const n=mailCount(); MAILS.forEach((m,i)=>{ if(m.gid&&!m.got&&window.HW_giftClaim){ window.HW_giftClaim(m,true); return } if(hasItems(m)&&!m.got){Object.entries(m.items).forEach(([k,v])=>INV[k]=(INV[k]||0)+v);m.got=true} }); toast(`우편 ${n}통의 보상을 모두 받았습니다`); refreshInvViews(); renderMail(); return }
   if(t.id==='setApply'){ close(); toast('설정이 적용되었습니다'); return }
   if(t.id==='setReset'){ renderSettings(); toast('기본값으로 되돌렸습니다'); return }
   if(t.id==='matchBtn'){ toggleMatch(); return }
@@ -2736,14 +2746,90 @@ const ro=new ResizeObserver(()=>annoOn&&refreshAnno()); ro.observe(document.body
 
 /* ======================= HW API (관리자 패널 · 콘텐츠 코어 연동) ======================= */
 const hwClone=o=>JSON.parse(JSON.stringify(o));
+/* ---- 시연용 가짜 사람 데이터 제거 (친구·관계·채팅 기록·그룹·거래소 글·우편) ---- */
+(function hwNoFake(){
+  PEOPLE.splice(0); REQS=[]; FRIENDS=new Set(); FREQS=[]; GROUPS.splice(0); FEED.length=0; USER_POOL.splice(0);
+  Object.keys(STATUS).forEach(k=>delete STATUS[k]); Object.keys(PARTNER_OFFER).forEach(k=>delete PARTNER_OFFER[k]);
+  CHAT.splice(1); MARKET=[]; MAILS.splice(0); dmSel=null; grpSel=null; relSel=0;
+})();
+/* ---- 플레이어 상태: 저장 · 불러오기 · 새로 시작 (hw-core.js가 계정/브라우저에 저장) ---- */
+const HW_BASE={stat:{...STAT0},stp:STP,sklv:{...SKLV},skp:SKP,loadout:[...LOADOUT],ownWall:[...OWN_WALL],ownFloor:[...OWN_FLOOR]};
+const hwPlots=()=>Array.from({length:9},(_,i)=>i<6?{c:null}:{c:null,lock:true});
+function hwGetState(){
+  return {v:1,gold:WALLET.gold,inv:{...INV},eq:{...EQ},stat:{...STAT},stp:STP,
+    acts:Object.fromEntries(ACT_KEYS.map(k=>[k,{lv:ACTS[k].lv,exp:ACTS[k].exp}])),
+    prof:Object.fromEntries(Object.keys(PROF).map(k=>[k,{lv:PROF[k].lv,exp:PROF[k].exp}])),
+    sklv:{...SKLV},skp:SKP,spent:{...SPENT},loadout:[...LOADOUT],
+    lgs:hwClone(LGS),sp:hwClone(SP),mg:hwClone(MGBEST),
+    furn:Object.fromEntries(Object.entries(FURN).filter(([,f])=>f.n).map(([k,f])=>[k,f.n])),
+    owned:[...OWNED],curHouse,mainHouse,layouts:hwClone(LAYOUTS),roomdeco:hwClone(ROOMDECO),ownWall:[...OWN_WALL],ownFloor:[...OWN_FLOOR],
+    bought:Object.fromEntries(SHOP.filter(p=>p.bought).map(p=>[p.n,p.bought])),
+    mylist:hwClone(MYLIST),trlog:hwClone(TR_LOG.slice(0,60)),saves:hwClone(saves),
+    ach:window.HW_ACH?window.HW_ACH.get():null,comm:window.HW_COMM?window.HW_COMM.get():null,name:ME,charimg:CHARIMG&&CHARIMG.length<600000?CHARIMG:null,look:window.HW_LOOK?window.HW_LOOK.get():null};
+}
+function hwFreshState(start){
+  start=start||{}; const inv={}; Object.keys(INV).forEach(k=>inv[k]=0);
+  (start.items||[]).forEach(r=>{ if(r&&r.n) inv[r.n]=(inv[r.n]||0)+Math.max(0,+r.q||0) });
+  const furn={}; (start.furn||[]).forEach(r=>{ if(r&&r.n&&FURN[r.n]) furn[r.n]=(furn[r.n]||0)+Math.max(0,+r.q||0) });
+  const h=HOUSES.some(x=>x.id===start.house)?start.house:'town';
+  return {v:1,fresh:true,gold:Math.max(0,+start.gold||0),inv,eq:{},stat:{...HW_BASE.stat},stp:HW_BASE.stp,acts:{},prof:{},sklv:{...HW_BASE.sklv},skp:HW_BASE.skp,spent:{},loadout:[...HW_BASE.loadout],
+    lgs:{},sp:{done:[],flags:{}},mg:{},furn,owned:[h],curHouse:h,mainHouse:h,layouts:{},roomdeco:{},ownWall:[...HW_BASE.ownWall],ownFloor:[...HW_BASE.ownFloor],
+    bought:{},mylist:[],trlog:[],saves:[null,null,null,null],charimg:null,look:null};
+}
+function hwSetName(n,quiet){
+  n=String(n||'').replace(/\s+/g,' ').trim().slice(0,12)||'하루'; ME=n; window.HW_ME=n;
+  if(party[0]&&party[0].me) party[0].name=`${n} (나)`; const own=residents.find(r=>r.role==='집주인'); if(own) own.name=`${n} (나)`;
+  if(quiet) return n;
+  try{ renderLobbyParty(); renderStLobby(); window.HW_refreshArt&&window.HW_refreshArt() }catch(e){}
+  const scr=document.body.dataset.screen; if(scr&&scr!=='title'&&scr!=='battle') go(scr==='cpage'?CURPAGE:scr);
+  return n;
+}
+function hwSetState(s){
+  if(!s||typeof s!=='object') return;
+  WALLET.gold=Math.max(0,+s.gold||0); goldPrev=null;
+  for(const k in INV) INV[k]=0; Object.entries(s.inv||{}).forEach(([k,v])=>INV[k]=Math.max(0,+v||0));
+  Object.assign(EQ,{weapon:null,head:null,body:null,acc:null},s.eq||{});
+  Object.assign(STAT,HW_BASE.stat,s.stat||{}); STP=s.stp!=null?+s.stp:HW_BASE.stp;
+  ACT_KEYS.forEach(k=>{ const a=(s.acts||{})[k]||{}; ACTS[k].lv=a.lv||1; ACTS[k].exp=a.exp||0 });
+  Object.keys(PROF).forEach(k=>{ const a=(s.prof||{})[k]||{}; PROF[k].lv=a.lv||1; PROF[k].exp=a.exp||0 });
+  Object.assign(SKLV,HW_BASE.sklv,s.sklv||{}); SKP=s.skp!=null?+s.skp:HW_BASE.skp;
+  for(const k in SPENT) delete SPENT[k]; Object.assign(SPENT,s.spent||{});
+  LOADOUT=Array.isArray(s.loadout)&&s.loadout.length?s.loadout.slice():HW_BASE.loadout.slice();
+  for(const k in LGS) delete LGS[k]; Object.assign(LGS,hwClone(s.lgs||{})); if(!Array.isArray(LGS.plots)) LGS.plots=hwPlots(); LGS.toff=LGS.toff||0; LGS.exp=LGS.exp||null; lgSave();
+  SP=s.sp&&Array.isArray(s.sp.done)?hwClone(s.sp):{done:[],flags:{}}; if(!SP.flags) SP.flags={}; stSave();
+  for(const k in MGBEST) delete MGBEST[k]; Object.assign(MGBEST,s.mg||{}); mgSave();
+  Object.entries(FURN).forEach(([k,f])=>f.n=Math.max(0,+(s.furn||{})[k]||0));
+  OWNED.clear(); (Array.isArray(s.owned)&&s.owned.length?s.owned:['town']).filter(id=>HOUSES.some(h=>h.id===id)).forEach(id=>OWNED.add(id)); if(!OWNED.size) OWNED.add('town');
+  curHouse=OWNED.has(s.curHouse)?s.curHouse:[...OWNED][0]; mainHouse=OWNED.has(s.mainHouse)?s.mainHouse:curHouse;
+  HOUSES.forEach(h=>{ const L=s.layouts&&s.layouts[h.id]; LAYOUTS[h.id]=L?hwClone(L):Object.fromEntries(h.rooms.map(r=>[r,[]])) });
+  for(const k in ROOMDECO) delete ROOMDECO[k]; Object.assign(ROOMDECO,hwClone(s.roomdeco||{}));
+  OWN_WALL.clear(); (s.ownWall||HW_BASE.ownWall).forEach(x=>OWN_WALL.add(x)); OWN_FLOOR.clear(); (s.ownFloor||HW_BASE.ownFloor).forEach(x=>OWN_FLOOR.add(x));
+  ROOMS=H().rooms; layout=LAYOUTS[curHouse]; room=ROOMS[0]; deco=false; palSel=null; fuSel=null;
+  SHOP.forEach(p=>p.bought=Math.max(0,+(s.bought||{})[p.n]||0));
+  MYLIST=Array.isArray(s.mylist)?hwClone(s.mylist):[]; TR_LOG=Array.isArray(s.trlog)?hwClone(s.trlog):[];
+  saves=Array.isArray(s.saves)?hwClone(s.saves):[null,null,null,null];
+  CHARIMG=s.charimg||null; window.HW_CHARIMG=CHARIMG;
+  hwSetName(s.name||'하루',true);
+  window.HW_ACH&&window.HW_ACH.set(s.ach||null);
+  window.HW_COMM&&window.HW_COMM.set(s.comm||null);
+  if(window.HW_LOOK) window.HW_LOOK.set(s.look);
+  stCh=(stCur()?.ch)||stLastCh(); stSel=stCur()?.id||((STORY.find(c=>c.id===stCh)||{eps:[]}).eps.slice(-1)[0]||{}).id;
+  try{ renderWallet(); renderMailBadge(); renderStLobby(); refreshInvViews() }catch(e){}
+  const scr=document.body.dataset.screen; if(scr&&scr!=='title') go(scr==='cpage'?CURPAGE:scr);
+}
 window.HW_API={
   AU, auApply, COOP, NAV, SHOP, SH_CATS, AR, NT, STORY, ST_CAST, ST_BG, SP:()=>SP, SCREENS,
   get dealOff(){ return DEAL_OFF },
   go, open, close, toast, esc, rebuildNav, renderShop, renderArchive, renderNotice, renderStory, renderStLobby, stPlay,
   furnKeys:()=>Object.keys(FURN), defaults:HW_DEF,
+  addItems(o){ Object.entries(o||{}).forEach(([k,v])=>INV[k]=(INV[k]||0)+(+v||0)); try{ refreshInvViews() }catch(e){} }, startBattle(co){ coSel=Math.max(0,Math.min(COOP.length-1,+co||0)); go('battle') },
+  mails:MAILS, refreshMail(){ renderMailBadge(); if($('#mail').classList.contains('on')) renderMail() },
+  addGold(n){ WALLET.gold=Math.max(0,WALLET.gold+(+n||0)); renderWallet() }, stories:()=>ST_ALL.map(e=>({id:e.id,type:e.type,ch:e.ch,lock:e.chLock})), coopNames:()=>COOP.map(c=>c.n),
+  getState:hwGetState, setState:hwSetState, freshState:hwFreshState, setName:hwSetName, get name(){ return ME }, hwName:s=>hwName(s),
+  itemNames:()=>[...new Set([...Object.keys(INV),...Object.keys(ITEM)])].sort(), houses:()=>HOUSES.map(h=>[h.id,h.n]),
   snapshot(k){ return k==='nav'?hwClone(NAV):k==='shop'?{cats:[...SH_CATS],items:SHOP.map(({bought,...p})=>hwClone(p)),dealOff:DEAL_OFF}
     :k==='archive'?hwClone(AR):k==='notices'?hwClone(NT):k==='story'?hwClone(STORY):k==='cast'?hwClone(ST_CAST):null },
-  setNav(n){ if(Array.isArray(n)) NAV.splice(0,NAV.length,...n.map(x=>[x[0],x[1]])); rebuildNav() },
+  setNav(n){ if(Array.isArray(n)) NAV.splice(0,NAV.length,...n.map(x=>[x[0],x[1]])); hwNavAuto(); rebuildNav() },
   setShop(s){ if(s) hwSetShop(s) },
   setArchive(a){ if(Array.isArray(a)) AR.splice(0,AR.length,...hwClone(a)) },
   setNotices(n){ if(n&&Array.isArray(n.posts)){ NT.cats=hwClone(n.cats||[]); NT.posts=hwClone(n.posts) } },

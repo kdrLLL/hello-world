@@ -132,7 +132,7 @@ function artFor(ph){
   else if(/^\d×\d$/.test(t)) bg=tile(iconFor(P.textContent));
   else if(/^(가구|재료|소모품|패키지)$/.test(t)){ const name=P.querySelector('b')?.textContent||document.querySelector('#byH')?.textContent||t; bg=tile(iconFor(name+t),t==='패키지') }
   else if(/^[123]$/.test(t)&&P.classList.contains('co-item')) bg=tile(COOP_ICON[+t-1],true);
-  else if(/^(ME|CHARACTER|C\d|\d)$/.test(t)||t.startsWith('CHARACTER')||t.length===1){ const isMe=t==='ME'||(t==='C1'&&/하루/.test(P.textContent))||(t==='1'&&P.classList.contains('rs')); const nm=(P.querySelector('b')?.textContent||P.textContent||'').replace(/Character \d+ — /,'').trim(); bg=isMe&&window.HW_CHARIMG?`url("${window.HW_CHARIMG}")`:portrait(isMe?myLook:lookFrom(nm),t==='ME') }
+  else if(/^(ME|CHARACTER|C\d|\d)$/.test(t)||t.startsWith('CHARACTER')||t.length===1){ const isMe=t==='ME'||(t==='C1'&&P.textContent.includes(window.HW_ME||'하루'))||(t==='1'&&P.classList.contains('rs')); const nm=(P.querySelector('b')?.textContent||P.textContent||'').replace(/Character \d+ — /,'').trim(); bg=isMe&&window.HW_CHARIMG?`url("${window.HW_CHARIMG}")`:portrait(isMe?myLook:lookFrom(nm),t==='ME') }
   else bg=tile('star');
   ph.style.backgroundImage=bg;
 }
@@ -206,4 +206,6 @@ document.addEventListener('click',e=>{
     const t=document.querySelector('#toast'); if(t){t.textContent='캐릭터 엠블럼을 저장했습니다 — 파티·하우징·전투에 반영';t.classList.add('on');setTimeout(()=>t.classList.remove('on'),1900)} return }
 });
 if(document.querySelector('#custom.on')) window.renderCustom();
+/* 캐릭터 엠블럼: 계정 저장용 */
+window.HW_LOOK={get:()=>({...myLook}),set:v=>{ myLook={...DEFAULT_LOOK,...(v&&typeof v==='object'?v:{})}; draft={...myLook}; LOOKV++; document.querySelectorAll('.ph').forEach(p=>delete p.dataset.art); run() }};
 }

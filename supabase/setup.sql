@@ -59,7 +59,7 @@ create table if not exists public.hw_settings (
 );
 insert into public.hw_settings (id) values (1) on conflict (id) do nothing;
 
--- 플레이어 진행 저장 (골드·가방·장비·스토리·생활·하우징 등 — 계정마다 한 줄)
+-- 플레이어 진행 저장 (글라디·가방·장비·스토리·생활·하우징 등 — 계정마다 한 줄)
 create table if not exists public.hw_saves (
   user_id     uuid primary key references auth.users(id) on delete cascade,
   data        jsonb not null default '{}'::jsonb,

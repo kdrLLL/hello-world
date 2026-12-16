@@ -382,7 +382,7 @@ function krErr(e){
   if(/signups? not allowed|signup.*disabled/i.test(m)) return '지금은 가입을 받지 않습니다. (관리자: Supabase에서 Email 가입을 켜 주세요)';
   return m;
 }
-const CODE_MSG={invalid:'접속코드가 올바르지 않습니다. 다시 확인해 주세요.',revoked:'사용이 중지된 접속코드입니다. 운영자에게 문의해 주세요.',expired:'사용 기간이 지난 접속코드입니다. 운영자에게 문의해 주세요.',used:'이미 다른 계정에 등록된 접속코드입니다.',login:'로그인이 필요합니다.'};
+const CODE_MSG={invalid:'접속코드가 올바르지 않습니다. 다시 확인해 주세요.',revoked:'사용이 중지된 접속코드입니다. 운영자에게 문의해 주세요.',expired:'사용 기간이 지난 접속코드입니다. 운영자에게 문의해 주세요.',used:'이미 다른 계정에 등록된 접속코드입니다.',full:'이 접속코드는 정원이 모두 찼어요. 운영자에게 문의해 주세요.',login:'로그인이 필요합니다.'};
 const fmtCode=v=>{ const c=String(v||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,12); return c.length>4?c.slice(0,4)+'-'+c.slice(4):c };
 HW.fmtCode=fmtCode;
 const siteUrl=()=>location.origin+location.pathname;
@@ -414,7 +414,7 @@ function showAuth(mode='login',opt={}){
     <p class="hw-err" role="alert"></p><button class="btn solid hw-gate-go">로그인 →</button>
     <div class="hw-gate-links"><button type="button" data-auth="reset">비밀번호를 잊었어요</button><button type="button" data-auth="signup">접속코드가 있어요 · 가입하기</button></div>`;
   if(mode==='signup') body=`<small class="mono">SIGN UP</small><h1 class="serif" id="hwGateH">접속코드로 가입하기</h1>${note}
-    <p class="hw-note">운영자에게 받은 개인 접속코드가 있어야 가입할 수 있어요. 코드는 가입한 계정에 연결되며, 다른 기기에서는 로그인만 하면 됩니다.</p>
+    <p class="hw-note">운영자에게 받은 접속코드가 있어야 가입할 수 있어요. 코드는 가입한 계정에 연결되며, 다른 기기에서는 로그인만 하면 됩니다.</p>
     ${codeIn()}
     <label class="hw-f">닉네임<input name="nick" maxlength="16" required autocomplete="nickname" placeholder="2~16자"></label>
     <label class="hw-f">이메일<input name="email" type="email" autocomplete="email" required></label>

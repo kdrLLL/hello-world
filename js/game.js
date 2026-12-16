@@ -725,11 +725,19 @@ document.addEventListener('keydown',e=>{
 
 /* ======================= CO-OP ======================= */
 let coSel=0,party=[{name:'하루 (나)',me:true,role:'딜러',lv:12,ready:false},null,null,null],matchT=null;
+const hwRaidNeed=()=>{ const r=(window.HW&&window.HW.content&&window.HW.content.raid)||HWC.raid||{}; return r.need==null?'3-3':String(r.need) };
+function hwRaidLock(co){
+  const c=COOP[co]; if(!c||!/레이드/.test(c.type)) return '';
+  const need=hwRaidNeed(); if(!need) return '';
+  const ep=ST_ALL.find(e=>e.id===need); if(!ep||SP.done.includes(need)) return '';
+  return `스토리 EP ${need} 「${ep.t}」을(를) 클리어하면 입장할 수 있어요`;
+}
 function renderCoop(){
-  $('#coList').innerHTML=COOP.map((c,i)=>`<button class="co-item" aria-pressed="${i===coSel}" data-co="${i}"><div class="ph"><span>${i+1}</span></div><div><b>${c.n}</b><small>${c.type} · Lv.${c.lv}+ · ${c.size} · ${c.diff}</small></div></button>`).join('');
+  $('#coList').innerHTML=COOP.map((c,i)=>`<button class="co-item" aria-pressed="${i===coSel}" data-co="${i}"><div class="ph"><span>${i+1}</span></div><div><b>${c.n}${hwRaidLock(i)?' <span class="hw-raid-tag">잠김</span>':''}</b><small>${c.type} · Lv.${c.lv}+ · ${c.size} · ${c.diff}</small></div></button>`).join('');
   const c=COOP[coSel];
   $('#coName').textContent=c.n;
-  $('#coInfo').innerHTML=`${c.type}<br>권장 Lv.${c.lv}+ · ${c.size}<br>난이도 ${c.diff}`;
+  const rl=hwRaidLock(coSel);
+  $('#coInfo').innerHTML=`${c.type}<br>권장 Lv.${c.lv}+ · ${c.size}<br>난이도 ${c.diff}`+(rl?`<br><b class="hw-raid-lock">입장 조건 · ${esc(rl)}</b>`:'');
   renderParty(); renderRooms();
 }
 function renderParty(){
@@ -2731,7 +2739,7 @@ document.addEventListener('click',e=>{
   if(t.id==='setReset'){ renderSettings(); toast('기본값으로 되돌렸습니다'); return }
   if(t.id==='matchBtn'){ toggleMatch(); return }
   if(t.id==='readyBtn'){ party[0].ready=!party[0].ready; renderParty(); return }
-  if(t.id==='departBtn'){ if(matchT){clearInterval(matchT);matchT=null} party[0].ready=false; go('battle'); return }
+  if(t.id==='departBtn'){ const rl=hwRaidLock(coSel); if(rl){ toast(rl); return } if(matchT){clearInterval(matchT);matchT=null} party[0].ready=false; go('battle'); return }
   if(t.id==='pvLeave'){ ask('파티에서 나갑니다. 다른 파티원과의 연결이 끊어집니다.',()=>{ if(matchT){clearInterval(matchT);matchT=null} party=[{...party[0],ready:false},null,null,null]; addChat({ch:'sys',w:'SYSTEM',t:'파티에서 나갔습니다.'}); renderLobbyParty(); renderPartyView(); toast('파티에서 나갔습니다') }); return }
   if(t.id==='roomsRefresh'){ rooms=[]; renderRooms(); toast('방 목록을 새로고침했습니다'); return }
   if(t.id==='lfDo'){ lifeAct(); return }
@@ -2844,8 +2852,8 @@ window.HW_API={
   furnKeys:()=>Object.keys(FURN), defaults:HW_DEF,
   addItems(o){ Object.entries(o||{}).forEach(([k,v])=>INV[k]=(INV[k]||0)+(+v||0)); try{ refreshInvViews() }catch(e){} }, startBattle(co){ coSel=Math.max(0,Math.min(COOP.length-1,+co||0)); go('battle') },
   mails:MAILS, refreshMail(){ renderMailBadge(); if($('#mail').classList.contains('on')) renderMail() },
-  addGold(n){ WALLET.gold=Math.max(0,WALLET.gold+(+n||0)); renderWallet() }, stories:()=>ST_ALL.map(e=>({id:e.id,type:e.type,ch:e.ch,lock:e.chLock})), coopNames:()=>COOP.map(c=>c.n),
-  farmFig:()=>hwFarmFig(), closeAll:()=>closeAll(), get coSel(){ return coSel },
+  addGold(n){ WALLET.gold=Math.max(0,WALLET.gold+(+n||0)); renderWallet() }, stories:()=>ST_ALL.map(e=>({id:e.id,type:e.type,ch:e.ch,lock:e.chLock,t:e.t})), coopNames:()=>COOP.map(c=>c.n),
+  farmFig:()=>hwFarmFig(), closeAll:()=>closeAll(), get coSel(){ return coSel }, raidLock:co=>hwRaidLock(+co||0), raidNeed:()=>hwRaidNeed(),
   getState:hwGetState, setState:hwSetState, freshState:hwFreshState, setName:hwSetName, get name(){ return ME }, hwName:s=>hwName(s),
   itemNames:()=>[...new Set([...Object.keys(INV),...Object.keys(ITEM)])].sort(), houses:()=>HOUSES.map(h=>[h.id,h.n]),
   snapshot(k){ return k==='nav'?hwClone(NAV):k==='shop'?{cats:[...SH_CATS],items:SHOP.map(({bought,...p})=>hwClone(p)),dealOff:DEAL_OFF}

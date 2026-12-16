@@ -161,21 +161,22 @@ function bossHTML(){
   if(!BOSS){ loadBoss(); return '<p class="mono pl-mut">불러오는 중…</p>' }
   if(BOSS.error) return `<p class="hw-err">불러오기 실패: ${esc(BOSS.error)} — setup.sql 최신 버전을 실행했는지 확인하세요.</p>`;
   const cfg=weeklyCfg(), hp=Math.max(1,+cfg.hp||1), left=Math.max(0,hp-BOSS.total), dead=left<=0, name=API.coopNames()[bossIdx()]||'주간 보스', wk=BOSS.week;
-  const canPart=BOSS.my>0&&!S.wb.part[wk], canKill=dead&&BOSS.my>0&&!S.wb.kill[wk];
+  const canPart=BOSS.my>0&&!S.wb.part[wk], canKill=dead&&BOSS.my>0&&!S.wb.kill[wk], rl=API.raidLock?API.raidLock(bossIdx()):'';
   return `<div class="pl-split boss"><div class="pl-card pl-boss">
       <small class="eyebrow">WEEKLY BOSS · ${esc(wk)}</small>
       <div class="pl-boss-top"><span class="pl-boss-ic" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M24 3l18 10.5v21L24 45 6 34.5v-21z" fill="none" stroke="currentColor" stroke-width="3"/><path d="M24 14l9 5v10l-9 5-9-5V19z" fill="currentColor"/></svg></span>
         <div><h3>${esc(name)}</h3><small class="pl-mut">모두가 함께 체력을 깎는 이번 주 보스 · 남은 기간 ${weekEndLeft()}</small></div></div>
       <div class="pl-hp ${dead?'dead':''}"><i style="width:${(left/hp*100).toFixed(1)}%"></i><span>${dead?'토벌 완료!':`${fmt(left)} / ${fmt(hp)}`}</span></div>
       <div class="pl-kv"><span>참여 인원</span><b>${fmt(BOSS.players)}명</b><span>내 누적 피해</span><b>${fmt(BOSS.my)}</b><span>오늘 남은 도전</span><b>${BOSS.tries_left} / ${BOSS.tries}</b></div>
-      <div class="pl-acts"><button class="btn solid pl-go" data-plboss ${BOSS.tries_left>0&&!dead?'':'disabled'}>${dead?'이번 주 토벌 완료':BOSS.tries_left>0?'도전하기 →':'오늘 도전 끝 (내일 다시)'}</button></div>
+      <div class="pl-acts"><button class="btn solid pl-go" data-plboss ${BOSS.tries_left>0&&!dead&&!rl?'':'disabled'}>${dead?'이번 주 토벌 완료':rl?'입장 조건 미달성':BOSS.tries_left>0?'도전하기 →':'오늘 도전 끝 (내일 다시)'}</button></div>
+      ${rl&&!dead?`<p class="hw-raid-lock">입장 조건 · ${esc(rl)}</p>`:''}
       <p class="pl-mut">보스와 협동 전투를 치르면 결과에 따라 피해가 기록돼요. 빨리 이길수록 큰 피해(최대 3,000), 져도 깎은 만큼 기록됩니다.</p>
       <div class="pl-rw"><div class="${canPart?'ok':''}"><span>참여 보상</span><b>${fmt(cfg.part)} 글라디</b>${S.wb.part[wk]?'<small class="mono">수령 완료</small>':`<button class="btn sm ${canPart?'solid':''}" data-plbr="part" ${canPart?'':'disabled'}>받기</button>`}</div>
         <div class="${canKill?'ok':''}"><span>토벌 보상</span><b>${fmt(cfg.kill)} 글라디</b>${S.wb.kill[wk]?'<small class="mono">수령 완료</small>':`<button class="btn sm ${canKill?'solid':''}" data-plbr="kill" ${canKill?'':'disabled'}>받기</button>`}</div></div></div>
     <div class="pl-card"><div class="pl-h"><div><small class="eyebrow">TOP DAMAGE</small><h3>이번 주 기여 순위</h3></div><button class="btn sm ghost" data-plreload>새로고침</button></div>
       ${(BOSS.top||[]).map((t,i)=>`<button class="pl-rank" data-plprof="${esc(t.user_id)}"><em>${i+1}</em><b>${esc(t.nick||'이름 없는 시드')}</b><span class="mono">${fmt(t.dmg)}</span></button>`).join('')||'<p class="pl-mut">아직 아무도 도전하지 않았어요. 첫 번째가 되어 보세요!</p>'}</div></div>`;
 }
-function startBoss(){ if(!BOSS||BOSS.tries_left<=0) return; window.HW_WEEKLY={co:bossIdx(),week:BOSS.week}; API.startBattle(bossIdx()) }
+function startBoss(){ if(!BOSS||BOSS.tries_left<=0) return; const rl=API.raidLock?API.raidLock(bossIdx()):''; if(rl){ say(rl); return } window.HW_WEEKLY={co:bossIdx(),week:BOSS.week}; API.startBattle(bossIdx()) }
 async function bossEv(n,x){
   const W=window.HW_WEEKLY; if(!W||(n!=='battle_win'&&n!=='battle_lose')) return;
   window.HW_WEEKLY=null; RET=true;

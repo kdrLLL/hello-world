@@ -516,11 +516,14 @@ const CD={rows:[],members:[],gate:null,loaded:0,err:'',last:[],filter:''};
 const CODE_ABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';   /* 헷갈리는 0/O, 1/I 제외 */
 function newCode(){ const a=new Uint32Array(8); crypto.getRandomValues(a); return [...a].map(x=>CODE_ABC[x%CODE_ABC.length]).join('') }
 const fc=c=>HW.fmtCode(c);
+const codeMembers=c=>CD.members.filter(x=>x.code===c);
+const capOf=r=>r.max_uses===undefined?1:r.max_uses;   /* 서버에 정원 칸이 아직 없으면(setup.sql 이전) 1명 */
+const capTxt=r=>capOf(r)==null?'무제한':`${capOf(r)}명`;
 function codeState(r){
-  const m=CD.members.find(x=>x.code===r.code);
+  const n=codeMembers(r.code).length, cap=capOf(r)==null?'∞':capOf(r);
   if(r.revoked) return ['revoked','사용 중지'];
   if(r.expires_at&&new Date(r.expires_at)<=new Date()) return ['expired','기간 만료'];
-  if(m) return ['used','사용 중'];
+  if(n) return ['used',capOf(r)===1?'사용 중':`사용 중 ${n}/${cap}`];
   return r.uses?['free','연결 해제됨']:['new','미사용'];
 }
 function nickOf(uid){ const p=(U.players||[]).find(p=>p.user_id===uid)||{}; return p.nick?`${p.nick}${p.email?' ('+p.email+')':''}`:p.email }
@@ -531,8 +534,9 @@ R.codes=()=>{
   const cnt=k=>CD.rows.filter(r=>codeState(r)[0]===k).length;
   return sec('입장 제한',`<label class="hwa-chk big"><input type="checkbox" data-chg="gateToggle" ${CD.gate?'checked':''} ${CD.gate==null?'disabled':''}> 접속코드로 가입한 계정만 입장</label>
       <p class="hwa-p">${CD.gate?'지금은 <b>접속코드로 가입한 계정만</b> 게임과 콘텐츠를 볼 수 있어요. 관리자는 코드 없이 로그인합니다.':'지금은 <b>누구나</b>(로그인하지 않은 손님 포함) 들어올 수 있어요.'}</p>${CD.err?`<p class="hwa-err">${esc(CD.err)}</p>`:''}`)
-  +sec('코드 만들기',`<p class="hwa-p">사람마다 다른 코드를 만들어 나눠 주세요. 받은 사람은 <b>코드로 이메일 가입</b>을 하고, 이후엔 이메일로 로그인합니다. 한 코드는 <b>한 계정</b>에만 연결됩니다.</p>
+  +sec('코드 만들기',`<p class="hwa-p">코드를 만들어 나눠 주세요. 받은 사람은 <b>코드로 이메일 가입</b>을 하고, 이후엔 이메일로 로그인합니다. 코드마다 <b>몇 명까지</b> 쓸 수 있는지(정원) 정할 수 있어요 — 한 사람에 하나씩 줄 땐 1명, 한 반·한 모임에 하나를 같이 쓰게 하려면 인원수만큼.</p>
       ${row('개수',`<input class="hwa-in sm" id="cdN" type="number" min="1" max="200" value="1">`)}
+      ${row('코드 하나당 정원',`<input class="hwa-in sm" id="cdM" type="number" min="0" max="100000" value="1" style="width:120px"> 명`,'0 또는 비우면 무제한 · 정원이 차면 그 코드로는 더 가입할 수 없어요')}
       ${row('받는 사람/메모',`<input class="hwa-in" id="cdL" placeholder="예: 민수 · 2기 테스터 (여러 개면 뒤에 번호가 붙어요)">`)}
       ${row('사용 기간',`<select class="hwa-in" id="cdE"><option value="">무기한</option><option value="1">1일</option><option value="7">7일</option><option value="30">30일</option><option value="90">90일</option></select>`)}
       <div class="hwa-acts"><button class="hwa-btn pri" data-a="codeGen">코드 만들기</button></div>`)
@@ -540,14 +544,14 @@ R.codes=()=>{
       <div class="hwa-acts"><button class="hwa-btn pri" data-a="codeCopyAll">전부 복사 (메모 포함)</button><button class="hwa-btn ghost" data-a="codeLastClear">닫기</button></div>`):'')
   +sec(`코드 목록 <em>${CD.rows.length}</em>`,`<div class="hwa-line">${search('코드·메모·닉네임 검색')}<button class="hwa-btn sm" data-a="codesRefresh">새로고침</button></div>
       <div class="hwa-chips" style="margin-bottom:8px">${[['','전체',CD.rows.length],['used','사용 중',cnt('used')],['new','미사용',cnt('new')],['free','해제됨',cnt('free')],['expired','만료',cnt('expired')],['revoked','중지',cnt('revoked')]].map(([k,l,n])=>`<button class="hwa-chip ${F===k?'on':''}" data-a="codeFilter" data-k="${k}">${l} ${n}</button>`).join('')}</div>
-      ${rows.map(r=>{ const [st,stl]=codeState(r), m=CD.members.find(x=>x.code===r.code), nick=m&&(nickOf(m.user_id)||'이름 없음');
-        return det(`cd-${r.code}`,`<code class="hwa-code">${fc(r.code)}</code><b>${esc(r.label||'')}</b><span class="hwa-st st-${st}">${m&&on[m.user_id]?'<i class="hwa-dot on"></i>':''}${stl}${nick?' · '+esc(nick):''}</span>`,
+      ${rows.map(r=>{ const [st,stl]=codeState(r), ms=codeMembers(r.code), m=ms[0], nick=ms.length===1?(nickOf(m.user_id)||'이름 없음'):'', live=ms.some(x=>on[x.user_id]);
+        return det(`cd-${r.code}`,`<code class="hwa-code">${fc(r.code)}</code><b>${esc(r.label||'')}</b>${capOf(r)!==1?`<span class="hwa-badge">정원 ${capTxt(r)}</span>`:''}<span class="hwa-st st-${st}">${live?'<i class="hwa-dot on"></i>':''}${stl}${nick?' · '+esc(nick):''}</span>`,
           row('메모',`<input class="hwa-in" data-chg="codeLabel" data-c="${r.code}" value="${esc(r.label||'')}">`)
+          +row('정원',`<input class="hwa-in sm" type="number" min="0" data-chg="codeMax" data-c="${r.code}" value="${capOf(r)==null?0:capOf(r)}" style="width:110px"> 명`,`0이면 무제한 · 지금 ${ms.length}명 사용 중 · 줄여도 이미 들어온 사람은 그대로예요`)
           +row('사용 기간',`<input class="hwa-in" type="date" data-chg="codeExp" data-c="${r.code}" value="${r.expires_at?new Date(r.expires_at).toISOString().slice(0,10):''}">`,'비우면 무기한 · 그날 자정까지 사용 가능')
           +row('사용 기록',`<span class="hwa-mut">입력 ${r.uses}회${r.last_used_at?' · 마지막 '+new Date(r.last_used_at).toLocaleString('ko-KR'):''} · 만든 날 ${new Date(r.created_at).toLocaleDateString('ko-KR')}</span>`)
-          +(m?row('현재 사용자',`<span><b>${esc(nick)}</b> ${on[m.user_id]?'<span class="hwa-badge pg">접속 중</span>':''} <small class="hwa-mut">${new Date(m.joined_at).toLocaleString('ko-KR')} 입장</small></span>`):'')
+          +(ms.length?row(`사용자 ${ms.length}명`,`<div style="display:flex;flex-direction:column;gap:4px;width:100%">${ms.map(x=>`<span class="hwa-line" style="gap:6px"><b>${esc(nickOf(x.user_id)||'이름 없음')}</b>${on[x.user_id]?'<span class="hwa-badge pg">접속 중</span>':''}<small class="hwa-mut">${new Date(x.joined_at).toLocaleString('ko-KR')} 입장</small><span class="hwa-sp"></span><button class="hwa-btn sm" data-a="codeRelease" data-c="${r.code}" data-u="${x.user_id}" title="이 계정에서 코드를 떼어 냄 — 그 계정은 입장할 수 없게 되고, 자리가 하나 비어요">연결 해제</button></span>`).join('')}</div>`):'')
           +`<div class="hwa-line"><button class="hwa-btn sm" data-a="codeCopy" data-c="${r.code}">복사</button>
-            ${m?`<button class="hwa-btn sm" data-a="codeRelease" data-c="${r.code}" title="이 계정에서 코드를 떼어 냄 — 계정은 입장할 수 없게 되고, 코드는 다른 계정이 쓸 수 있음">계정 연결 해제</button>`:''}
             ${r.revoked?`<button class="hwa-btn sm" data-a="codeRevoke" data-c="${r.code}" data-v="0">다시 사용 가능</button>`:`<button class="hwa-btn sm danger" data-a="codeRevoke" data-c="${r.code}" data-v="1">사용 중지</button>`}
             <button class="hwa-btn sm danger ghost" data-a="codeDel" data-c="${r.code}">삭제</button></div>`) }).join('')||`<p class="hwa-mut">${CD.loaded?'코드가 없습니다.':'불러오는 중…'}</p>`}`);
 };
@@ -574,30 +578,36 @@ Object.assign(ACT,{
   async codeGen(){
     const n=Math.min(200,Math.max(1,+($('#cdN').value)||1)), L=$('#cdL').value.trim(), d=+$('#cdE').value;
     const exp=d?new Date(Date.now()+d*864e5).toISOString():null;
-    const rows=Array.from({length:n},(_,i)=>({code:newCode(),label:L?(n>1?`${L} #${i+1}`:L):null,expires_at:exp,created_by:HW.user&&HW.user.id}));
+    const mx=$('#cdM')?Math.max(0,Math.floor(+$('#cdM').value||0)):1;
+    const rows=Array.from({length:n},(_,i)=>({code:newCode(),label:L?(n>1?`${L} #${i+1}`:L):null,expires_at:exp,max_uses:mx||null,created_by:HW.user&&HW.user.id}));
     busy(true,'코드 만드는 중…');
-    const {error}=await HW.sb.from('hw_codes').insert(rows); busy(false);
+    let {error}=await HW.sb.from('hw_codes').insert(rows);
+    if(error&&/max_uses/.test(error.message||'')){   /* 서버에 정원 기능이 아직 없음 → 1명 코드로 만들고 안내 */
+      rows.forEach(r=>delete r.max_uses); ({error}=await HW.sb.from('hw_codes').insert(rows));
+      if(!error) setTimeout(()=>toast('정원 기능을 쓰려면 supabase/setup.sql을 다시 실행하세요 (이번 코드는 1명용으로 만들었어요)'),1200) }
+    busy(false);
     if(error){ toast('만들기 실패: '+error.message); return }
     CD.last=rows; toast(`코드 ${n}개를 만들었습니다`); loadCodes(true) },
   codeCopy(b){ copyText(fc(b.dataset.c)) },
-  codeCopyAll(){ copyText(CD.last.map(r=>`${fc(r.code)}${r.label?'\t'+r.label:''}`).join('\n')) },
+  codeCopyAll(){ copyText(CD.last.map(r=>`${fc(r.code)}${r.label?'\t'+r.label:''}${capOf(r)!==1?'\t정원 '+capTxt(r):''}`).join('\n')) },
   codeLastClear(){ CD.last=[]; render() },
   codeFilter(b){ CD.filter=b.dataset.k; render() },
   codesRefresh(){ loadCodes(true) },
   async codeLabel(el){ const {error}=await HW.sb.from('hw_codes').update({label:el.value.trim()||null}).eq('code',el.dataset.c); if(error) toast('실패: '+error.message); else { const r=CD.rows.find(x=>x.code===el.dataset.c); if(r) r.label=el.value.trim()||null; toast('저장했습니다') } },
   async codeExp(el){ const v=el.value?new Date(el.value+'T23:59:59').toISOString():null; const {error}=await HW.sb.from('hw_codes').update({expires_at:v}).eq('code',el.dataset.c); if(error) toast('실패: '+error.message); else { toast(v?'사용 기간을 바꿨습니다':'무기한으로 바꿨습니다'); loadCodes(true) } },
-  async codeRelease(b){ const c=b.dataset.c, m=CD.members.find(x=>x.code===c); if(!m) return;
-    if(!await aconfirm(`${fc(c)} 코드를 지금 계정에서 떼어 낼까요?\n그 계정은 접속 중이면 바로 나가게 되고, 새 코드를 등록해야 들어올 수 있습니다. 이 코드는 다른 계정이 쓸 수 있게 됩니다.`,'해제')) return;
+  async codeMax(el){ const v=Math.max(0,Math.floor(+el.value||0)); const {error}=await HW.sb.from('hw_codes').update({max_uses:v||null}).eq('code',el.dataset.c); if(error) toast(/max_uses/.test(error.message||'')?'정원 기능을 쓰려면 supabase/setup.sql을 다시 실행하세요':'실패: '+error.message); else { toast(v?`정원을 ${v}명으로 바꿨습니다`:'정원을 무제한으로 바꿨습니다'); loadCodes(true) } },
+  async codeRelease(b){ const c=b.dataset.c, m=CD.members.find(x=>x.code===c&&(!b.dataset.u||x.user_id===b.dataset.u)); if(!m) return;
+    if(!await aconfirm(`${fc(c)} 코드를 「${nickOf(m.user_id)||'이 계정'}」에서 떼어 낼까요?\n그 계정은 접속 중이면 바로 나가게 되고, 새 코드를 등록해야 들어올 수 있습니다. 이 코드에는 자리가 하나 생깁니다.`,'해제')) return;
     await bootDevice(m.user_id,'운영자가 이 계정의 접속코드 연결을 해제했습니다.');
     const {error}=await HW.sb.from('hw_members').delete().eq('user_id',m.user_id); if(error) toast('실패: '+error.message); else toast('계정 연결을 해제했습니다'); loadCodes(true) },
-  async codeRevoke(b){ const c=b.dataset.c, stop=b.dataset.v==='1', m=CD.members.find(x=>x.code===c);
-    if(stop&&!await aconfirm(`${fc(c)} 코드를 사용 중지할까요?\n${m?'지금 이 코드를 쓰는 사람은 바로 나가게 되고, ':''}다시 입력해도 들어올 수 없습니다.`,'사용 중지',true)) return;
+  async codeRevoke(b){ const c=b.dataset.c, stop=b.dataset.v==='1', ms=codeMembers(c);
+    if(stop&&!await aconfirm(`${fc(c)} 코드를 사용 중지할까요?\n${ms.length?`지금 이 코드를 쓰는 ${ms.length}명은 바로 나가게 되고, `:''}다시 입력해도 들어올 수 없습니다.`,'사용 중지',true)) return;
     const {error}=await HW.sb.from('hw_codes').update({revoked:stop}).eq('code',c); if(error){ toast('실패: '+error.message); return }
-    if(stop&&m){ await bootDevice(m.user_id,'접속코드 사용이 중지되었습니다.'); await HW.sb.from('hw_members').delete().eq('user_id',m.user_id) }
+    if(stop) for(const m of ms){ await bootDevice(m.user_id,'접속코드 사용이 중지되었습니다.'); await HW.sb.from('hw_members').delete().eq('user_id',m.user_id) }
     toast(stop?'사용을 중지했습니다':'다시 사용할 수 있습니다'); loadCodes(true) },
-  async codeDel(b){ const c=b.dataset.c, m=CD.members.find(x=>x.code===c);
-    if(!await aconfirm(`${fc(c)} 코드를 삭제할까요?${m?'\n이 코드를 쓰는 사람은 바로 나가게 됩니다.':''}`,'삭제',true)) return;
-    if(m) await bootDevice(m.user_id,'접속코드가 삭제되었습니다.');
+  async codeDel(b){ const c=b.dataset.c, ms=codeMembers(c);
+    if(!await aconfirm(`${fc(c)} 코드를 삭제할까요?${ms.length?`\n이 코드를 쓰는 ${ms.length}명은 바로 나가게 됩니다.`:''}`,'삭제',true)) return;
+    for(const m of ms) await bootDevice(m.user_id,'접속코드가 삭제되었습니다.');
     const {error}=await HW.sb.from('hw_codes').delete().eq('code',c); if(error) toast('실패: '+error.message); else toast('삭제했습니다'); loadCodes(true) }
 });
 
@@ -643,6 +653,9 @@ R.plaza=()=>{
       ${row('보스 체력',num('weekly.hp',wb.hp),'참여 인원에 맞춰 조절하세요 (1회 도전 피해 100~3,000)')}${row('하루 도전 횟수',num('weekly.tries',wb.tries),'저장 후 서버에도 바로 적용')}${row('참여 보상',num('weekly.part',wb.part)+' 글라디')}${row('토벌 보상',num('weekly.kill',wb.kill)+' 글라디')}
       ${local?'':PZ.boss?`<div class="hwa-kv" style="margin-top:10px"><span>이번 주</span><b>${esc(PZ.boss.week)}</b><span>누적 피해</span><b>${(PZ.boss.total||0).toLocaleString('ko-KR')} / ${(+wb.hp).toLocaleString('ko-KR')}</b><span>참여</span><b>${PZ.boss.players}명</b></div>
         <div class="hwa-acts"><button class="hwa-btn sm danger" data-a="bossReset">이번 주 기록 초기화</button><button class="hwa-btn sm" data-a="pzReload">새로고침</button></div>`:'<p class="hwa-mut">불러오는 중…</p>'}`);
+  { const need=API.raidNeed?API.raidNeed():'3-3', eps=API.stories().filter(e=>!e.lock);
+    h+=sec('레이드 입장 조건',`<p class="hwa-p">보스 레이드(${esc(API.coopNames()[0]||'보스 레이드')})와, 그 보스가 나오는 주에는 주간 보스까지 아래 스토리 에피소드를 <b>클리어한 사람만</b> 들어갈 수 있어요. 스토리 속 보스전(3-4 등)은 막지 않아요.</p>
+      ${row('클리어해야 할 에피소드',fSel('raid.need',need,[['','조건 없음 (누구나 입장)'],...eps.map(e=>[e.id,`EP ${e.id} · ${e.t||''}`])]),'협동 전투 화면에 「잠김」과 조건 문구가 표시돼요')}`) }
   if(local) return h+sec('쿠폰',`<p class="hwa-p">쿠폰·라운지·랭킹·주간 보스는 Supabase를 연결해야 쓸 수 있어요.</p>`);
   h+=sec('쿠폰 만들기',`${row('코드',`<input class="hwa-in" id="cpCode" placeholder="비우면 자동 생성 (예: HELLOWORLD)" maxlength="32" style="text-transform:uppercase">`)}
       ${row('글라디',`<input class="hwa-in sm" id="cpGold" type="number" min="0" value="500" style="width:120px">`)}

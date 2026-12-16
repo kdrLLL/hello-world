@@ -36,10 +36,10 @@ const st=k=>c=>c.st[k]||0;
 const storyDone=c=>(c.s.sp&&c.s.sp.done)||[];
 const pub=c=>c.stories.filter(e=>!e.lock);
 const ACH=[
-  {id:'hello',cat:'start',name:'Hello, World',d:'처음으로 세계에 발을 들이기',g:1,p:c=>1,pts:5,gold:100,title:'새내기 기록자'},
+  {id:'hello',cat:'start',name:'Hello, World',d:'처음으로 세계에 발을 들이기',g:1,p:c=>1,pts:5,gold:100,title:'새내기 시드'},
   {id:'day3',cat:'start',name:'다시 찾은 광장',d:'서로 다른 날 3일 접속하기',g:3,p:c=>c.days,pts:10,gold:300},
   {id:'day7',cat:'start',name:'일주일의 기록',d:'서로 다른 날 7일 접속하기',g:7,p:c=>c.days,pts:20,gold:800,title:'단골 여행자'},
-  {id:'day30',cat:'start',name:'한 달의 문장',d:'서로 다른 날 30일 접속하기',g:30,p:c=>c.days,pts:50,gold:3000,title:'개근 기록자'},
+  {id:'day30',cat:'start',name:'한 달의 문장',d:'서로 다른 날 30일 접속하기',g:30,p:c=>c.days,pts:50,gold:3000,title:'개근 시드'},
 
   {id:'st1',cat:'story',name:'첫 번째 문장',d:'스토리 에피소드 1개 클리어',g:1,p:c=>storyDone(c).length,pts:10,gold:200},
   {id:'stch',cat:'story',name:'한 장을 덮다',d:'스토리 챕터 하나를 모두 클리어',g:1,p:c=>{ const d=storyDone(c), by={}; pub(c).forEach(e=>{ (by[e.ch]=by[e.ch]||[]).push(e.id) }); return Object.values(by).filter(ids=>ids.length&&ids.every(id=>d.includes(id))).length },pts:20,gold:500,title:'장을 넘기는 자'},
@@ -48,7 +48,7 @@ const ACH=[
 
   {id:'bw1',cat:'battle',name:'첫 출격',d:'협동 전투 1회 승리',g:1,p:st('battle_win'),pts:10,gold:300,title:'신참 모험가'},
   {id:'bw10',cat:'battle',name:'단련된 손',d:'협동 전투 10회 승리',g:10,p:st('battle_win'),pts:20,gold:1000},
-  {id:'bw50',cat:'battle',name:'전장의 기록자',d:'협동 전투 50회 승리',g:50,p:st('battle_win'),pts:50,gold:4000,title:'백전의 기록자'},
+  {id:'bw50',cat:'battle',name:'전장의 시드',d:'협동 전투 50회 승리',g:50,p:st('battle_win'),pts:50,gold:4000,title:'백전의 시드'},
   {id:'raid',cat:'battle',name:'거인을 넘어서',d:'첫 번째 협동 전투(보스 레이드) 3회 승리',g:3,p:st('raid'),pts:30,gold:1500,title:'골렘 사냥꾼'},
   {id:'solo10',cat:'battle',name:'혼자서도 충분해',d:'혼자 출격해서 10회 승리',g:10,p:st('solo'),pts:30,gold:1500,title:'고독한 검'},
   {id:'lose1',cat:'battle',name:'넘어져도 괜찮아',d:'전투에서 처음으로 쓰러지기',g:1,p:st('battle_lose'),pts:5,gold:100,title:'다시 일어선 자',hidden:true},
@@ -58,9 +58,9 @@ const ACH=[
   {id:'mine5',cat:'life',name:'광맥 탐지기',d:'채광 숙련도 Lv.5 달성',g:5,p:lifeLv('mine'),pts:15,gold:500,title:'광맥 탐지기'},
   {id:'expl5',cat:'life',name:'지도 밖으로',d:'탐사 숙련도 Lv.5 달성',g:5,p:lifeLv('explore'),pts:15,gold:500,title:'지도 없는 여행자'},
   {id:'craft5',cat:'life',name:'공방 견습생',d:'제작 숙련도 Lv.5 달성',g:5,p:lifeLv('craft'),pts:15,gold:500,title:'공방 견습생'},
-  {id:'cook3',cat:'life',name:'오늘의 셰프',d:'요리 숙련도 Lv.3 달성',g:3,p:profLv('cook'),pts:15,gold:500,title:'마을의 요리사'},
+  {id:'cook3',cat:'life',name:'오늘의 셰프',d:'요리 숙련도 Lv.3 달성',g:3,p:profLv('cook'),pts:15,gold:500,title:'아크의 요리사'},
   {id:'jewel3',cat:'life',name:'빛나는 손끝',d:'세공 숙련도 Lv.3 달성',g:3,p:profLv('jewel'),pts:15,gold:500,title:'보석 세공사'},
-  {id:'life100',cat:'life',name:'쉼 없는 손',d:'농사·낚시·탐사·채광 활동 100회',g:100,p:c=>['farm','fish','explore','mine'].reduce((a,k)=>a+(c.st['life_'+k]||0),0),pts:30,gold:1500,title:'부지런한 기록자'},
+  {id:'life100',cat:'life',name:'쉼 없는 손',d:'농사·낚시·탐사·채광 활동 100회',g:100,p:c=>['farm','fish','explore','mine'].reduce((a,k)=>a+(c.st['life_'+k]||0),0),pts:30,gold:1500,title:'부지런한 개척자'},
   {id:'make30',cat:'life',name:'장인의 길',d:'제작·요리·세공 30회',g:30,p:c=>['craft','cook','jewel'].reduce((a,k)=>a+(c.st['craft_'+k]||0),0),pts:20,gold:800},
 
   {id:'gold10k',cat:'econ',name:'알부자',d:'글라디 10,000 모으기 (보유 기준)',g:10000,p:c=>c.s.gold||0,pts:20,gold:0,title:'알부자'},

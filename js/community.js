@@ -173,7 +173,7 @@ function bossHTML(){
       <div class="pl-rw"><div class="${canPart?'ok':''}"><span>참여 보상</span><b>${fmt(cfg.part)} 글라디</b>${S.wb.part[wk]?'<small class="mono">수령 완료</small>':`<button class="btn sm ${canPart?'solid':''}" data-plbr="part" ${canPart?'':'disabled'}>받기</button>`}</div>
         <div class="${canKill?'ok':''}"><span>토벌 보상</span><b>${fmt(cfg.kill)} 글라디</b>${S.wb.kill[wk]?'<small class="mono">수령 완료</small>':`<button class="btn sm ${canKill?'solid':''}" data-plbr="kill" ${canKill?'':'disabled'}>받기</button>`}</div></div></div>
     <div class="pl-card"><div class="pl-h"><div><small class="eyebrow">TOP DAMAGE</small><h3>이번 주 기여 순위</h3></div><button class="btn sm ghost" data-plreload>새로고침</button></div>
-      ${(BOSS.top||[]).map((t,i)=>`<button class="pl-rank" data-plprof="${esc(t.user_id)}"><em>${i+1}</em><b>${esc(t.nick||'이름 없는 기록자')}</b><span class="mono">${fmt(t.dmg)}</span></button>`).join('')||'<p class="pl-mut">아직 아무도 도전하지 않았어요. 첫 번째가 되어 보세요!</p>'}</div></div>`;
+      ${(BOSS.top||[]).map((t,i)=>`<button class="pl-rank" data-plprof="${esc(t.user_id)}"><em>${i+1}</em><b>${esc(t.nick||'이름 없는 시드')}</b><span class="mono">${fmt(t.dmg)}</span></button>`).join('')||'<p class="pl-mut">아직 아무도 도전하지 않았어요. 첫 번째가 되어 보세요!</p>'}</div></div>`;
 }
 function startBoss(){ if(!BOSS||BOSS.tries_left<=0) return; window.HW_WEEKLY={co:bossIdx(),week:BOSS.week}; API.startBattle(bossIdx()) }
 async function bossEv(n,x){
@@ -207,7 +207,7 @@ async function loadLounge(){
   if(document.body.dataset.screen==='plaza'&&tab==='lounge') render();
 }
 const canDel=uid=>HW.isAdmin||(HW.user&&uid===HW.user.id);
-const postHTML=p=>`<article class="pl-post"><div class="pl-post-h"><button class="pl-who" data-plprof="${esc(p.user_id||'')}">${p.title?`<span class="hw-title">${esc(p.title)}</span>`:''}<b>${esc(p.nick||'이름 없는 기록자')}</b></button><small class="mono pl-mut">${ago(p.created_at)}</small>${canDel(p.user_id)?`<button class="pl-del" data-pldel="${p.id}" aria-label="삭제">✕</button>`:''}</div><p>${esc(p.body).replace(/\n/g,'<br>')}</p></article>`;
+const postHTML=p=>`<article class="pl-post"><div class="pl-post-h"><button class="pl-who" data-plprof="${esc(p.user_id||'')}">${p.title?`<span class="hw-title">${esc(p.title)}</span>`:''}<b>${esc(p.nick||'이름 없는 시드')}</b></button><small class="mono pl-mut">${ago(p.created_at)}</small>${canDel(p.user_id)?`<button class="pl-del" data-pldel="${p.id}" aria-label="삭제">✕</button>`:''}</div><p>${esc(p.body).replace(/\n/g,'<br>')}</p></article>`;
 function renderList(){ const el=$('#plLounge'); if(el&&Array.isArray(LOUNGE)) el.innerHTML=LOUNGE.map(postHTML).join('')||'<p class="pl-mut">아직 글이 없어요. 첫 인사를 남겨 보세요!</p>' }
 function loungeHTML(){
   if(!online()) return needLogin('라운지');
@@ -243,7 +243,7 @@ function rankHTML(){
   const me=HW.user&&HW.user.id, mine=Array.isArray(L)?L.findIndex(r=>r.user_id===me):-1;
   return `<div class="pl-card"><div class="pl-seg" role="tablist">${RANKS.map(([k,l])=>`<button role="tab" aria-selected="${k===rkTab}" data-plrk="${k}">${l}</button>`).join('')}</div>
     <p class="pl-mut">${mine>=0?`내 순위 <b>${mine+1}위</b>`:'내 순위: 50위 밖이거나 아직 기록이 없어요'} · 기록은 몇 분마다 갱신돼요</p>
-    ${!L?'<p class="mono pl-mut">불러오는 중…</p>':L.error?`<p class="hw-err">${esc(L.error)}</p>`:L.map((r,i)=>`<button class="pl-rank ${r.user_id===me?'me':''} ${i<3?'top':''}" data-plprof="${esc(r.user_id)}"><em>${i+1}</em><span>${r.title?`<span class="hw-title">${esc(r.title)}</span>`:''}<b>${esc(r.nick||'이름 없는 기록자')}</b></span><span class="mono">${fmt(r.v)} ${unit}</span></button>`).join('')||'<p class="pl-mut">아직 순위가 없어요.</p>'}</div>`;
+    ${!L?'<p class="mono pl-mut">불러오는 중…</p>':L.error?`<p class="hw-err">${esc(L.error)}</p>`:L.map((r,i)=>`<button class="pl-rank ${r.user_id===me?'me':''} ${i<3?'top':''}" data-plprof="${esc(r.user_id)}"><em>${i+1}</em><span>${r.title?`<span class="hw-title">${esc(r.title)}</span>`:''}<b>${esc(r.nick||'이름 없는 시드')}</b></span><span class="mono">${fmt(r.v)} ${unit}</span></button>`).join('')||'<p class="pl-mut">아직 순위가 없어요.</p>'}</div>`;
 }
 
 /* ---------------- 쿠폰 ---------------- */
@@ -295,13 +295,13 @@ async function openProfile(uid){
     const P=p.data, G=g.data||[], me=HW.user.id===uid;
     if(!P){ el.innerHTML=`<div class="hw-letter-card"><button class="icon-btn hw-letter-x" data-plx aria-label="닫기">✕</button><p>아직 프로필이 없는 캐릭터예요.</p></div>`; return }
     el.innerHTML=`<div class="hw-letter-card pl-prof-card"><button class="icon-btn hw-letter-x" data-plx aria-label="닫기">✕</button>
-      <div class="pl-prof-top">${emblem(P.look)}<div><small class="mono">CHARACTER PROFILE${me?' · 나':''}</small><h2 class="serif">${P.title?`<span class="hw-title">${esc(P.title)}</span>`:''}${esc(P.nick||'이름 없는 기록자')}</h2>
+      <div class="pl-prof-top">${emblem(P.look)}<div><small class="mono">CHARACTER PROFILE${me?' · 나':''}</small><h2 class="serif">${P.title?`<span class="hw-title">${esc(P.title)}</span>`:''}${esc(P.nick||'이름 없는 시드')}</h2>
         <small class="pl-mut">${P.house?`${esc(P.house)} · `:''}마지막 활동 ${ago(P.updated_at)}</small></div></div>
       <div class="pl-stats">${[['업적 점수',P.ach_pts],['업적',P.ach_n],['전투 승리',P.wins],['스토리',P.story],['연속 출석',P.streak],['하트',P.hearts]].map(([k,v])=>`<div><b>${fmt(v)}</b><span>${k}</span></div>`).join('')}</div>
       ${me?'':`<div class="pl-acts"><button class="btn solid" data-plheart="${esc(uid)}">♥ 하트 보내기</button><button class="btn" data-plgift="${esc(uid)}" data-n="${esc(P.nick||'')}">선물 보내기</button></div><div id="plGiftBox"></div>`}
       <div class="pl-h"><div><small class="eyebrow">GUESTBOOK</small><h3>방명록 <em class="mono">${G.length}</em></h3></div></div>
       ${me?'':`<form class="pl-acts" data-plguest><input name="b" maxlength="150" placeholder="${esc(P.nick||'')}에게 한마디 (150자)"><button class="btn">남기기</button></form>`}
-      <div class="pl-gb">${G.map(x=>`<div class="pl-post"><div class="pl-post-h"><button class="pl-who" data-plprof="${esc(x.from_id||'')}">${x.title?`<span class="hw-title">${esc(x.title)}</span>`:''}<b>${esc(x.nick||'이름 없는 기록자')}</b></button><small class="mono pl-mut">${ago(x.created_at)}</small>${HW.isAdmin||me||x.from_id===HW.user.id?`<button class="pl-del" data-plgdel="${x.id}" aria-label="삭제">✕</button>`:''}</div><p>${esc(x.body)}</p></div>`).join('')||'<p class="pl-mut">아직 방명록이 비어 있어요.</p>'}</div></div>`;
+      <div class="pl-gb">${G.map(x=>`<div class="pl-post"><div class="pl-post-h"><button class="pl-who" data-plprof="${esc(x.from_id||'')}">${x.title?`<span class="hw-title">${esc(x.title)}</span>`:''}<b>${esc(x.nick||'이름 없는 시드')}</b></button><small class="mono pl-mut">${ago(x.created_at)}</small>${HW.isAdmin||me||x.from_id===HW.user.id?`<button class="pl-del" data-plgdel="${x.id}" aria-label="삭제">✕</button>`:''}</div><p>${esc(x.body)}</p></div>`).join('')||'<p class="pl-mut">아직 방명록이 비어 있어요.</p>'}</div></div>`;
   }catch(e){ el.innerHTML=`<div class="hw-letter-card"><button class="icon-btn hw-letter-x" data-plx aria-label="닫기">✕</button><p class="hw-err">불러오기 실패: ${esc(e.message||e)}</p></div>` }
 }
 window.HW_openProfile=openProfile;
@@ -339,7 +339,7 @@ async function loadGifts(){
   try{ const {data,error}=await HW.sb.from('hw_gifts').select('id,from_id,nick,gold,items,msg,created_at').eq('to_id',HW.user.id).is('claimed_at',null).order('created_at',{ascending:false}).limit(50); if(error) throw error;
     const M=API.mails; let added=0;
     (data||[]).forEach(x=>{ if(M.some(m=>m.gid===x.id)) return; const items={...(x.items||{})}; if(x.gold) items['글라디']=x.gold;
-      const d=new Date(x.created_at); M.unshift({gid:x.id,from:x.nick||'이름 없는 기록자',t:`${x.nick||'누군가'}의 선물`,body:x.msg||'선물이 도착했어요.',items,exp:`${d.getMonth()+1}.${d.getDate()}`,read:false,got:false}); added++ });
+      const d=new Date(x.created_at); M.unshift({gid:x.id,from:x.nick||'이름 없는 시드',t:`${x.nick||'누군가'}의 선물`,body:x.msg||'선물이 도착했어요.',items,exp:`${d.getMonth()+1}.${d.getDate()}`,read:false,got:false}); added++ });
     if(added) API.refreshMail(); return added;
   }catch(e){ return 0 }
 }
@@ -359,12 +359,12 @@ function startGifts(){
 
 /* ---------------- 광장 화면 ---------------- */
 const TABS=[['attend','출석 체크'],['quest','퀘스트'],['boss','주간 보스'],['lounge','라운지'],['rank','랭킹'],['coupon','쿠폰']];
-function needLogin(what){ return `<div class="pl-card pl-need"><b>${esc(what)}은(는) 로그인한 계정에서 쓸 수 있어요</b><p class="pl-mut">${HW.sb?'로그인하거나 가입하면 다른 기록자들과 함께할 수 있어요.':'서버(Supabase)를 연결하면 열리는 기능이에요. (관리자: README의 「Supabase 연결」)'}</p>${HW.sb&&!HW.user?'<button class="btn solid" data-acc="login">로그인 · 가입하기</button>':''}</div>` }
+function needLogin(what){ return `<div class="pl-card pl-need"><b>${esc(what)}은(는) 로그인한 계정에서 쓸 수 있어요</b><p class="pl-mut">${HW.sb?'로그인하거나 가입하면 다른 시드들과 함께할 수 있어요.':'서버(Supabase)를 연결하면 열리는 기능이에요. (관리자: README의 「Supabase 연결」)'}</p>${HW.sb&&!HW.user?'<button class="btn solid" data-acc="login">로그인 · 가입하기</button>':''}</div>` }
 function render(){
   const box=$('#plMain'); if(!box) return; if(ready) rollover();
   const n=claimableCount(), ds=todays(), qd=ds.filter(q=>S.q.dc[q.id]).length;
   const body=tab==='attend'?attendHTML():tab==='quest'?questHTML():tab==='boss'?bossHTML():tab==='lounge'?loungeHTML():tab==='rank'?rankHTML():couponHTML();
-  box.innerHTML=`<div class="pl-wrap"><header class="pl-head"><div><small class="eyebrow">PLAZA</small><h1 class="serif">광장</h1><p class="pl-mut">매일 들러 출석하고, 퀘스트와 주간 보스로 보상을 받고, 다른 기록자들과 이야기 나누는 곳</p></div>
+  box.innerHTML=`<div class="pl-wrap"><header class="pl-head"><div><small class="eyebrow">PLAZA</small><h1 class="serif">광장</h1><p class="pl-mut">매일 들러 출석하고, 퀘스트와 주간 보스로 보상을 받고, 다른 시드들과 이야기 나누는 곳</p></div>
       <div class="pl-chips"><span><b>${S.att.streak}</b>일 연속 출석</span><span>오늘 퀘스트 <b>${qd}</b>/${ds.length}</span>${n?`<span class="hot">받을 보상 <b>${n}</b></span>`:''}</div></header>
     <nav class="pl-tabs" role="tablist">${TABS.map(([k,l])=>`<button role="tab" aria-selected="${k===tab}" data-pltab="${k}">${l}</button>`).join('')}</nav>
     <div class="pl-body">${body}</div></div>`;

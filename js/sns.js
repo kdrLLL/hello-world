@@ -77,7 +77,7 @@ function badge(){ document.querySelectorAll('[data-go="sns"]').forEach(b=>{ if(u
 
 /* ---------- 그리기 ---------- */
 const canDel=uid=>HW.isAdmin||(me()&&uid===me());
-const who=(uid,nick,title)=>`<button class="hwf-who" data-plprof="${esc(uid||'')}">${title?`<span class="hw-title">${esc(title)}</span>`:''}<b>${esc(nick||'이름 없는 기록자')}</b></button>`;
+const who=(uid,nick,title)=>`<button class="hwf-who" data-plprof="${esc(uid||'')}">${title?`<span class="hw-title">${esc(title)}</span>`:''}<b>${esc(nick||'이름 없는 시드')}</b></button>`;
 const text=s=>esc(s).replace(/\n/g,'<br>');
 function commentsHTML(p){
   const c=OPEN[p.id]; if(c===undefined) return '';
@@ -94,7 +94,7 @@ function postHTML(p){
       <button class="hwf-act ${open?'on':''}" data-sncm="${p.id}" aria-expanded="${open}"><span aria-hidden="true">💬</span> 댓글 <b data-snc="${p.id}">${fmt(p.comments)}</b></button></footer>
     ${commentsHTML(p)}</article>`;
 }
-function needLogin(){ return `<div class="hwf-card hwf-need"><b>피드는 로그인한 계정에서 쓸 수 있어요</b><p class="hwf-mut">${HW.sb?'로그인하면 캐릭터 이름으로 글을 올리고, 다른 기록자의 글에 좋아요와 댓글을 남길 수 있어요.':'서버(Supabase)를 연결하면 열리는 기능이에요.'}</p>${HW.sb&&!HW.user?'<button class="btn solid" data-acc="login">로그인 · 가입하기</button>':''}</div>` }
+function needLogin(){ return `<div class="hwf-card hwf-need"><b>피드는 로그인한 계정에서 쓸 수 있어요</b><p class="hwf-mut">${HW.sb?'로그인하면 캐릭터 이름으로 글을 올리고, 다른 시드의 글에 좋아요와 댓글을 남길 수 있어요.':'서버(Supabase)를 연결하면 열리는 기능이에요.'}</p>${HW.sb&&!HW.user?'<button class="btn solid" data-acc="login">로그인 · 가입하기</button>':''}</div>` }
 function render(){
   const box=$('#snMain'); if(!box) return;
   let list;
@@ -102,8 +102,8 @@ function render(){
   else if(FEED===null){ list='<p class="mono hwf-mut">불러오는 중…</p>'; if(!busy){ busy=true; load(true).finally(()=>busy=false) } }
   else if(FEED.error) list=`<p class="hw-err">불러오기 실패: ${esc(FEED.error)} — setup.sql 최신 버전을 실행했는지 확인하세요.</p>`;
   else list=`<div class="hwf-new" id="snNew"></div>${FEED.map(postHTML).join('')||`<p class="hwf-mut hwf-empty">${mode==='mine'?'아직 올린 글이 없어요.':'아직 글이 없어요. 첫 글을 올려 보세요!'}</p>`}${MORE&&FEED.length?'<button class="btn ghost hwf-more" data-snmore>더 보기</button>':''}`;
-  const name=API.name||'기록자', tit=window.HW_TITLE?window.HW_TITLE():'';
-  box.innerHTML=`<div class="hwf-wrap"><header class="hwf-head"><div><small class="eyebrow">FEED</small><h1 class="serif">피드</h1><p class="hwf-mut">캐릭터 이름으로 소식을 올리고, 다른 기록자들의 이야기에 좋아요와 댓글을 남겨요</p></div></header>
+  const name=API.name||'시드', tit=window.HW_TITLE?window.HW_TITLE():'';
+  box.innerHTML=`<div class="hwf-wrap"><header class="hwf-head"><div><small class="eyebrow">FEED</small><h1 class="serif">피드</h1><p class="hwf-mut">캐릭터 이름으로 소식을 올리고, 다른 시드들의 이야기에 좋아요와 댓글을 남겨요</p></div></header>
     ${online()?`<form class="hwf-card hwf-write" data-snwrite><div class="hwf-ph"><span class="hwf-who">${tit?`<span class="hw-title">${esc(tit)}</span>`:''}<b>${esc(name)}</b></span></div>
       <textarea name="b" maxlength="${MAX}" rows="3" placeholder="무슨 일이 있었나요? (Ctrl+Enter 올리기)"></textarea>
       <div class="hwf-wacts"><small class="mono hwf-mut" data-sncnt>0 / ${MAX}</small><button class="btn solid">올리기</button></div></form>

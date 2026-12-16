@@ -1,7 +1,7 @@
 /* =====================================================
-   HELLO WORLD — 지도 (첫문장 마을)
+   HELLO WORLD — 지도 (테라포밍 탑 「아크」 단면도)
    흩어져 있던 메뉴(광장·피드·상점·거래·아카이브·미니게임·업적·하우징·관계·꾸미기)를
-   마을의 장소로 묶은 화면. 지도에서 점을 누르거나 오른쪽 목록에서 고른 뒤 「들어가기」.
+   아크의 각 층 시설로 묶은 화면. 지도에서 점을 누르거나 오른쪽 목록에서 고른 뒤 「들어가기」.
    그림은 선과 단색 원만 사용 (도트·패턴·그라데이션 없음)
 ===================================================== */
 (()=>{
@@ -13,39 +13,41 @@ const fmt=n=>(+n||0).toLocaleString('ko-KR');
 const today=()=>{ const d=new Date(), p=n=>String(n).padStart(2,'0'); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}` };
 const online=()=>!!(HW.sb&&HW.user&&!HW.localAdmin);
 
-/* 장소 — r: 중심(첫 문장)에서의 거리, a: 각도(도, 12시=0 시계방향), s: 점 크기 */
+/* 시설 — y: 탑 단면도에서의 높이(0 꼭대기 ~ 1000 바닥), side: 탑의 왼쪽(L)/오른쪽(R), s: 점 크기, lv: 층 표기 */
 const PLACES=[
-  {k:'plaza',  n:'인사의 광장', en:'GREETING SQUARE', no:'01', r:150, a:300, s:17, ic:'fountain',
-   sub:'출석 · 퀘스트 · 주간 보스 · 라운지 · 랭킹 · 쿠폰',
-   d:'마을 사람들이 처음 만나 인사를 나누는 둥근 광장. 매일 아침 출석부에 이름을 적고, 게시판에서 일일·주간 퀘스트를 받아 가요. 주말이 오기 전까지 모두 힘을 모아 주간 보스를 막고, 분수대 옆 라운지에서 이야기를 나눠요. 랭킹 비석과 쿠폰 교환 창구도 이곳에 있어요.'},
-  {k:'sns',    n:'메아리 탑', en:'ECHO TOWER', no:'02', r:250, a:20, s:13, ic:'tower',
+  {k:'sns',    n:'신호 마스트', en:'SIGNAL MAST', no:'01', lv:'L12', y:118, side:'R', s:11, ic:'tower',
    sub:'피드 · 좋아요 · 댓글',
-   d:'마을에서 가장 높은 종탑. 꼭대기 벽에 적은 한 줄은 메아리가 되어 모든 기록자에게 닿아요. 내 소식을 올리고, 다른 기록자의 글에 좋아요와 댓글을 남기는 곳이에요.'},
-  {k:'shop',   n:'잉크 시장', en:'INK MARKET', no:'03', r:200, a:110, s:14, ic:'bottle',
-   sub:'상점 · 오늘의 특가',
-   d:'잉크병과 깃펜, 씨앗과 장비를 파는 노점이 줄지어 선 시장. 글라디로 물건을 사고, 매일 바뀌는 오늘의 특가를 노려 보세요.'},
-  {k:'trade',  n:'저울 다리', en:'SCALE BRIDGE', no:'04', r:330, a:85, s:10, ic:'scale',
-   sub:'거래 · 판매글',
-   d:'마을 동쪽 강 위에 놓인 돌다리. 한가운데 큰 저울이 있어 물건을 맞바꾸고 판매글을 올려요. (다른 기록자와 실시간으로 주고받는 거래는 아직 준비 중이에요)'},
-  {k:'archive',n:'필사 도서관', en:'SCRIPTORIUM', no:'05', r:290, a:165, s:12, ic:'book',
-   sub:'아카이브 · 인물 · 기록 · 도감',
-   d:'지워지지 않은 문장들을 옮겨 적어 보관하는 도서관. 지금까지 만난 인물과 발견한 기록, 도감을 열람할 수 있어요.'},
-  {k:'mini',   n:'주사위 골목', en:'DICE ALLEY', no:'06', r:380, a:205, s:9, ic:'dice',
-   sub:'미니게임 · 요트 다이스',
-   d:'시장 뒤편 좁은 골목 끝의 놀이집. 요트 다이스와 작은 게임으로 쉬어 가며 보상을 받아요.'},
-  {k:'ach',    n:'기념비 언덕', en:'MONUMENT HILL', no:'07', r:400, a:330, s:11, ic:'obelisk',
+   d:'아크 꼭대기에 솟은 통신 마스트. 여기서 보낸 한 줄은 신호가 되어 행성 곳곳의 모든 시드에게 닿아요. 소식을 올리고, 다른 시드의 글에 좋아요와 댓글을 남기는 곳이에요.'},
+  {k:'plaza',  n:'공용 돔', en:'COMMONS DOME', no:'02', lv:'L10', y:262, side:'L', s:16, ic:'fountain',
+   sub:'출석 · 작업 지시 · 주간 보스 · 라운지 · 랭킹 · 보급 코드',
+   d:'유리 돔 아래 처음으로 풀이 자란 아크의 심장부. 근무를 시작할 때 출석을 찍고, 게시판에서 일일·주간 작업 지시(퀘스트)를 받아요. 매주 행성 밖에서 다가오는 거대 위협(주간 보스)을 모두 함께 막고, 돔 가장자리 라운지에서 이야기를 나눠요. 성과 순위판과 보급 코드(쿠폰) 단말도 이곳에 있어요.'},
+  {k:'ach',    n:'기록 회랑', en:'MILESTONE GALLERY', no:'03', lv:'L09', y:332, side:'R', s:11, ic:'obelisk',
    sub:'업적 · 호칭',
-   d:'기록자들의 발자취가 새겨진 비석이 늘어선 언덕. 달성한 업적의 보상을 받고, 얻은 호칭을 골라 이름 앞에 달아요.'},
-  {k:'house',  n:'등불 주택가', en:'LANTERN ROW', no:'08', r:240, a:245, s:13, ic:'lantern',
-   sub:'하우징 · 가구 배치',
-   d:'창마다 등불이 켜진 조용한 주택가. 내 집을 꾸미고 가구를 들여놓는 곳이에요.'},
-  {k:'rel',    n:'인연의 우물', en:'WELL OF BONDS', no:'09', r:125, a:45, s:9, ic:'well',
+   d:'테라포밍의 이정표가 새겨진 긴 회랑. 첫 싹, 첫 비, 첫 숲… 시드들이 이룬 성과가 벽을 따라 기록돼요. 달성한 업적의 보상을 받고, 얻은 호칭을 골라 이름 앞에 달아요.'},
+  {k:'rel',    n:'관리관 사무실', en:"WARDENS' OFFICE", no:'04', lv:'L08', y:402, side:'L', s:10, ic:'well',
    sub:'관계 · 호감도',
-   d:'동전 대신 이름을 던진다는 오래된 우물. 지금까지 만난 인물들과의 관계를 돌아봐요.'},
-  {k:'custom', n:'거울 공방', en:'MIRROR ATELIER', no:'10', r:350, a:285, s:9, ic:'mirror',
-   sub:'캐릭터 엠블럼 꾸미기',
-   d:'커다란 거울이 걸린 작은 공방. 내 캐릭터 엠블럼의 모양과 색을 바꿔요.'},
+   d:'지구에서 함께 건너온 몇 안 되는 인간 관리관들이 머무는 곳. 시드를 돌보고 기록하는 그들과, 지금까지 만난 이들과의 관계를 돌아봐요.'},
+  {k:'house',  n:'거주 구획', en:'HAB QUARTERS', no:'05', lv:'L07', y:470, side:'R', s:13, ic:'lantern',
+   sub:'하우징 · 가구 배치',
+   d:'시드 한 명마다 한 칸씩 배정된 개인 거주 구획. 창밖으로 붉은 사막과 초록 띠가 보여요. 내 방을 꾸미고 가구를 들여놓는 곳이에요.'},
+  {k:'mini',   n:'시뮬레이션 룸', en:'SIM ROOM', no:'06', lv:'L06', y:540, side:'L', s:10, ic:'dice',
+   sub:'미니게임 · 요트 다이스',
+   d:'훈련용 가상 공간이지만, 일과가 끝나면 시드들의 놀이터가 돼요. 요트 다이스와 작은 게임으로 쉬어 가며 보상을 받아요.'},
+  {k:'custom', n:'정비 베이', en:'MAINTENANCE BAY', no:'07', lv:'L05', y:606, side:'R', s:10, ic:'mirror',
+   sub:'식별 엠블럼 꾸미기',
+   d:'시드의 몸을 점검하고 외장을 손보는 곳. 어깨에 새기는 식별 엠블럼의 모양과 색을 여기서 바꿔요.'},
+  {k:'shop',   n:'보급창', en:'SUPPLY DEPOT', no:'08', lv:'L04', y:672, side:'L', s:14, ic:'bottle',
+   sub:'상점 · 오늘의 특가',
+   d:'씨앗, 장비, 공구와 보급품이 쌓인 창고. 글라디로 필요한 것을 사고, 매일 바뀌는 오늘의 특가를 노려 보세요.'},
+  {k:'trade',  n:'물자 교환대', en:'EXCHANGE DOCK', no:'09', lv:'L03', y:740, side:'R', s:11, ic:'scale',
+   sub:'거래 · 판매글',
+   d:'화물 엘리베이터가 닿는 하역장 옆의 교환대. 시드끼리 물자를 맞바꾸고 판매글을 올려요. (다른 시드와 실시간으로 주고받는 거래는 아직 준비 중이에요)'},
+  {k:'archive',n:'기억 저장고', en:'MEMORY VAULT', no:'10', lv:'B02', y:930, side:'L', s:12, ic:'book',
+   sub:'아카이브 · 인물 · 기록 · 도감',
+   d:'아크 지하 깊은 곳, 멸망한 지구의 기록과 이 행성에서 새로 발견한 것들을 보관하는 저장고. 인물과 기록, 도감을 열람할 수 있어요.'},
 ];
+const lvOf=y=>'L'+String(Math.round((800-y)/57)+1).padStart(2,'0');
+PLACES.forEach(p=>{ if(p.k==='sns') p.lv='MAST'; else if(p.y<800) p.lv=lvOf(p.y) });
 window.HW_MAP_PLACES=PLACES.map(p=>p.k);
 let sel=PLACES[0].k;
 
@@ -64,35 +66,56 @@ const ICON={
 };
 const icon=k=>`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]||''}</svg>`;
 
-/* ---------- 지도 그리기 (SVG, 1000×1000) ---------- */
-const C=500, rad=a=>(a-90)*Math.PI/180;
-const pos=p=>({x:C+p.r*Math.cos(rad(p.a)), y:C+p.r*Math.sin(rad(p.a))});
+/* ---------- 지도 그리기 (SVG, 1000×1000) — 테라포밍 탑 「아크」 단면도 ---------- */
+const CX=500, GROUND=800, TOP=190, CORE={x:500,y:905};
+const halfW=y=>y>=GROUND?120:y<=TOP?42:42+(y-TOP)*(120-42)/(GROUND-TOP);
+const pos=p=>{ const w=p.y>GROUND?70:halfW(p.y), x=p.k==='sns'?CX+10:CX+(p.side==='L'?-w:w); return {x,y:p.y} };
 function mapSVG(){
-  const rings=[]; for(let r=40;r<=460;r+=20){ rings.push(`<circle cx="${C}" cy="${C}" r="${r}" class="${r%100===0?'rg-b':'rg'}"/>`) }
-  const spokes=[]; for(let a=0;a<360;a+=30){ const x=C+470*Math.cos(rad(a)), y=C+470*Math.sin(rad(a)); spokes.push(`<line x1="${C}" y1="${C}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" class="sp"/>`) }
-  const ticks=[]; for(let a=0;a<360;a+=5){ const r1=470, r2=a%30===0?486:478; ticks.push(`<line x1="${(C+r1*Math.cos(rad(a))).toFixed(1)}" y1="${(C+r1*Math.sin(rad(a))).toFixed(1)}" x2="${(C+r2*Math.cos(rad(a))).toFixed(1)}" y2="${(C+r2*Math.sin(rad(a))).toFixed(1)}" class="tk"/>`) }
-  /* 구역(그림자 원) — 단색 반투명 원 */
-  const zones=PLACES.map(p=>{ const {x,y}=pos(p); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(p.s*4.2+26).toFixed(0)}" class="zn"/>` }).join('');
-  /* 장소 사이를 잇는 길 (광장에서 뻗어 나감) */
-  const hub=pos(PLACES[0]);
-  const roads=PLACES.slice(1).map(p=>{ const {x,y}=pos(p); return `<path d="M${hub.x.toFixed(1)} ${hub.y.toFixed(1)} Q ${C} ${C} ${x.toFixed(1)} ${y.toFixed(1)}" class="rd"/>` }).join('');
-  /* 강 (동쪽, 저울 다리를 지남) */
-  const river=`<path d="M 840 40 C 790 220, 880 330, 820 500 S 760 800, 860 980" class="rv"/><path d="M 862 40 C 812 220, 902 330, 842 500 S 782 800, 882 980" class="rv"/>`;
-  const pts=PLACES.map(p=>{ const {x,y}=pos(p), right=x<C+140; const lx=right?x+p.s+10:x-p.s-10, an=right?'start':'end';
-    return `<g class="pt${p.k===sel?' on':''}" data-mapsel="${p.k}" tabindex="0" role="button" aria-label="${esc(p.n)}">
-      <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${p.s+9}" class="hl"/>
-      <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${p.s}" class="dt"/>
-      <text x="${lx.toFixed(1)}" y="${(y-8).toFixed(1)}" text-anchor="${an}" class="t-no">${p.no} · ${esc(p.en)}</text>
-      <text x="${lx.toFixed(1)}" y="${(y+12).toFixed(1)}" text-anchor="${an}" class="t-nm">${esc(p.n)}</text>
-      <text x="${lx.toFixed(1)}" y="${(y+30).toFixed(1)}" text-anchor="${an}" class="t-sb">${esc(p.sub.split(' · ').slice(0,2).join(' · '))}</text>
-      <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${Math.max(p.s+14,26)}" class="hit"/></g>` }).join('');
-  const compass=`<g class="cp" transform="translate(905 95)"><circle r="36"/><circle r="26"/><path d="M0 -46 L7 0 L0 46 L-7 0 Z"/><path d="M-46 0 L0 -7 L46 0 L0 7 Z" class="cp2"/><text y="-52" text-anchor="middle">N</text></g>`;
-  const title=`<g class="ttl" transform="translate(40 52)"><rect width="270" height="64"/><rect x="5" y="5" width="260" height="54" class="in"/><text x="135" y="30" text-anchor="middle" class="t1">첫 문 장 마 을</text><text x="135" y="47" text-anchor="middle" class="t2">FIRST LINE · TOWN OF RECORDERS</text></g>`;
-  const scale=`<g class="sc" transform="translate(44 950)"><line x1="0" y1="0" x2="160" y2="0"/><line x1="0" y1="-5" x2="0" y2="5"/><line x1="80" y1="-4" x2="80" y2="4"/><line x1="160" y1="-5" x2="160" y2="5"/><text x="0" y="-10">0</text><text x="160" y="-10" text-anchor="end">한 문단</text></g>`;
-  const center=`<g class="ct"><circle cx="${C}" cy="${C}" r="16"/><circle cx="${C}" cy="${C}" r="5" class="ctd"/><text x="${C}" y="${C+36}" text-anchor="middle" class="t-no">ORIGIN · 0</text><text x="${C}" y="${C+54}" text-anchor="middle" class="t-sb">첫 문장이 적힌 자리</text></g>`;
-  return `<svg id="mapSvg" class="hwmap-svg" viewBox="0 0 1000 1000" role="img" aria-label="첫문장 마을 지도">
-    <rect width="1000" height="1000" class="bg"/><rect x="14" y="14" width="972" height="972" class="fr"/><rect x="22" y="22" width="956" height="956" class="fr2"/>
-    ${river}<g>${zones}</g><g>${rings.join('')}</g><g>${spokes.join('')}</g><g>${ticks.join('')}</g><g>${roads}</g>${center}${pts}${compass}${title}${scale}</svg>`;
+  const f=n=>n.toFixed(1);
+  /* 테라포밍 파장 — 지하 엔진 코어에서 퍼져 나가는 동심원 (지면 위만) */
+  const rings=[]; for(let r=60;r<=900;r+=24){ rings.push(`<circle cx="${CORE.x}" cy="${CORE.y}" r="${r}" class="${r%120===60?'rg-b':'rg'}"/>`) }
+  /* 행성 지표 (거대한 원의 일부) + 지하 */
+  const ground=`<path d="M -20 ${GROUND+40} Q 500 ${GROUND-40} 1020 ${GROUND+40} L 1020 1020 L -20 1020 Z" class="gd"/><path d="M -20 ${GROUND+40} Q 500 ${GROUND-40} 1020 ${GROUND+40}" class="gl"/>`;
+  const strata=[60,110,160].map((d,i)=>`<path d="M -20 ${GROUND+40+d} Q 500 ${GROUND-40+d} 1020 ${GROUND+40+d}" class="st${i}"/>`).join('');
+  /* 탑 몸체 */
+  const L=y=>CX-halfW(y), R=y=>CX+halfW(y);
+  const body=`<path d="M ${f(L(GROUND))} ${GROUND} L ${f(L(TOP))} ${TOP} L ${f(R(TOP))} ${TOP} L ${f(R(GROUND))} ${GROUND} Z" class="tw"/>`;
+  const floors=[]; for(let y=TOP+35;y<GROUND;y+=35){ floors.push(`<line x1="${f(L(y)+3)}" y1="${y}" x2="${f(R(y)-3)}" y2="${y}" class="fl${(y-TOP)%140===0?' flb':''}"/>`) }
+  const core=`<line x1="${CX}" y1="${TOP}" x2="${CX}" y2="${CORE.y}" class="sh"/>`;
+  /* 지붕 돔 · 마스트 · 날개 */
+  const dome=`<path d="M ${f(L(TOP))} ${TOP} A ${f(halfW(TOP))} ${f(halfW(TOP)*.9)} 0 0 1 ${f(R(TOP))} ${TOP}" class="dm"/>`;
+  const mast=`<line x1="${CX}" y1="${TOP-38}" x2="${CX}" y2="58" class="ms"/>${[80,100,120,140].map((y,i)=>`<line x1="${CX-14+i*2}" y1="${y}" x2="${CX+14-i*2}" y2="${y}" class="ms"/>`).join('')}<circle cx="${CX}" cy="54" r="4" class="ctd"/><path d="M ${CX-26} 64 A 30 30 0 0 1 ${CX+26} 64" class="sg"/><path d="M ${CX-40} 56 A 46 46 0 0 1 ${CX+40} 56" class="sg"/>`;
+  const wingsY=[296,503,705], wings=wingsY.map(y=>`<line x1="${f(L(y))}" y1="${y}" x2="${f(L(y)-46)}" y2="${y+14}" class="wg"/><line x1="${f(R(y))}" y1="${y}" x2="${f(R(y)+46)}" y2="${y+14}" class="wg"/>`).join('');
+  /* 기초 · 지하 구획 · 엔진 코어 */
+  const base=`<path d="M ${CX-150} ${GROUND} L ${CX-90} ${GROUND+150} L ${CX+90} ${GROUND+150} L ${CX+150} ${GROUND} " class="fd"/><line x1="${CX-112}" y1="${GROUND+60}" x2="${CX+112}" y2="${GROUND+60}" class="fl"/>`;
+  const coreG=`<g class="ct"><circle cx="${CORE.x}" cy="${CORE.y}" r="30"/><circle cx="${CORE.x}" cy="${CORE.y}" r="18"/><circle cx="${CORE.x}" cy="${CORE.y}" r="6" class="ctd"/>
+    <text x="${CORE.x+44}" y="${CORE.y-4}" class="t-no">B03 · TERRAFORMING ENGINE</text><text x="${CORE.x+44}" y="${CORE.y+14}" class="t-sb">테라포밍 엔진 코어 · 출입 제한</text></g>`;
+  /* 지표의 온실·조림지 (멀리) */
+  const gyAt=x=>{ const t=(x+20)/1040; return GROUND+40-160*t*(1-t) };
+  const domes=[[150,0.9],[250,0.6],[760,0.75],[860,1]].map(([x,k])=>{ const gy=gyAt(x); return `<path d="M ${x-26*k} ${f(gy)} A ${26*k} ${22*k} 0 0 1 ${x+26*k} ${f(gy)}" class="gh"/>` }).join('');
+  const trees=[[120,0],[198,0],[300,0],[690,0],[820,0],[905,0]].map(([x])=>{ const gy=gyAt(x); return `<line x1="${x}" y1="${f(gy)}" x2="${x}" y2="${f(gy-18)}" class="tr"/><path d="M ${x-7} ${f(gy-8)} L ${x} ${f(gy-24)} L ${x+7} ${f(gy-8)}" class="tr"/>` }).join('');
+  /* 하늘의 별 (아주 작은 원) */
+  const stars=[[80,90],[160,200],[260,60],[330,150],[640,80],[720,170],[880,250],[950,120],[60,380],[930,420],[110,560],[900,600],[400,40],[600,30]].map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${i%3?1.2:2}" class="sr"/>`).join('');
+  /* 시설 점 · 이름표 (지시선) */
+  const pts=PLACES.map(p=>{ const {x,y}=pos(p), left=p.side==='L', lx=left?x-110:x+110, tx=left?lx-8:lx+8, an=left?'end':'start';
+    const lead=p.k==='sns'?`<line x1="${f(x+p.s)}" y1="${y}" x2="${f(x+110)}" y2="${y}" class="ld"/>`:`<line x1="${f(x)}" y1="${y}" x2="${f(lx)}" y2="${y}" class="ld"/>`;
+    const lx2=p.k==='sns'?x+118:tx;
+    return `<g class="pt${p.k===sel?' on':''}" data-mapsel="${p.k}" tabindex="0" role="button" aria-label="${esc(p.n)}">${lead}
+      <circle cx="${f(x)}" cy="${y}" r="${p.s+8}" class="hl"/><circle cx="${f(x)}" cy="${y}" r="${p.s}" class="dt"/>
+      <text x="${f(lx2)}" y="${y-10}" text-anchor="${p.k==='sns'?'start':an}" class="t-no">${p.lv} · ${esc(p.en)}</text>
+      <text x="${f(lx2)}" y="${y+10}" text-anchor="${p.k==='sns'?'start':an}" class="t-nm">${esc(p.n)}</text>
+      <text x="${f(lx2)}" y="${y+27}" text-anchor="${p.k==='sns'?'start':an}" class="t-sb">${esc(p.sub.split(' · ').slice(0,2).join(' · '))}</text>
+      <circle cx="${f(x)}" cy="${y}" r="${Math.max(p.s+14,24)}" class="hit"/></g>` }).join('');
+  const levels=[]; for(let y=TOP+35;y<GROUND;y+=70){ const n=Math.round((GROUND-y)/57)+1; levels.push(`<text x="${f(CX)}" y="${y-6}" text-anchor="middle" class="t-lv">L${String(n).padStart(2,'0')}</text>`) }
+  const compass=`<g class="cp" transform="translate(915 82)"><circle r="30"/><circle r="21"/><path d="M0 -40 L6 0 L0 40 L-6 0 Z"/><path d="M-40 0 L0 -6 L40 0 L0 6 Z" class="cp2"/><text y="-46" text-anchor="middle">N</text></g>`;
+  const title=`<g class="ttl" transform="translate(40 44)"><rect width="300" height="68"/><rect x="5" y="5" width="290" height="58" class="in"/><text x="150" y="31" text-anchor="middle" class="t1">테 라 포 밍 탑 · 아 크</text><text x="150" y="50" text-anchor="middle" class="t2">ARK · ORBIS-7 TERRAFORMING SPIRE</text></g>`;
+  const scale=`<g class="sc" transform="translate(44 975)"><line x1="0" y1="0" x2="160" y2="0"/><line x1="0" y1="-5" x2="0" y2="5"/><line x1="80" y1="-4" x2="80" y2="4"/><line x1="160" y1="-5" x2="160" y2="5"/><text x="0" y="-10">0</text><text x="160" y="-10" text-anchor="end">100 m</text></g>`;
+  const atm=`<text x="44" y="146" class="t-no">ATMOSPHERE · 대기 조성 구역</text><text x="44" y="${GROUND+75}" class="t-no">SURFACE · 오르비스-7 지표</text>`;
+  return `<svg id="mapSvg" class="hwmap-svg" viewBox="0 0 1000 1000" role="img" aria-label="테라포밍 탑 아크 단면도">
+    <defs><clipPath id="mapSky"><path d="M 0 0 H 1000 V ${GROUND+40} Q 500 ${GROUND-40} 0 ${GROUND+40} Z"/></clipPath></defs>
+    <rect width="1000" height="1000" class="bg"/>${stars}<g clip-path="url(#mapSky)">${rings.join('')}</g>
+    ${ground}${strata}${domes}${trees}${base}${body}${floors.join('')}${core}${dome}${mast}${wings}${coreG}${pts}${compass}${title}${scale}${atm}
+    <rect x="14" y="14" width="972" height="972" class="fr"/><rect x="22" y="22" width="956" height="956" class="fr2"/></svg>`;
 }
 
 /* ---------- 오른쪽: 시설 목록 + 설명 ---------- */
@@ -122,9 +145,9 @@ function render(){
   const box=$('#mapMain'); if(!box) return;
   const keep={}; box.querySelectorAll('.hwmap-bdg').forEach(b=>{ if(b.dataset.badge) keep[b.dataset.go]=b.dataset.badge });
   box.innerHTML=`<div class="hwmap-wrap">
-    <section class="hwmap-map"><header class="hwmap-h"><b class="serif">첫문장 마을</b><small>찾아갈 곳을 고르세요.</small></header><div class="hwmap-canvas">${mapSVG()}</div></section>
-    <aside class="hwmap-side"><header class="hwmap-h"><b class="serif">마을 시설</b><small>${PLACES.length}곳</small></header>
-      <div class="hwmap-list" role="group" aria-label="마을 시설">${listHTML()}</div><div id="mapDet">${detailHTML()}</div></aside></div>`;
+    <section class="hwmap-map"><header class="hwmap-h"><b class="serif">아크 단면도</b><small>갈 곳을 고르세요.</small></header><div class="hwmap-canvas">${mapSVG()}</div></section>
+    <aside class="hwmap-side"><header class="hwmap-h"><b class="serif">아크 시설</b><small>${PLACES.length}곳</small></header>
+      <div class="hwmap-list" role="group" aria-label="아크 시설">${listHTML()}</div><div id="mapDet">${detailHTML()}</div></aside></div>`;
   box.querySelectorAll('.hwmap-bdg').forEach(b=>{ if(keep[b.dataset.go]) b.dataset.badge=keep[b.dataset.go] });
   refreshBadges(); sumBadge();
 }

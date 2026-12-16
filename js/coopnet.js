@@ -17,7 +17,7 @@ const online=()=>!!(HW.sb&&HW.user&&!HW.localAdmin);
 const me=()=>HW.user&&HW.user.id;
 const say=m=>API.toast(m);
 const N={leader:null,ch:null,joined:false,pend:0,lastBoss:null,lastSync:0,inFight:false};
-const mine=()=>{ const p=(API.party()||[])[0]||{}; return {uid:me(),name:(p.name||'').replace(/ \(나\)$/,'')||API.name||'시드',role:p.role,lv:p.lv,ready:!!p.ready} };
+const mine=()=>{ const p=(API.party()||[])[0]||{}; return {uid:me(),name:(p.name||'').replace(/ \(나\)$/,'')||API.name||'시드',role:p.role,lv:p.lv,ready:!!p.ready,look:window.HW_LOOK&&window.HW_LOOK.get?window.HW_LOOK.get():null} };
 const members=()=>(API.party()||[]).filter(p=>p&&!p.me&&p.uid);
 const isLeader=()=>N.leader===me();
 const live=()=>!!(N.ch&&N.joined&&members().length);
@@ -36,6 +36,8 @@ function join(leader){
       .on('broadcast',{event:'dmg'},({payload:p})=>onDmg(p))
       .on('broadcast',{event:'state'},({payload:p})=>onState(p))
       .on('broadcast',{event:'end'},({payload:p})=>onEnd(p))
+      .on('broadcast',{event:'tb'},({payload:p})=>{ if(N.inFight&&window.HW_TB) window.HW_TB.onNet(p) })
+      .on('broadcast',{event:'look'},({payload:p})=>{ const m=(API.party()||[]).find(x=>x&&x.uid===p.from); if(m) m.look=p.look })
       .on('broadcast',{event:'down'},({payload:p})=>{ API.allyHp(p.from,0); say(`${nameOf(p.from)}님이 쓰러졌어요`) })
       .on('broadcast',{event:'leave'},({payload:p})=>onLeave(p))
       .on('broadcast',{event:'disband'},({payload:p})=>{ if(p.from===N.leader&&!isLeader()){ say('파티장이 파티를 해산했어요'); API.partySet([]); part(true) } })
@@ -47,7 +49,7 @@ const nameOf=uid=>((API.party()||[]).find(p=>p&&p.uid===uid)||{}).name||'파티�
 /* ---- 명단 (파티장이 기준) ---- */
 function roster(){
   if(!isLeader()) return;
-  const list=[{...mine(),lead:true},...members().map(p=>({uid:p.uid,name:p.name,title:p.title,role:p.role,lv:p.lv,ready:p.ready}))];
+  const list=[{...mine(),lead:true},...members().map(p=>({uid:p.uid,name:p.name,title:p.title,role:p.role,lv:p.lv,ready:p.ready,look:p.look||null}))];
   send('roster',{list,co:API.coSel});
 }
 function onRoster(p){
@@ -86,9 +88,11 @@ function onState(p){
   if(p.hp!=null) API.allyHp(p.from,p.hp);
   if(p.from===N.leader&&p.boss!=null&&!isLeader()) API.bossSync(p.boss);
 }
-function won(remote){ if(live()&&N.inFight){ send('end',{win:true}); try{ HW.sb.rpc('hw_rel_raid',{p_others:members().map(p=>p.uid)}).then(()=>window.HW_FRIENDS&&window.HW_FRIENDS.reload()) }catch(e){} } N.inFight=false }
+function won(remote){ if(window.HW_TB&&window.HW_TB.state){ if(live()&&N.inFight&&isLeader()){ try{ HW.sb.rpc('hw_rel_raid',{p_others:members().map(p=>p.uid)}).then(()=>window.HW_FRIENDS&&window.HW_FRIENDS.reload()) }catch(e){} } N.inFight=false; return }
+  if(live()&&N.inFight){ send('end',{win:true}); try{ HW.sb.rpc('hw_rel_raid',{p_others:members().map(p=>p.uid)}).then(()=>window.HW_FRIENDS&&window.HW_FRIENDS.reload()) }catch(e){} } N.inFight=false }
 function onEnd(p){ const B=API.battle(); N.inFight=false; if(p.win&&B.inBattle) API.bossSync(0) }
-function down(){ if(live()&&N.inFight) send('down',{}) }
+function down(){ if(window.HW_TB&&window.HW_TB.state) return; if(live()&&N.inFight) send('down',{}) }
+function tbSend(p){ if(live()&&N.inFight) send('tb',p) }
 
 /* ---- 준비 · 나가기 ---- */
 function ready(r){ if(live()) send('ready',{ready:!!r}) }
@@ -118,5 +122,5 @@ function note(){
   if(isLeader()){ ms.textContent+=' · 출발하면 파티원도 함께 시작' }
   else { db.disabled=true; db.title='파티장이 출발하면 함께 시작돼요'; ms.textContent=`파티장 ${nameOf(N.leader)}님의 출발을 기다리는 중`}
 }
-window.HW_COOPNET={note,live,blockDepart,start,dmg,tick,won,down,ready,leave,hostAdded,joinedAs,get leader(){return N.leader},isLeader};
+window.HW_COOPNET={tbSend,note,live,blockDepart,start,dmg,tick,won,down,ready,leave,hostAdded,joinedAs,get leader(){return N.leader},isLeader};
 })();

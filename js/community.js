@@ -298,6 +298,7 @@ async function openProfile(uid){
     el.innerHTML=`<div class="hw-letter-card pl-prof-card"><button class="icon-btn hw-letter-x" data-plx aria-label="닫기">✕</button>
       <div class="pl-prof-top">${emblem(P.look)}<div><small class="mono">CHARACTER PROFILE${me?' · 나':''}</small><h2 class="serif">${P.title?`<span class="hw-title">${esc(P.title)}</span>`:''}${esc(P.nick||'이름 없는 시드')}</h2>
         <small class="pl-mut">${P.house?`${esc(P.house)} · `:''}마지막 활동 ${ago(P.updated_at)}</small></div></div>
+      ${P.img&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(P.img)?`<div class="pl-img"><img src="${P.img}" alt="${esc(P.nick||'')}의 캐릭터 이미지"></div>`:me?'<p class="pl-bio pl-mut">캐릭터 화면에서 넣은 캐릭터 이미지가 여기에 보여요.</p>':''}
       ${P.bio?`<p class="pl-bio">${esc(P.bio)}</p>`:me?'<p class="pl-bio pl-mut">캐릭터 화면에서 나를 소개하는 글을 쓸 수 있어요.</p>':''}
       <div class="pl-stats">${[['업적 점수',P.ach_pts],['업적',P.ach_n],['전투 승리',P.wins],['스토리',P.story],['연속 출석',P.streak],['하트',P.hearts]].map(([k,v])=>`<div><b>${fmt(v)}</b><span>${k}</span></div>`).join('')}</div>
       ${me?'':`<div class="pl-acts"><button class="btn solid" data-plheart="${esc(uid)}">♥ 하트 보내기</button><button class="btn" data-plgift="${esc(uid)}" data-n="${esc(P.nick||'')}">선물 보내기</button></div><div id="plGiftBox"></div>`}
@@ -458,4 +459,21 @@ document.addEventListener('keydown',e=>{
   const ta=e.target.closest&&e.target.closest('[data-plpost] textarea'); if(ta&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing){ e.preventDefault(); ta.form.requestSubmit() }
 });
 document.addEventListener('input',e=>{ const pq=e.target.closest&&e.target.closest('[data-plpq]'); if(pq){ PPL.q=pq.value; renderPeople(); return } const ta=e.target.closest&&e.target.closest('[data-plpost] textarea'); if(ta){ const c=ta.form.querySelector('[data-plcnt]'); if(c) c.textContent=`${ta.value.length} / 300` } });
+
+/* ---------------- 캐릭터 이미지 공유 (hw_profiles.img) ----------------
+   캐릭터 화면에서 넣은 이미지를 작게(최대 320px JPEG) 줄여 서버에 올림 → 다른 사람이 프로필·전투 카드에서 봄 */
+function shrink(src){ return new Promise(res=>{ if(!src) return res(null); const im=new Image(); im.onload=()=>{ const m=320,k=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas'); c.width=Math.max(1,Math.round(im.width*k)); c.height=Math.max(1,Math.round(im.height*k)); const x=c.getContext('2d'); x.fillStyle='#ffffff'; x.fillRect(0,0,c.width,c.height); x.drawImage(im,0,0,c.width,c.height); res(c.toDataURL('image/jpeg',.82)) }; im.onerror=()=>res(null); im.src=src }) }
+async function uploadImg(src){
+  if(!online()) return;
+  try{ const small=await shrink(src); const {data,error}=await HW.sb.rpc('hw_set_img',{p_img:small}); if(error) throw error; if(data&&data.ok===false) throw new Error(data.reason||'fail'); if(src) say('캐릭터 이미지를 공유했어요 — 다른 사람이 내 프로필에서 볼 수 있어요') }
+  catch(e){ console.warn('[HW] 캐릭터 이미지 공유 실패',e); if(src) say('캐릭터 이미지를 서버에 올리지 못했어요 (관리자: setup.sql 15번 실행 필요)') }
+}
+const IMGC={};
+async function imgsOf(uids){
+  const need=(uids||[]).filter(u=>u&&!(u in IMGC)); if(need.length&&online()){ try{ const {data}=await HW.sb.from('hw_profiles').select('user_id,img').in('user_id',need); need.forEach(u=>IMGC[u]=null); (data||[]).forEach(r=>IMGC[r.user_id]=r.img||null) }catch(e){} }
+  const out={}; (uids||[]).forEach(u=>out[u]=IMGC[u]||null); return out;
+}
+/* 로그인했을 때: 이 브라우저에 이미지가 있는데 서버에 없으면 올림 */
+if(HW.on) HW.on('playerLoaded',()=>setTimeout(async()=>{ if(!online()||!window.HW_CHARIMG) return; try{ const {data}=await HW.sb.from('hw_profiles').select('img').eq('user_id',HW.user.id).maybeSingle(); if(data&&!data.img) uploadImg(window.HW_CHARIMG) }catch(e){} },4000));
+window.HW_IMGNET={upload:uploadImg,imgsOf};
 })();

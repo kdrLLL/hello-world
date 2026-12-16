@@ -19,8 +19,8 @@ const online=()=>!!(HW.sb&&HW.user&&!HW.localAdmin);
 const say=m=>API.toast(m);
 const MAX=30;
 const need=l=>80+(l-1)*40;                       /* Lv.l → l+1 에 필요한 경험치 */
-const BATTLE_EXP=[150,100,70,120,200];           /* 협동 전투 종류별 (COOP 순서) */
-const fresh=()=>({clv:1,cexp:0,fish:{},fishAt:{},seeds:['감자'],wed:null});
+const BATTLE_EXP=[150,100,70,120,200,250];       /* 협동 전투 종류별 (COOP 순서) · 마지막은 오늘의 보스 */
+const fresh=()=>({clv:1,cexp:0,fish:{},fishAt:{},seeds:['감자'],wed:null,got:{},met:['하루'],zones:[],zpity:{},daily:null});
 let P=fresh();
 
 /* ---------------- 저장 ---------------- */
@@ -89,7 +89,67 @@ const FISH_INFO={
 const RANK=l=>l>=22?'★★★★★':l>=15?'★★★★':l>=9?'★★★':l>=4?'★★':'★';
 function fishCaught(n){ const first=!P.fish[n]; P.fish[n]=(P.fish[n]||0)+1; if(first){ const d=new Date(); P.fishAt[n]=`${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()}`; say(`새 어종 「${n}」 — 아카이브 물고기 도감에 기록했어요`); API.renderArchive() } save() }
 const seen=n=>!!P.fish[n];
+
+/* ---------------- 획득 기록 · 만난 인물 (아카이브 연동) ---------------- */
+const today=()=>{ const d=new Date(); return `${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()}` };
+function gotItems(o){ let ch=false; Object.entries(o||{}).forEach(([k,v])=>{ if((+v||0)>0&&!P.got[k]){ P.got[k]=today(); ch=true; if(MINERAL[k]||CROP[k]) setTimeout(()=>{ say(`새 ${MINERAL[k]?'광물':'작물'} 「${k}」 — 아카이브에 기록했어요`); API.renderArchive() },400) } }); if(ch) save() }
+function meet(n){ if(!n||P.met.includes(n)) return; P.met.push(n); save(); setTimeout(()=>API.renderArchive&&API.renderArchive(),0) }
+/* 처음 로드할 때 이미 가진 물건은 획득한 것으로 */
+function scanInv(){ try{ const I=API.invAll?API.invAll():{}; let ch=false; Object.entries(I).forEach(([k,v])=>{ if(v>0&&!P.got[k]){ P.got[k]=today(); ch=true } }); if(ch) save() }catch(e){} }
+const MINERAL={
+ '철광석':['아크 갱도','「모든 도구의 시작.」','가장 흔한 광석. 곡괭이·검·갑옷의 기본 재료예요.'],
+ '구리광석':['아크 갱도','「붉게 녹슨 빛.」','낚싯대와 장신구에 쓰는 무른 광석.'],
+ '석탄':['아크 갱도','「불을 지피는 검은 돌.」','제련과 랜턴 연료로 써요.'],
+ '은광석':['중간 광맥 · 수정 동굴','「달빛을 닮은 금속.」','가볍고 매끈해 장신구와 장검에 잘 맞아요.'],
+ '금광석':['깊은 광맥 · 협곡 절벽','「무겁고 따뜻한 빛.」','고급 곡괭이와 장신구 재료.'],
+ '별가루':['별이 지는 언덕 · 별똥 분화구','「밤하늘의 부스러기.」','별이 떨어진 자리에 쌓이는 반짝이는 가루.'],
+ '고대 파편':['버려진 유적','「누군가 이 행성에 먼저 왔다.」','아크보다 오래된 구조물의 조각. 정체는 아직 몰라요.'],
+ '자수정 원석':['얕은 광맥 · 수정 동굴','「보랏빛 생각.」','지능을 높이는 장신구에 써요.'],
+ '청옥 원석':['얕은 광맥 · 수정 동굴','「깊은 물의 색.」','단단해서 방어 장신구에 좋아요.'],
+ '홍옥 원석':['깊은 광맥 · 협곡 절벽','「타오르는 심장.」','근력을 끌어올리는 붉은 원석.'],
+ '비취 원석':['호수 동굴 · 유적 심층','「맑은 숲의 색.」','체력과 민첩을 함께 올려 줘요.'],
+ '흑요석':['유적 심층 광맥','「식어 버린 불.」','날카롭게 깨지는 검은 유리. 도끼와 중갑 재료.'],
+ '미스릴광석':['협곡 절벽 · 별똥 분화구','「깃털처럼 가볍고 강철보다 단단하다.」','최상급 무기와 갑옷의 재료.'],
+ '월장석 원석':['수정 동굴 · 별똥 분화구','「달이 두 개였던 밤.」','달빛처럼 일렁이는 원석.'],
+ '금강석 원석':['협곡 절벽 · 별똥 분화구','「무엇에도 긁히지 않는다.」','오르비스-7에서 가장 단단한 원석.'],
+ '별빛 수정':['수정 동굴 · 별똥 분화구','「별의 숨결이 굳었다.」','마력을 머금어 마법 무기에 쓰여요.'],
+ '백화 결정':['유적 심층 광맥','「하얗게 바랜 생명.」','백화가 굳어 생긴 결정. 아크의 연구 대상이에요.']
+};
+const CROP={
+ '감자':['농장 · 처음부터','「첫 수확.」','어디서든 잘 자라는 든든한 작물.'],
+ '당근':['마을 뒷산 씨앗','「달큰한 주황.」','볶아 먹으면 맛있어요.'],
+ '밀':['마을 뒷산 씨앗','「바람에 흔들리는 금빛.」','빵과 밧줄의 재료.'],
+ '토마토':['북쪽 숲 씨앗','「새콤한 붉은 빛.」','수프와 샐러드에.'],
+ '양배추':['북쪽 숲 씨앗','「겹겹의 초록.」','아삭한 샐러드 재료.'],
+ '옥수수':['버려진 유적 씨앗','「불 맛이 잘 어울린다.」','구워 먹으면 최고.'],
+ '호박':['호수 동굴 씨앗','「달고 부드럽다.」','호박죽 재료.'],
+ '딸기':['안개 협곡 씨앗','「작고 붉은 보석.」','타르트와 화채에.'],
+ '수박':['별이 지는 언덕 씨앗','「여름을 한 통에.」','시원한 화채 재료.'],
+ '약초':['탐사 · 숲','「쌉싸름한 치유.」','응급 수액과 차의 재료.'],
+ '버섯':['탐사 · 숲과 동굴','「그늘에서 자란다.」','리조또와 비료 재료.']
+};
+const PERSON={
+ '하루':['아크 배양실','「Hello, world.」','테라포밍을 위해 만들어진 시드. 바로 당신이에요.'],
+ '엘리':['아크 관측실','「반가워요. 깨어나는 데 열흘이나 걸렸어요.」','시드를 깨우고 돌보는 관리관. 함께 건너온 몇 안 되는 인간.'],
+ '오르':['아크 온실','「초록은 거짓말을 하지 않아.」','생태 관리관. 백화의 확산을 막으려 애쓰고 있어요.'],
+ '마그':['아크 갱도','「땅은 정직하지. 두드린 만큼 내준다.」','채굴 책임자인 구형 시드. 무뚝뚝하지만 다정해요.'],
+ '에코':['???','「…들리나요?」','시드-0. 정체가 알려지지 않은 존재.'],
+ '파수꾼':['엔진 홀','「엔진의 파수꾼.」','수호종 아르케. 아크 엔진을 지키는 거대한 생물.']
+};
+function tabSync(tab,DB,isGot,lockTxt,typeTxt){
+  const old={}; (tab.items||[]).forEach(it=>{ if(it&&it.name&&DB[it.name]) old[it.name]=it });
+  tab.items=Object.keys(DB).map(n=>{ const I=DB[n], o=old[n]||{};
+    if(!isGot(n)) return {name:'???',locked:true,type:typeTxt,found:lockTxt(n),place:'—',quote:'「아직 본 적 없어요.」',desc:'직접 보거나 얻으면 정보가 기록돼요.'};
+    return {name:n,locked:false,img:o.img,type:typeTxt,found:P.got[n]?`처음 얻은 날 ${P.got[n]}`:'만난 적 있음',place:o.place||I[0],quote:o.quote||I[1],desc:o.desc||I[2]} });
+}
 function archiveSync(AR){
+  scanInv();
+  const tM=AR.find(t=>t&&t.name==='광물'), tC=AR.find(t=>t&&t.name==='작물'), tP=AR.find(t=>t&&t.name==='인물');
+  if(tM) tabSync(tM,MINERAL,n=>!!P.got[n],n=>`출처: ${MINERAL[n][0]}`,'광물');
+  if(tC) tabSync(tC,CROP,n=>!!P.got[n],n=>`출처: ${CROP[n][0]}`,'작물');
+  if(tP){ const cast=API.cast?API.cast():{}, DB={}; Object.keys(cast).forEach(n=>{ DB[n]=PERSON[n]||['—','',`${cast[n].role||''}`] }); Object.keys(PERSON).forEach(n=>{ if(!DB[n]) DB[n]=PERSON[n] });
+    tabSync(tP,DB,n=>P.met.includes(n),()=>'스토리에서 만나면 기록돼요','인물');
+    tP.items.forEach(it=>{ if(!it.locked&&cast[it.name]) it.type=`인물 · ${cast[it.name].role||''}` }) }
   const tab=AR.find(t=>t&&t.name==='물고기'); const F=window.HW_FISHES, LV=window.HW_FISH_LV||{}; if(!tab||!F) return;
   const old={}; (tab.items||[]).forEach(it=>{ if(it&&it.name&&FISH_INFO[it.name]) old[it.name]=it });
   tab.items=F.map(f=>{ const n=f[0], o=old[n]||{}, I=FISH_INFO[n]||['저수 호수','','']; const lv=LV[n]||1;
@@ -108,9 +168,9 @@ const HELP=[
  ['skp','스킬 포인트 · 스탯 포인트',`<ul><li><b>스킬 포인트</b>: 캐릭터 레벨이 오를 때마다 <b>+1</b>. 헤더의 번개 아이콘(스킬창)에서 새 스킬을 배우거나 레벨을 올려요. 「포인트 초기화」로 돌려받을 수 있어요.</li><li><b>스탯 포인트</b>: 레벨이 오를 때마다 <b>+2</b>. 캐릭터 › 스탯에서 + 로 나눈 뒤 「확정」을 눌러요.</li><li>전투 스킬 바(1~4)는 스킬창 아래 LOADOUT에서 바꿔요.</li></ul>`],
  ['life','생활 숙련도',`<ul><li>농사·낚시·탐사·채광·제작·요리·세공은 각각 숙련도가 있어요. 경험치 100마다 1레벨, <b>최대 Lv.30</b>.</li><li>생활 화면에서 「다음 레벨까지」 남은 경험치를 볼 수 있어요.</li><li><b>낚시</b>: 레벨이 오를수록 새 어종이 나와요 (도감 18종).</li><li><b>탐사</b>: 5레벨마다 동시에 보낼 수 있는 탐사대가 1팀씩 늘어요 (최대 4팀).</li><li><b>농사</b>: Lv.6부터 수확량 +1.</li></ul>`],
  ['st','스태미나',`<ul><li>농사·낚시·탐사·채광을 할 때 스태미나를 써요. 최대 100.</li><li>가만히 있으면 <b>2.4초마다 1</b>씩 회복돼요 (다 차는 데 약 4분).</li><li>요리를 먹으면 바로 회복돼요 (가방 › 제작 › 요리, 또는 인벤토리에서 「먹기」).</li></ul>`],
- ['battle','전투 · 보스 패턴',`<ul><li>1~3 스킬 · 4 궁극기(게이지가 차면) · Space 회피 · Esc 일시정지.</li><li>보스가 기술을 쓰면 위에 이름과 대응법이 떠요.<br>· 내려찍기 · 꼬리 휩쓸기(2연타) · 돌진 · 백화 포자(중독) → <b>Space 회피</b><br>· 포효(SP 감소) · 재생(보스 회복) → <b>시전 차단</b> 스킬(관통·천둥의 심판·정화 등)<br>· 대지 진동 → 회피 불가, <b>방어·철벽·보호막</b>으로 버티기</li><li>보스 체력 50% 아래(PHASE 2)부터 기술이 잦아지고, 25% 아래에선 격노해 더 아파요.</li><li>중독은 「정화」로 풀 수 있어요.</li></ul>`],
+ ['battle','턴제 다이스 전투',`<ul><li>내 턴에 내 캐릭터 둘레의 <b>스킬을 고르면</b> 주사위 범위가 보여요. <b>주사위 굴리기</b>(Space)로 결과가 정해져요. 숫자키 1~7로도 고를 수 있어요.</li><li><b>주사위 눈 = (1+스탯) ~ (6+스탯)</b>. 스킬 계열의 스탯(장비 포함)만큼 최소·최대가 올라가요 — 검술: 근력 · 마법: 지능 · 수호: 체력 · 생명: 지능 · 유틸/회피: 민첩.</li><li>최대 눈이 나오거나 행운 확률에 걸리면 <b>치명타 ×1.5</b>. 무기의 공격력은 타격마다 피해를 더해요.</li><li>보스는 다음 턴에 쓸 기술을 <b>미리 예고</b>해요. 회피(민첩 주사위 10 이상) · 방어 · 철벽 · 보호막으로 대비하거나, 관통 사격 · 정화 · 천둥의 심판 · 시간 정지로 <b>시전을 차단</b>하세요.</li><li><b>호흡</b>(기본 스킬) · 명상으로 SP를 회복해요. 내 턴이 올 때마다 SP가 10%씩 차요.</li><li><b>아이템</b>: 응급 수액(HP 35%) · 고농축 수액(HP 70% · SP 30)을 쓸 수 있어요 (턴 소모).</li><li>집중 · 가속 · 시간 왜곡은 턴을 쓰지 않아요.</li><li><b>협동</b>: 파티장 → 파티원 순서로 각자 턴, 모두 끝나면 보스 턴. 전투 중에도 파티 채팅을 쓸 수 있어요 (Enter).</li><li><b>오늘의 보스</b>: 협동 전투 목록 맨 아래. 혼자 하루 3번 도전, 첫 처치 보상은 하루 1번 (글라디 · 보석 · 고농축 수액 · 경험치 250). 매일 다른 보스와 변이가 나와요.</li></ul>`],
  ['craft','제작 · 요리 · 세공',`<ul><li>제작 목록의 각 아이템 아래에 무엇에 쓰는지 설명이 있어요.</li><li><b>요리</b>: 재료 손질(칼이 점선을 지날 때 썰기) → 불 조절. 결과가 좋을수록 숙련도가 많이 올라요.</li><li><b>세공</b>: 원석 깎기(빛나는 면이 맞춰질 때 깎기) → 광내기(초록 구간에서 멈추기). 「완벽」이면 하나 더 나올 수 있어요.</li><li>「빨리 완성」은 미니게임 없이 보통 품질로 만들어요.</li></ul>`],
- ['seed','씨앗 · 물고기 도감',`<ul><li>감자 씨앗 말고는 <b>탐사에서 처음 발견해야</b> 농장·보급창에서 살 수 있어요. 탐사지마다 나오는 씨앗이 달라요.</li><li>물고기는 <b>직접 낚아야</b> 아카이브 › 물고기에 이름과 정보가 기록돼요.</li></ul>`],
+ ['seed','씨앗 · 장소 발견 · 도감',`<ul><li><b>낚시터 · 광맥</b>: 탐사대가 돌아올 때 새 장소를 발견해요 (늦어도 세 번째 귀환에는 반드시). 북쪽 숲 → 이끼 호수 · 버려진 유적 → 냉각수 배출구/유적 심층 광맥 · 호수 동굴 → 동굴 지하수/수정 동굴 · 안개 협곡 → 협곡 개울/절벽 광맥 · 별이 지는 언덕 → 별빛 해안/별똥 분화구.</li><li>아카이브의 <b>인물</b>은 스토리에서 만나면, <b>광물 · 작물</b>은 직접 얻으면 정보가 열려요.</li><li>감자 씨앗 말고는 <b>탐사에서 처음 발견해야</b> 농장·보급창에서 살 수 있어요. 탐사지마다 나오는 씨앗이 달라요.</li><li>물고기는 <b>직접 낚아야</b> 아카이브 › 물고기에 이름과 정보가 기록돼요.</li></ul>`],
  ['social','친구 · 관계 · 결혼',`<ul><li>친구와 인사하기·함께 전투로 친밀도를 쌓아 단짝(Lv.3)·연인·가족(Lv.5) 관계를 맺어요.</li><li><b>청혼</b>: 연인 · 친밀도 Lv.7 · 「약혼 반지」(세공 Lv.3)가 있으면 관계 창에서 청혼할 수 있어요. 받아들이면 약혼.</li><li><b>결혼식</b>: 지도 › <b>별빛 예배당</b>에서 날짜를 정하고 청첩장을 보내요. 식에서 두 사람이 서약하고 반지를 교환하면 부부가 되고 전용 「결혼 반지」를 받아요. 하객은 꽃잎·폭죽·박수로 축하할 수 있어요.</li></ul>`],
  ['trade','거래 · 우편',`<ul><li>거래소에 올린 물건이 팔리면 판매 대금이 <b>우편함</b>으로 와요.</li><li>1:1 거래는 두 사람 모두 잠금 → 확정해야 교환돼요.</li><li>선물·청첩장도 우편함으로 와요.</li></ul>`]
 ];
@@ -133,7 +193,18 @@ document.addEventListener('submit',e=>{ const f=e.target.closest('[data-pxbio]')
 document.addEventListener('input',e=>{ if(e.target.id==='pxBio'){ BIO.v=e.target.value; const c=document.querySelector('[data-pxbion]'); if(c) c.textContent=`${e.target.value.length} / 200` } });
 if(HW.on){ HW.on('screen',id=>{ if(id==='char') loadBio() }); HW.on('playerLoaded',()=>{ BIO.loaded=false }) }
 
+/* ---------------- 장소 발견 (탐사) ---------------- */
+const zone=k=>P.zones.includes(k);
+function findZones(k,route){ if(!k||zone(k)) return false; P.zpity[k]=(P.zpity[k]||0)+1; if(P.zpity[k]>=3||Math.random()<.45){ P.zones.push(k); save(); return true } save(); return false }
+/* ---------------- 오늘의 보스 ---------------- */
+const dayKey=()=>window.HW_DAILY?window.HW_DAILY.day:Math.floor((Date.now()+9*3600e3)/864e5);
+function daily(){ if(!P.daily||P.daily.d!==dayKey()) P.daily={d:dayKey(),tries:0,clr:false}; return {...P.daily} }
+function dailyTry(){ daily(); P.daily.tries++; save() }
+function dailyClear(){ daily(); if(P.daily.clr) return false; P.daily.clr=true; save(); return true }
+if(HW.on) HW.on('playerLoaded',()=>setTimeout(scanInv,500));
+
 window.HW_PX={get,set,gain,battleExp,charHTML,fish:fishCaught,seen,archiveSync,seedKnown,seedsFrom,help,get lv(){return P.clv},
+  gotItems,meet,zone,findZones,daily,dailyTry,dailyClear,
   get wed(){return P.wed}, setWed(w){ P.wed=w; save() }, levelFx};
 if(window.HW_PX_PENDING) set(window.HW_PX_PENDING); else API.setMyLv&&API.setMyLv(P.clv);
 })();

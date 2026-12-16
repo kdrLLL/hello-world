@@ -1191,6 +1191,16 @@ end; $$;
 grant execute on function public.hw_set_img(text) to authenticated;
 
 -- =====================================================
+-- 16) 캐릭터 레벨 — 프로필 · 시드 명단에 같은 레벨이 보이게
+-- =====================================================
+alter table public.hw_profiles add column if not exists lv integer not null default 1;
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname = 'hw_profiles_lv_ck') then
+    alter table public.hw_profiles add constraint hw_profiles_lv_ck check (lv between 1 and 30);
+  end if;
+end $$;
+
+-- =====================================================
 -- 6) 관리자 등록 — Authentication → Users → [Add user] 로 계정을 만든 뒤,
 --    아래 이메일을 그 계정 이메일로 바꿔서 이 한 줄만 다시 실행하세요.
 -- =====================================================

@@ -365,8 +365,8 @@ R.shop=()=>{
     ${row('특가 할인율',`<div class="hwa-line" style="margin:0"><input class="hwa-in sm" type="number" min="0" max="95" data-f="shop.dealOff" data-t="pct" value="${Math.round((s.dealOff??.3)*100)}"> %</div>`,'상품 상세에서 「오늘의 특가」로 지정한 상품 하나에 적용')}`)
   +sec(`상품 <em>${items.length}</em>`,`<div class="hwa-line">${search('상품 검색')}<select class="hwa-in sm" data-chg="shopFilter"><option value="">전체 분류</option>${cats.filter(c=>c!=='판매').map(c=>`<option ${c===A.shopCat?'selected':''}>${esc(c)}</option>`).join('')}</select></div>
     ${items.map(([p,i])=>{ const P=`shop.items.${i}`, k=kind(p);
-      return det(`shop-${i}`,`${p.img?thumb(p.img,'sm'):'<span class="hwa-th none sm">·</span>'}<b>${esc(p.n)}</b><span class="hwa-mut">${esc(p.cat)} · ${(p.cost||0).toLocaleString('ko-KR')}G</span>${p.deal?'<span class="hwa-badge pg">특가</span>':''}${p.rec?'<span class="hwa-badge">추천</span>':''}`,
-        row('이름',fIn(`${P}.n`,p.n))+row('분류',fSel(`${P}.cat`,p.cat,realCats.map(c=>[c,c])))+row('가격 (골드)',fIn(`${P}.cost`,p.cost,'','number'))+row('구매 제한',fIn(`${P}.limit`,p.limit??'','없음','number'),'0 또는 비우면 무제한')
+      return det(`shop-${i}`,`${p.img?thumb(p.img,'sm'):'<span class="hwa-th none sm">·</span>'}<b>${esc(p.n)}</b><span class="hwa-mut">${esc(p.cat)} · ${(p.cost||0).toLocaleString('ko-KR')} 글라디</span>${p.deal?'<span class="hwa-badge pg">특가</span>':''}${p.rec?'<span class="hwa-badge">추천</span>':''}`,
+        row('이름',fIn(`${P}.n`,p.n))+row('분류',fSel(`${P}.cat`,p.cat,realCats.map(c=>[c,c])))+row('가격 (글라디)',fIn(`${P}.cost`,p.cost,'','number'))+row('구매 제한',fIn(`${P}.limit`,p.limit??'','없음','number'),'0 또는 비우면 무제한')
         +(k==='item'?row('지급 아이템',fIn(`${P}.item`,p.item,'인벤토리 아이템 이름'))+row('수량',fIn(`${P}.qty`,p.qty??1,'','number')):'')
         +(k==='furn'?row('가구',fSel(`${P}.furn`,p.furn,furn.map(f=>[f,f])),'하우징 보관함에 들어가는 가구'):'')
         +(k==='bundle'?row('패키지 구성',`<textarea class="hwa-in mono" rows="3" data-json="${P}.bundle">${esc(JSON.stringify(p.bundle))}</textarea>`,'{"furn":{"의자":2},"item":{"목재":10}} 형식'):'')
@@ -480,7 +480,7 @@ function renderUsersLive(){ const el=$('#hwaUsersLive'); if(el) el.innerHTML=use
 function playersHTML(){
   if(U.err) return `<p class="hwa-err">${esc(U.err)}</p>`;
   const on=HW.presence||{}, banned=new Set(U.bans.map(b=>b.user_id));
-  return U.players.map(p=>`<div class="hwa-li" data-row><span class="hwa-dot ${on[p.user_id]?'on':''}"></span><b>${esc(p.nick||'(이름 없음)')}</b><span class="hwa-mut">${esc(p.email||'')}</span>${U.codeOf&&U.codeOf[p.user_id]?`<span class="hwa-badge" title="접속코드">${esc(U.codeOf[p.user_id])}</span>`:''}${banned.has(p.user_id)?'<span class="hwa-badge pg">제한 중</span>':''}<span class="hwa-mut">${p.last_seen?new Date(p.last_seen).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):''}</span><span class="hwa-sp"></span><button class="hwa-btn sm ghost" data-a="resetSave" data-u="${esc(p.user_id)}" data-n="${esc(p.nick||'')}" title="골드·가방·진행도를 지우고 처음부터 시작하게 함">진행 초기화</button><button class="hwa-btn sm danger" data-a="kick" data-u="${esc(p.user_id)}" data-n="${esc(p.nick||'')}">추방·차단</button></div>`).join('')||`<p class="hwa-mut">${U.loaded?'플레이어가 없습니다.':'불러오는 중…'}</p>`;
+  return U.players.map(p=>`<div class="hwa-li" data-row><span class="hwa-dot ${on[p.user_id]?'on':''}"></span><b>${esc(p.nick||'(이름 없음)')}</b><span class="hwa-mut">${esc(p.email||'')}</span>${U.codeOf&&U.codeOf[p.user_id]?`<span class="hwa-badge" title="접속코드">${esc(U.codeOf[p.user_id])}</span>`:''}${banned.has(p.user_id)?'<span class="hwa-badge pg">제한 중</span>':''}<span class="hwa-mut">${p.last_seen?new Date(p.last_seen).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):''}</span><span class="hwa-sp"></span><button class="hwa-btn sm ghost" data-a="resetSave" data-u="${esc(p.user_id)}" data-n="${esc(p.nick||'')}" title="글라디·가방·진행도를 지우고 처음부터 시작하게 함">진행 초기화</button><button class="hwa-btn sm danger" data-a="kick" data-u="${esc(p.user_id)}" data-n="${esc(p.nick||'')}">추방·차단</button></div>`).join('')||`<p class="hwa-mut">${U.loaded?'플레이어가 없습니다.':'불러오는 중…'}</p>`;
 }
 function bansHTML(){
   const nick=id=>(U.players.find(p=>p.user_id===id)||{}).nick||id.slice(0,8);
@@ -605,7 +605,7 @@ Object.assign(ACT,{
 R.start=()=>{
   const st=C().start||{}, items=st.items||[], furn=st.furn||[], names=API.itemNames(), fk=API.furnKeys();
   return sec('새 플레이어 시작값',`<p class="hwa-p">처음 들어온 사람은 진행도·가방·장비가 모두 비어 있는 상태로 시작하고, 여기서 정한 것만 받고 시작합니다. 이미 시작한 플레이어에게는 적용되지 않아요. (유저 탭의 <b>진행 초기화</b>로 다시 시작시킬 수 있습니다)</p>
-      ${row('시작 골드',fIn('start.gold',st.gold??0,'0','number'))}
+      ${row('시작 글라디',fIn('start.gold',st.gold??0,'0','number'))}
       ${row('시작 집',fSel('start.house',st.house||'town',API.houses()),'하우징에서 처음 갖고 있는 집 (가구는 비어 있음)')}`)
   +sec(`시작 아이템 <em>${items.length}</em>`,`<datalist id="hwaItemList">${names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
       ${items.map((r,i)=>`<div class="hwa-li" data-row><input class="hwa-in" list="hwaItemList" data-f="start.items.${i}.n" value="${esc(r.n||'')}" placeholder="아이템 이름"><input class="hwa-in sm" type="number" min="0" data-t="num" data-f="start.items.${i}.q" value="${esc(r.q??1)}" style="width:80px">${delBtn('start.items',i,'아이템')}</div>`).join('')||'<p class="hwa-mut">없음 — 빈 가방으로 시작합니다.</p>'}
@@ -616,7 +616,7 @@ R.start=()=>{
 Object.assign(ACT,{
   startAdd(b){ const st=C().start=C().start||{}; const k=b.dataset.k; (st[k]=st[k]||[]).push(k==='items'?{n:'회복 물약',q:1}:{n:API.furnKeys()[0],q:1}); commitRoot('start'); render() },
   async resetSave(b){ const id=b.dataset.u, n=b.dataset.n||'이 플레이어';
-    if(!await aconfirm(`「${n}」의 진행 상황(골드·가방·장비·스토리·생활·하우징)을 지우고 처음부터 시작하게 할까요?\n접속 중이면 잠깐 화면이 막힌 뒤 다시 들어오면 새로 시작합니다. 되돌릴 수 없습니다.`,'초기화',true)) return;
+    if(!await aconfirm(`「${n}」의 진행 상황(글라디·가방·장비·스토리·생활·하우징)을 지우고 처음부터 시작하게 할까요?\n접속 중이면 잠깐 화면이 막힌 뒤 다시 들어오면 새로 시작합니다. 되돌릴 수 없습니다.`,'초기화',true)) return;
     busy(true,'초기화 중…');
     try{ await bootDevice(id,'운영자가 진행 상황을 초기화했습니다. 30초 뒤 다시 접속하면 처음부터 시작합니다.'); await new Promise(r=>setTimeout(r,1500));
       const {error}=await HW.sb.from('hw_saves').delete().eq('user_id',id); if(error) throw error; toast(`${n}의 진행 상황을 초기화했습니다`) }
@@ -638,14 +638,14 @@ R.plaza=()=>{
   const at=Object.assign({},ATT_DEF,C().attend||{}), wb=Object.assign({},WB_DEF,C().weekly||{}), local=HW.localAdmin||!HW.online||!HW.sb;
   const num=(path,v)=>`<input class="hwa-in sm" type="number" min="0" data-t="num" data-f="${path}" value="${esc(v)}" style="width:120px">`;
   let h=sec('출석 체크 보상',`<p class="hwa-p">매일 출석하면 기본 보상, 연속 출석 7·14·28일째에 보너스(28일 주기로 반복).</p>
-      ${row('매일',num('attend.daily',at.daily)+' 골드')}${row('7일째 보너스',num('attend.b7',at.b7)+' 골드')}${row('14일째 보너스',num('attend.b14',at.b14)+' 골드')}${row('28일째 보너스',num('attend.b28',at.b28)+' 골드')}`)
+      ${row('매일',num('attend.daily',at.daily)+' 글라디')}${row('7일째 보너스',num('attend.b7',at.b7)+' 글라디')}${row('14일째 보너스',num('attend.b14',at.b14)+' 글라디')}${row('28일째 보너스',num('attend.b28',at.b28)+' 글라디')}`)
   +sec('주간 보스',`<p class="hwa-p">매주 월요일 0시(한국 시간)에 새 보스로 바뀌며, 협동 전투 보스들이 돌아가며 나옵니다. 모든 플레이어의 피해를 합쳐 체력을 깎아요.</p>
-      ${row('보스 체력',num('weekly.hp',wb.hp),'참여 인원에 맞춰 조절하세요 (1회 도전 피해 100~3,000)')}${row('하루 도전 횟수',num('weekly.tries',wb.tries),'저장 후 서버에도 바로 적용')}${row('참여 보상',num('weekly.part',wb.part)+' 골드')}${row('토벌 보상',num('weekly.kill',wb.kill)+' 골드')}
+      ${row('보스 체력',num('weekly.hp',wb.hp),'참여 인원에 맞춰 조절하세요 (1회 도전 피해 100~3,000)')}${row('하루 도전 횟수',num('weekly.tries',wb.tries),'저장 후 서버에도 바로 적용')}${row('참여 보상',num('weekly.part',wb.part)+' 글라디')}${row('토벌 보상',num('weekly.kill',wb.kill)+' 글라디')}
       ${local?'':PZ.boss?`<div class="hwa-kv" style="margin-top:10px"><span>이번 주</span><b>${esc(PZ.boss.week)}</b><span>누적 피해</span><b>${(PZ.boss.total||0).toLocaleString('ko-KR')} / ${(+wb.hp).toLocaleString('ko-KR')}</b><span>참여</span><b>${PZ.boss.players}명</b></div>
         <div class="hwa-acts"><button class="hwa-btn sm danger" data-a="bossReset">이번 주 기록 초기화</button><button class="hwa-btn sm" data-a="pzReload">새로고침</button></div>`:'<p class="hwa-mut">불러오는 중…</p>'}`);
   if(local) return h+sec('쿠폰',`<p class="hwa-p">쿠폰·라운지·랭킹·주간 보스는 Supabase를 연결해야 쓸 수 있어요.</p>`);
   h+=sec('쿠폰 만들기',`${row('코드',`<input class="hwa-in" id="cpCode" placeholder="비우면 자동 생성 (예: HELLOWORLD)" maxlength="32" style="text-transform:uppercase">`)}
-      ${row('골드',`<input class="hwa-in sm" id="cpGold" type="number" min="0" value="500" style="width:120px">`)}
+      ${row('글라디',`<input class="hwa-in sm" id="cpGold" type="number" min="0" value="500" style="width:120px">`)}
       ${row('아이템',`<input class="hwa-in" id="cpItems" list="hwaItemList2" placeholder="예: 회복 물약×3, 목재×10">`,'쉼표로 여러 개')}
       <datalist id="hwaItemList2">${API.itemNames().map(n=>`<option value="${esc(n)}×1">`).join('')}</datalist>
       ${row('선착순',`<input class="hwa-in sm" id="cpMax" type="number" min="0" placeholder="무제한" style="width:120px">`,'비우면 무제한 · 계정당 1번')}
@@ -653,7 +653,7 @@ R.plaza=()=>{
       ${row('메모',`<input class="hwa-in" id="cpMemo" placeholder="예: 오픈 기념">`)}
       <div class="hwa-acts"><button class="hwa-btn pri" data-a="cpAdd">쿠폰 만들기</button></div>`)
   +sec(`쿠폰 목록 <em>${(PZ.coupons||[]).length}</em>`,PZ.err?`<p class="hwa-err">${esc(PZ.err)}</p>`:!PZ.coupons?'<p class="hwa-mut">불러오는 중…</p>':PZ.coupons.map(c=>{ const exp=c.expires_at&&new Date(c.expires_at)<=new Date(), r=c.reward||{};
-      return `<div class="hwa-li" data-row><code class="hwa-code">${esc(c.code)}</code><span style="flex:1;min-width:0"><b style="font-size:12px">${[r.gold?`${r.gold.toLocaleString('ko-KR')}G`:'',itemsTxt(r.items)].filter(Boolean).join(' · ')||'보상 없음'}</b><br><small class="hwa-mut">${c.uses}${c.max_uses?` / ${c.max_uses}`:''}명 사용 · ${c.expires_at?(exp?'만료됨':'~'+new Date(c.expires_at).toLocaleDateString('ko-KR')):'무기한'}${c.memo?' · '+esc(c.memo):''}</small></span>
+      return `<div class="hwa-li" data-row><code class="hwa-code">${esc(c.code)}</code><span style="flex:1;min-width:0"><b style="font-size:12px">${[r.gold?`${r.gold.toLocaleString('ko-KR')} 글라디`:'',itemsTxt(r.items)].filter(Boolean).join(' · ')||'보상 없음'}</b><br><small class="hwa-mut">${c.uses}${c.max_uses?` / ${c.max_uses}`:''}명 사용 · ${c.expires_at?(exp?'만료됨':'~'+new Date(c.expires_at).toLocaleDateString('ko-KR')):'무기한'}${c.memo?' · '+esc(c.memo):''}</small></span>
         <label class="hwa-chk"><input type="checkbox" data-chg="cpToggle" data-c="${esc(c.code)}" ${c.active?'checked':''}> 사용</label><button class="hwa-btn sm" data-a="codeCopyRaw" data-c="${esc(c.code)}">복사</button><button class="hwa-ib del" data-a="cpDel" data-c="${esc(c.code)}" aria-label="삭제">✕</button></div>` }).join('')||'<p class="hwa-mut">아직 쿠폰이 없어요.</p>')
   +sec('라운지 · 방명록 관리',`<p class="hwa-p">관리자로 로그인한 상태에서는 광장 › 라운지의 모든 글과, 플레이어 프로필의 모든 방명록에 삭제(✕) 버튼이 보입니다. 문제 있는 유저는 유저 탭에서 추방하면 글도 쓸 수 없어요.</p><div class="hwa-acts"><button class="hwa-btn" data-a="go" data-go="plaza">광장 보기</button></div>`);
   return h;
@@ -664,7 +664,7 @@ Object.assign(ACT,{
     const {error}=await HW.sb.from('hw_boss_hits').delete().eq('week',PZ.boss.week); if(error) toast('실패: '+error.message); else toast('이번 주 기록을 초기화했습니다'); loadPlazaAdmin(true) },
   async cpAdd(){ let code=($('#cpCode').value||'').trim().toUpperCase().replace(/\s+/g,''); if(!code){ const a=new Uint32Array(8); crypto.getRandomValues(a); code=[...a].map(x=>CODE_ABC[x%CODE_ABC.length]).join('') }
     const gold=Math.max(0,+$('#cpGold').value||0), items=parseItems($('#cpItems').value), max=+$('#cpMax').value||null, d=+$('#cpExp').value;
-    if(!gold&&!items.length) return toast('골드나 아이템 중 하나는 넣어 주세요');
+    if(!gold&&!items.length) return toast('글라디나 아이템 중 하나는 넣어 주세요');
     const {error}=await HW.sb.from('hw_coupons').insert({code,reward:{gold,items},max_uses:max,expires_at:d?new Date(Date.now()+d*864e5).toISOString():null,memo:$('#cpMemo').value.trim()||null});
     if(error) return toast(error.message.includes('duplicate')?'이미 있는 코드입니다':'실패: '+error.message);
     toast(`쿠폰 ${code}을(를) 만들었습니다`); copyText(code); loadPlazaAdmin(true) },

@@ -109,7 +109,7 @@ function attend(){
   if(cyc===7) bonus=+cfg.b7||0; if(cyc===14) bonus=+cfg.b14||0; if(cyc===28) bonus=+cfg.b28||0;
   API.addGold((+cfg.daily||0)+bonus);
   window.HW_ev('att',1);
-  say(`출석 완료! ${S.att.streak}일 연속 · ${fmt(+cfg.daily||0)} 골드${bonus?` + 연속 보너스 ${fmt(bonus)} 골드`:''}`);
+  say(`출석 완료! ${S.att.streak}일 연속 · ${fmt(+cfg.daily||0)} 글라디${bonus?` + 연속 보너스 ${fmt(bonus)} 글라디`:''}`);
   window.SFX&&window.SFX('coin'); save(); publishProfile(); render(); badge();
 }
 function attendHTML(){
@@ -124,7 +124,7 @@ function attendHTML(){
       <div class="pl-cal">${cells.join('')}</div></div>
     <div class="pl-card pl-att-side">
       <small class="eyebrow">STREAK</small><div class="pl-big"><b>${S.att.streak}</b>일 연속</div>
-      <p class="pl-mut">매일 출석하면 <b>${fmt(cfg.daily)} 골드</b>, 연속 출석 7·14·28일째엔 보너스를 받아요. 하루라도 빠지면 처음부터 다시 셉니다.</p>
+      <p class="pl-mut">매일 출석하면 <b>${fmt(cfg.daily)} 글라디</b>, 연속 출석 7·14·28일째엔 보너스를 받아요. 하루라도 빠지면 처음부터 다시 셉니다.</p>
       <div class="pl-ms">${ms.map(([d,g])=>`<div class="${cyc>=d?'on':''}"><span>${d}일</span><b>+${fmt(g)}</b></div>`).join('')}</div>
       <button class="btn solid pl-go" data-plattend ${done?'disabled':''}>${done?'오늘 출석 완료':'출석 체크하기'}</button>
       <small class="pl-mut">이번 달 출석 ${S.att.days.filter(d=>d.startsWith(`${y}-${pad(m+1)}`)).length}일</small></div></div>`;
@@ -133,13 +133,13 @@ function attendHTML(){
 /* ---------------- 퀘스트 화면 ---------------- */
 function questRow(q,daily){ const v=qv(q,daily), ok=v>=q.g, got=(daily?S.q.dc:S.q.wc)[q.id];
   return `<div class="pl-q ${got?'got':ok?'ok':''}"><div><b>${esc(q.t)}</b><div class="pl-bar"><i style="width:${Math.round(v/q.g*100)}%"></i></div><small class="mono">${v} / ${q.g}</small></div>
-    <span class="tag">${fmt(q.gold)} 골드</span>${got?'<span class="mono pl-mut">수령 완료</span>':`<button class="btn sm ${ok?'solid':''}" data-plq="${q.id}" data-d="${daily?1:0}" ${ok?'':'disabled'}>${ok?'받기':'진행 중'}</button>`}</div>` }
+    <span class="tag">${fmt(q.gold)} 글라디</span>${got?'<span class="mono pl-mut">수령 완료</span>':`<button class="btn sm ${ok?'solid':''}" data-plq="${q.id}" data-d="${daily?1:0}" ${ok?'':'disabled'}>${ok?'받기':'진행 중'}</button>`}</div>` }
 function questHTML(){
   rollover(); const ds=todays(), ws=weeks(), allDone=ds.every(q=>S.q.dc[q.id]);
   const left=(()=>{ const n=new Date(), e=new Date(n); e.setHours(24,0,0,0); const s=Math.floor((e-n)/1000); return `${Math.floor(s/3600)}시간 ${Math.floor(s%3600/60)}분` })();
   return `<div class="pl-split"><div class="pl-card"><div class="pl-h"><div><small class="eyebrow">DAILY QUEST</small><h3>오늘의 퀘스트</h3></div><small class="mono pl-mut">초기화까지 ${left}</small></div>
       ${ds.map(q=>questRow(q,1)).join('')}
-      <div class="pl-q all ${S.q.dc.all?'got':allDone?'ok':''}"><div><b>오늘의 퀘스트 모두 완료</b><small class="pl-mut">위 퀘스트 보상을 모두 받으면 추가 보상</small></div><span class="tag inv">${fmt(DALL_GOLD)} 골드</span>${S.q.dc.all?'<span class="mono pl-mut">수령 완료</span>':`<button class="btn sm ${allDone?'solid':''}" data-plqall ${allDone?'':'disabled'}>${allDone?'받기':'진행 중'}</button>`}</div></div>
+      <div class="pl-q all ${S.q.dc.all?'got':allDone?'ok':''}"><div><b>오늘의 퀘스트 모두 완료</b><small class="pl-mut">위 퀘스트 보상을 모두 받으면 추가 보상</small></div><span class="tag inv">${fmt(DALL_GOLD)} 글라디</span>${S.q.dc.all?'<span class="mono pl-mut">수령 완료</span>':`<button class="btn sm ${allDone?'solid':''}" data-plqall ${allDone?'':'disabled'}>${allDone?'받기':'진행 중'}</button>`}</div></div>
     <div class="pl-card"><div class="pl-h"><div><small class="eyebrow">WEEKLY QUEST · ${esc(isoWeek())}</small><h3>주간 퀘스트</h3></div><small class="mono pl-mut">월요일 0시 초기화</small></div>
       ${ws.map(q=>questRow(q,0)).join('')}
       ${online()?'':'<p class="pl-mut">로그인하면 라운지·방명록·주간 보스 퀘스트도 나와요.</p>'}</div></div>`;
@@ -148,7 +148,7 @@ function claimQuest(id,daily){
   const q=(daily?DAILY:WEEKLY).find(x=>x.id===id); if(!q) return; const box=daily?S.q.dc:S.q.wc;
   if(box[id]||qv(q,daily)<q.g) return; box[id]=Date.now(); API.addGold(q.gold);
   if(daily) window.HW_ev('dq',1);
-  say(`퀘스트 보상 ${fmt(q.gold)} 골드`); window.SFX&&window.SFX('coin'); save(); render(); badge();
+  say(`퀘스트 보상 ${fmt(q.gold)} 글라디`); window.SFX&&window.SFX('coin'); save(); render(); badge();
 }
 
 /* ---------------- 주간 보스 ---------------- */
@@ -170,8 +170,8 @@ function bossHTML(){
       <div class="pl-kv"><span>참여 인원</span><b>${fmt(BOSS.players)}명</b><span>내 누적 피해</span><b>${fmt(BOSS.my)}</b><span>오늘 남은 도전</span><b>${BOSS.tries_left} / ${BOSS.tries}</b></div>
       <div class="pl-acts"><button class="btn solid pl-go" data-plboss ${BOSS.tries_left>0&&!dead?'':'disabled'}>${dead?'이번 주 토벌 완료':BOSS.tries_left>0?'도전하기 →':'오늘 도전 끝 (내일 다시)'}</button></div>
       <p class="pl-mut">보스와 협동 전투를 치르면 결과에 따라 피해가 기록돼요. 빨리 이길수록 큰 피해(최대 3,000), 져도 깎은 만큼 기록됩니다.</p>
-      <div class="pl-rw"><div class="${canPart?'ok':''}"><span>참여 보상</span><b>${fmt(cfg.part)} 골드</b>${S.wb.part[wk]?'<small class="mono">수령 완료</small>':`<button class="btn sm ${canPart?'solid':''}" data-plbr="part" ${canPart?'':'disabled'}>받기</button>`}</div>
-        <div class="${canKill?'ok':''}"><span>토벌 보상</span><b>${fmt(cfg.kill)} 골드</b>${S.wb.kill[wk]?'<small class="mono">수령 완료</small>':`<button class="btn sm ${canKill?'solid':''}" data-plbr="kill" ${canKill?'':'disabled'}>받기</button>`}</div></div></div>
+      <div class="pl-rw"><div class="${canPart?'ok':''}"><span>참여 보상</span><b>${fmt(cfg.part)} 글라디</b>${S.wb.part[wk]?'<small class="mono">수령 완료</small>':`<button class="btn sm ${canPart?'solid':''}" data-plbr="part" ${canPart?'':'disabled'}>받기</button>`}</div>
+        <div class="${canKill?'ok':''}"><span>토벌 보상</span><b>${fmt(cfg.kill)} 글라디</b>${S.wb.kill[wk]?'<small class="mono">수령 완료</small>':`<button class="btn sm ${canKill?'solid':''}" data-plbr="kill" ${canKill?'':'disabled'}>받기</button>`}</div></div></div>
     <div class="pl-card"><div class="pl-h"><div><small class="eyebrow">TOP DAMAGE</small><h3>이번 주 기여 순위</h3></div><button class="btn sm ghost" data-plreload>새로고침</button></div>
       ${(BOSS.top||[]).map((t,i)=>`<button class="pl-rank" data-plprof="${esc(t.user_id)}"><em>${i+1}</em><b>${esc(t.nick||'이름 없는 기록자')}</b><span class="mono">${fmt(t.dmg)}</span></button>`).join('')||'<p class="pl-mut">아직 아무도 도전하지 않았어요. 첫 번째가 되어 보세요!</p>'}</div></div>`;
 }
@@ -191,7 +191,7 @@ window.HW_storyLose=()=>{ if(RET){ RET=false; tab='boss'; API.go('plaza'); retur
 window.HW_storyLeave=()=>{ if(window.HW_WEEKLY&&document.body.dataset.screen!=='battle') window.HW_WEEKLY=null; sv&&sv() };
 function claimBoss(k){ const cfg=weeklyCfg(), wk=BOSS&&BOSS.week; if(!wk) return; const g=k==='part'?+cfg.part:+cfg.kill;
   if(S.wb[k][wk]) return; if(k==='part'&&!(BOSS.my>0)) return; if(k==='kill'&&!(BOSS.total>=cfg.hp&&BOSS.my>0)) return;
-  S.wb[k][wk]=Date.now(); API.addGold(g); say(`${k==='part'?'참여':'토벌'} 보상 ${fmt(g)} 골드`); window.SFX&&window.SFX('coin'); save(); render() }
+  S.wb[k][wk]=Date.now(); API.addGold(g); say(`${k==='part'?'참여':'토벌'} 보상 ${fmt(g)} 글라디`); window.SFX&&window.SFX('coin'); save(); render() }
 
 /* ---------------- 라운지 ---------------- */
 let LOUNGE=null, lgCh=null, lgBusy=false;
@@ -226,7 +226,7 @@ async function postLounge(f){
 }
 
 /* ---------------- 랭킹 ---------------- */
-const RANKS=[['ach_pts','업적 점수','점'],['gold','골드','G'],['wins','전투 승리','승'],['story','스토리','화'],['hearts','하트','♥'],['streak','연속 출석','일'],['boss','주간 보스','']];
+const RANKS=[['ach_pts','업적 점수','점'],['gold','글라디','글라디'],['wins','전투 승리','승'],['story','스토리','화'],['hearts','하트','♥'],['streak','연속 출석','일'],['boss','주간 보스','']];
 let rkTab='ach_pts', RK={};
 async function loadRank(k){
   if(!online()) return;
@@ -259,7 +259,7 @@ async function useCoupon(f){
   try{ const r=await rpc('hw_redeem_coupon',{p_code:c}); if(!r.ok) return say(CP_MSG[r.reason]||'쿠폰을 쓸 수 없어요');
     const rw=r.reward||{}, items={}; (rw.items||[]).forEach(x=>{ if(x&&x.n) items[x.n]=(items[x.n]||0)+(+x.q||1) });
     if(rw.gold) API.addGold(+rw.gold); if(Object.keys(items).length) API.addItems(items);
-    f.c.value=''; say(`쿠폰 보상: ${[rw.gold?`${fmt(rw.gold)} 골드`:'',...Object.entries(items).map(([k,v])=>`${k} ×${v}`)].filter(Boolean).join(', ')||'받았어요'}`); window.SFX&&window.SFX('coin'); save() }
+    f.c.value=''; say(`쿠폰 보상: ${[rw.gold?`${fmt(rw.gold)} 글라디`:'',...Object.entries(items).map(([k,v])=>`${k} ×${v}`)].filter(Boolean).join(', ')||'받았어요'}`); window.SFX&&window.SFX('coin'); save() }
   catch(e){ say('실패: '+(e.message||e)) }
 }
 
@@ -312,7 +312,7 @@ function giftForm(uid,nick){
   const opt=`<option value="">아이템 선택</option>${own.map(([k,v])=>`<option value="${esc(k)}">${esc(k)} (보유 ${v})</option>`).join('')}`;
   box.innerHTML=`<form class="pl-gift" data-plgiftform data-uid="${esc(uid)}"><small class="eyebrow">GIFT → ${esc(nick)}</small>
     <div class="pl-gift-rows">${[0,1,2].map(i=>`<div class="pl-acts"><select name="i${i}" aria-label="아이템 ${i+1}">${opt}</select><input name="q${i}" type="number" min="1" value="1" aria-label="수량"></div>`).join('')}</div>
-    <label class="pl-acts"><span class="pl-mut">골드</span><input name="g" type="number" min="0" max="${Math.min(100000,s.gold||0)}" value="0"><span class="pl-mut">보유 ${fmt(s.gold||0)}</span></label>
+    <label class="pl-acts"><span class="pl-mut">글라디</span><input name="g" type="number" min="0" max="${Math.min(100000,s.gold||0)}" value="0"><span class="pl-mut">보유 ${fmt(s.gold||0)}</span></label>
     <input name="m" maxlength="80" placeholder="함께 보낼 한마디 (80자, 선택)">
     <div class="pl-acts"><small class="pl-mut">받는 사람의 우편함으로 바로 도착해요 · 하루 20번까지</small><button class="btn solid">보내기</button></div></form>`;
   box.querySelector('select').focus();
@@ -321,8 +321,8 @@ async function sendGift(f){
   const uid=f.dataset.uid, s=API.getState(), items={};
   for(let i=0;i<3;i++){ const k=f['i'+i].value, q=Math.floor(+f['q'+i].value||0); if(!k) continue; if(q<1||q>999) return say('수량은 1~999개로 정해 주세요'); items[k]=(items[k]||0)+q }
   for(const [k,q] of Object.entries(items)) if((s.inv[k]||0)<q) return say(`${k}이(가) 부족해요 (보유 ${s.inv[k]||0})`);
-  const g=Math.floor(+f.g.value||0); if(g<0||g>100000) return say('골드는 0~100,000까지 보낼 수 있어요'); if(g>(s.gold||0)) return say('골드가 부족해요');
-  if(!g&&!Object.keys(items).length) return say('보낼 아이템이나 골드를 골라 주세요');
+  const g=Math.floor(+f.g.value||0); if(g<0||g>100000) return say('글라디는 0~100,000까지 보낼 수 있어요'); if(g>(s.gold||0)) return say('글라디가 부족해요');
+  if(!g&&!Object.keys(items).length) return say('보낼 아이템이나 글라디를 골라 주세요');
   const btn=f.querySelector('.btn.solid'); btn.disabled=true;
   const neg={}; Object.entries(items).forEach(([k,q])=>neg[k]=-q);
   API.addItems(neg); if(g) API.addGold(-g);                         /* 먼저 빼 두고, 실패하면 돌려줌 */
@@ -337,7 +337,7 @@ async function loadGifts(){
   if(!online()) return 0;
   try{ const {data,error}=await HW.sb.from('hw_gifts').select('id,from_id,nick,gold,items,msg,created_at').eq('to_id',HW.user.id).is('claimed_at',null).order('created_at',{ascending:false}).limit(50); if(error) throw error;
     const M=API.mails; let added=0;
-    (data||[]).forEach(x=>{ if(M.some(m=>m.gid===x.id)) return; const items={...(x.items||{})}; if(x.gold) items['골드']=x.gold;
+    (data||[]).forEach(x=>{ if(M.some(m=>m.gid===x.id)) return; const items={...(x.items||{})}; if(x.gold) items['글라디']=x.gold;
       const d=new Date(x.created_at); M.unshift({gid:x.id,from:x.nick||'이름 없는 기록자',t:`${x.nick||'누군가'}의 선물`,body:x.msg||'선물이 도착했어요.',items,exp:`${d.getMonth()+1}.${d.getDate()}`,read:false,got:false}); added++ });
     if(added) API.refreshMail(); return added;
   }catch(e){ return 0 }
@@ -384,7 +384,7 @@ document.addEventListener('click',async e=>{
   if(d.pltab){ tab=d.pltab; if(tab==='boss') BOSS=null; if(tab==='lounge'&&Array.isArray(LOUNGE)) loadLounge(); if(tab==='rank') RK={}; render(); return }
   if('plattend' in d){ attend(); return }
   if(d.plq){ claimQuest(d.plq,d.d==='1'); return }
-  if('plqall' in d){ if(S.q.dc.all||!todays().every(q=>S.q.dc[q.id])) return; S.q.dc.all=Date.now(); API.addGold(DALL_GOLD); say(`일일 퀘스트 완료 보상 ${fmt(DALL_GOLD)} 골드`); window.SFX&&window.SFX('coin'); save(); render(); badge(); return }
+  if('plqall' in d){ if(S.q.dc.all||!todays().every(q=>S.q.dc[q.id])) return; S.q.dc.all=Date.now(); API.addGold(DALL_GOLD); say(`일일 퀘스트 완료 보상 ${fmt(DALL_GOLD)} 글라디`); window.SFX&&window.SFX('coin'); save(); render(); badge(); return }
   if('plboss' in d){ startBoss(); return }
   if(d.plbr){ claimBoss(d.plbr); return }
   if('plreload' in d){ BOSS=null; render(); return }

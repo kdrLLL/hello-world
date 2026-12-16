@@ -207,7 +207,7 @@ function renderHeaders(){
         <button class="mark" data-go="title" aria-label="타이틀로"><b>HW</b></button>
         <small>Hello<br>World<br>Online</small></div>
       <nav class="nav" aria-label="주요 메뉴">${navBtns(cur)}</nav>
-      <div class="res"><span class="online">접속 1,204</span><button class="chip" data-go="shop" aria-label="골드 · 상점으로"><i></i><span data-gold>12,480</span></button>
+      <div class="res"><span class="online">접속 1,204</span><button class="chip" data-go="shop" aria-label="글라디 · 상점으로"><i></i><span data-gold>12,480</span></button>
         <button class="icon-btn" data-go="custom" aria-label="캐릭터 꾸미기"><svg width="18" height="20" viewBox="0 0 9 10" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M2 0h5v1h1v4H7v1H2V5H1V1h1zM3 3h1v1H3zM5 3h1v1H5zM1 7h7v3H1z" fill-rule="evenodd"/></svg></button><button class="icon-btn" data-go="social" aria-label="채팅·친구"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5H20V16H10L5 20V16H4Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 10H16M8 13H13" stroke="currentColor" stroke-width="1.6"/></svg></button><button class="icon-btn" data-go="skillwin" aria-label="스킬창"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3L5 13H11L10 21L19 10H13Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button><button class="icon-btn" data-open="mail" aria-label="우편" data-anno="우편함(공지와 분리). 받지 않은 보상 수 배지"><svg width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><rect x=".75" y=".75" width="18.5" height="14.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M1 1.5l9 7 9-7" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span class="badge" data-mailbadge></span></button><button class="icon-btn" data-go="char" data-chtab="inv" aria-label="인벤토리">가방</button><button class="icon-btn" data-sndbtn aria-label="사운드 설정">${sndIcon()}</button><button class="icon-btn" data-open="settings" aria-label="설정"><span class="gear">⚙</span></button></div>
     </header>`;
   });
@@ -511,7 +511,7 @@ function renderFarm(){
   $('#lgBody').innerHTML=`<div class="fm-seeds" role="radiogroup" aria-label="심을 씨앗">${CROPS.map(([n,m,pr,col])=>`<button class="fm-seed ${n===fmSeed?'on':''}" role="radio" aria-checked="${n===fmSeed}" data-fmseed="${n}">
       <i style="background:${col}"></i><b>${n}</b><small>${m>=60?`${m/60}시간`:`${m}분`} · 씨앗 ${INV[n+' 씨앗']||0}</small></button>`).join('')}</div>
     <div class="fm-bar"><span class="mono">선택: <b>${fmSeed} 씨앗</b> · 보유 ${INV[fmSeed+' 씨앗']||0}${sp}</span>
-      <button class="btn sm" data-fmbuy="5">씨앗 5개 구매 · ${fmt(cropOf(fmSeed)[2]*5)} G</button>
+      <button class="btn sm" data-fmbuy="5">씨앗 5개 구매 · ${fmt(cropOf(fmSeed)[2]*5)} 글라디</button>
       <label class="fm-fert"><input type="checkbox" id="fmFert" ${fmFert?'checked':''} ${has('비료')?'':'disabled'}> 비료 사용 (시간 절반 · 보유 ${INV['비료']||0})</label>
       <button class="btn sm solid" data-fmall>다 자란 작물 모두 수확</button></div>
     <div class="fm-grid" id="fmGrid">${LGS.plots.map((p,i)=>plotHTML(p,i)).join('')}</div>
@@ -519,7 +519,7 @@ function renderFarm(){
 }
 function plotHTML(p,i){
   if(p.lock){ const k=LGS.plots.filter(x=>x.lock).indexOf(p); const first=LGS.plots.findIndex(x=>x.lock)===i;
-    return `<button class="fm-plot lock" data-fmplot="${i}" ${first?'':'disabled'}>${plotSVG(p)}<b>${first?`밭 확장 · ${fmt(PLOT_COST[k]||2500)} G`:'잠김'}</b></button>` }
+    return `<button class="fm-plot lock" data-fmplot="${i}" ${first?'':'disabled'}>${plotSVG(p)}<b>${first?`밭 확장 · ${fmt(PLOT_COST[k]||2500)} 글라디`:'잠김'}</b></button>` }
   if(!p.c) return `<button class="fm-plot empty" data-fmplot="${i}"><span class="fm-no mono">${pad(i+1)}</span><b>+ ${fmSeed} 심기</b></button>`;
   const left=p.at+p.dur-NOW(), done=left<=0;
   return `<button class="fm-plot ${done?'ready':'grow'}" data-fmplot="${i}"><span class="fm-no mono">${pad(i+1)}${p.fert?' · 비료':''}</span>${plotSVG(p)}<b>${p.c}</b>
@@ -528,8 +528,8 @@ function plotHTML(p,i){
 function plotClick(i){
   const p=LGS.plots[i];
   if(p.lock){ const k=LGS.plots.filter(x=>x.lock).indexOf(p), cost=PLOT_COST[k]||2500;
-    if(WALLET.gold<cost) return toast('골드가 부족합니다');
-    return ask(`밭 한 칸을 ${fmt(cost)} 골드에 확장합니다.`,()=>{WALLET.gold-=cost;renderWallet();delete p.lock;lgSave();toast('밭이 넓어졌습니다');open('lfGame')}) }
+    if(WALLET.gold<cost) return toast('글라디가 부족합니다');
+    return ask(`밭 한 칸을 ${fmt(cost)} 글라디에 확장합니다.`,()=>{WALLET.gold-=cost;renderWallet();delete p.lock;lgSave();toast('밭이 넓어졌습니다');open('lfGame')}) }
   if(!p.c){ const sd=fmSeed+' 씨앗'; if(!has(sd)) return toast(`${sd}이 없습니다 — 위에서 구매하세요`); if(!useSt(3)) return;
     const fert=fmFert&&has('비료'); INV[sd]--; if(fert) INV['비료']--;
     Object.assign(p,{c:fmSeed,at:NOW(),dur:growMs(fmSeed,fert),fert}); SFX('plant'); if(!has('비료')) fmFert=false; lgSave(); gainExp('farm',2); renderLg(); lgRefreshOuter(); return }
@@ -635,7 +635,7 @@ function exClaim(){ const E=LGS.ex; if(!E||NOW()<E.at+E.dur) return; const r=ROU
   const roll=()=>r.loot.forEach(([n,a,b])=>{const q=a+Math.floor(Math.random()*(b-a+1)); if(q) got[n]=(got[n]||0)+q});
   roll(); if(has('탐사 지도')) roll(); const g=r.m*8; WALLET.gold+=g; renderWallet();
   addItems(got); SFX('ok'); gainExp('explore',r.m/2); LGS.ex=null; lgSave(); renderLg(); lgRefreshOuter();
-  ask(`${r.n} 탐사 귀환!\n획득: ${itemsTxt(got)||'없음'}\n여비 정산 +${fmt(g)} 골드`,()=>{},'EXPEDITION',true) }
+  ask(`${r.n} 탐사 귀환!\n획득: ${itemsTxt(got)||'없음'}\n여비 정산 +${fmt(g)} 글라디`,()=>{},'EXPEDITION',true) }
 
 /* ---------- 채광 (두드리기 미니게임) ---------- */
 const VEINS=[{n:'얕은 광맥',hp:12,ores:['철광석','구리광석','석탄'],gem:.08,gems:['자수정 원석','청옥 원석']},
@@ -704,7 +704,7 @@ document.addEventListener('click',e=>{
   if(FS.phase==='game'&&e.target.closest('#fsLake')){ fishHook(); return }
   const t=e.target.closest('button'); if(!t||!t.closest('#lfGame')) return; const d=t.dataset;
   if(d.fmseed){ fmSeed=d.fmseed; renderFarm() }
-  else if(d.fmbuy){ const c=cropOf(fmSeed)[2]*5; if(WALLET.gold<c) return toast('골드가 부족합니다'); WALLET.gold-=c; renderWallet(); INV[fmSeed+' 씨앗']=(INV[fmSeed+' 씨앗']||0)+5; toast(`${fmSeed} 씨앗 5개 구매 (-${fmt(c)} G)`); renderFarm() }
+  else if(d.fmbuy){ const c=cropOf(fmSeed)[2]*5; if(WALLET.gold<c) return toast('글라디가 부족합니다'); WALLET.gold-=c; renderWallet(); INV[fmSeed+' 씨앗']=(INV[fmSeed+' 씨앗']||0)+5; toast(`${fmSeed} 씨앗 5개 구매 (-${fmt(c)} 글라디)`); renderFarm() }
   else if(d.fmplot!=null){ plotClick(+d.fmplot) }
   else if('fmall' in d){ const r=LGS.plots.map((p,i)=>p.c&&NOW()>=p.at+p.dur?i:-1).filter(i=>i>=0); r.length?harvest(r):toast('아직 다 자란 작물이 없습니다') }
   else if(t.id==='fsCast'){ if(e.detail===0&&performance.now()-fsKeyT<500) return; fishCast() }
@@ -1179,7 +1179,7 @@ function renderInv(){
       ${Array.from({length:Math.max(0,(ivCat==='전체'?CAP:Math.ceil(L.length/8)*8||8)-L.length)},()=>'<span class="iv void"></span>').join('')}</div></div>
     <aside class="iv-det">${it?`<div class="ph iv-big"><span>IT</span></div><b class="nm" hidden>${esc(ivSel)}</b><div class="eyebrow">${it.cat}${it.slot?' · '+EQ_SLOT[it.slot]:''}</div><h3>${esc(ivSel)}</h3><p>${it.d}</p>
       ${it.st?`<div class="mats">${Object.entries(it.st).map(([k,v])=>`<span class="tag">${({atk:'공격력',def:'방어력',...Object.fromEntries(Object.entries(STAT_N).map(([a,[n]])=>[a,n]))})[k]} ${v>0?'+':''}${v}</span>`).join('')}</div>`:''}
-      <dl class="kv"><dt>보유</dt><dd>${INV[ivSel]}개</dd><dt>판매가</dt><dd>${it.price} 골드</dd></dl>
+      <dl class="kv"><dt>보유</dt><dd>${INV[ivSel]}개</dd><dt>판매가</dt><dd>${it.price} 글라디</dd></dl>
       <div class="rl-acts">${it.slot?`<button class="btn solid sm" data-equip="${esc(ivSel)}">장착${EQ[it.slot]?` (${esc(EQ[it.slot])} 교체)`:''}</button>`:''}
         ${it.use?`<button class="btn solid sm" data-useitem="${esc(ivSel)}">사용</button>`:''}${it.cat==='소모품'&&!it.use?`<button class="btn sm" disabled title="전투 중에만 사용">전투 전용</button>`:''}
         <button class="btn sm" data-sellitem="${esc(ivSel)}">1개 판매</button><button class="btn ghost sm" data-dropitem="${esc(ivSel)}">버리기</button></div>`
@@ -1224,7 +1224,7 @@ function charClick(t,d){
   if(d.uneq){ const n=EQ[d.uneq]; if(n){ INV[n]=(INV[n]||0)+1; EQ[d.uneq]=null; toast(`${n} 해제`); renderChar() } return true }
   if(d.useitem&&ITEM[d.useitem]?.eat){ const n=d.useitem; if(st>=100){toast('스태미나가 이미 가득 찼습니다');return true} INV[n]--; const b0=st; st=Math.min(100,st+ITEM[n].eat); toast(`${n}을(를) 먹었습니다 — 스태미나 +${Math.round(st-b0)}`); renderInv(); return true }
   if(d.useitem){ const n=d.useitem; INV[n]--; ACTS.fish.exp+=15; levelCheck('fish'); toast(`${n} 사용 — ${ITEM[n].use}`); renderInv(); return true }
-  if(d.sellitem){ const n=d.sellitem,p=itemOf(n).price; INV[n]--; WALLET.gold+=p; renderWallet(); toast(`${n} 판매 +${p} 골드`); renderInv(); return true }
+  if(d.sellitem){ const n=d.sellitem,p=itemOf(n).price; INV[n]--; WALLET.gold+=p; renderWallet(); toast(`${n} 판매 +${p} 글라디`); renderInv(); return true }
   if(d.dropitem){ const n=d.dropitem; ask(`${n} ${INV[n]}개를 모두 버립니다. 되돌릴 수 없습니다.`,()=>{INV[n]=0;renderInv()}); return true }
   return false;
 }
@@ -1259,7 +1259,7 @@ function renderMarket(){
     <div class="mk-list">${L.length?L.map(m=>`<div class="mk-row"><div class="mk-it">${trItemCard(m.item,m.qty)}</div>
       <div><b>${esc(m.item)}${m.qty>1?` ×${m.qty}`:''}</b><small>${itemOf(m.item).cat} · 판매자 ${esc(m.seller)}</small></div>
       <div class="mk-p"><span class="coin"></span>${fmt(m.price*m.qty)}<small>${m.qty>1?`개당 ${fmt(m.price)}`:''}</small></div>
-      <button class="btn sm solid" data-mkbuy="${m.id}" ${WALLET.gold<m.price*m.qty?'disabled':''}>${WALLET.gold<m.price*m.qty?'골드 부족':'구매'}</button></div>`).join(''):'<span class="mono">해당 분류에 등록된 물품이 없습니다</span>'}</div></div>
+      <button class="btn sm solid" data-mkbuy="${m.id}" ${WALLET.gold<m.price*m.qty?'disabled':''}>${WALLET.gold<m.price*m.qty?'글라디 부족':'구매'}</button></div>`).join(''):'<span class="mono">해당 분류에 등록된 물품이 없습니다</span>'}</div></div>
     <aside class="mk-sell" data-anno="판매 등록: 아이템은 등록 시 보관(에스크로)되고, 취소하면 돌아옵니다">
       <div class="eyebrow">판매 등록</div>
       ${own.length?`<label class="mono" for="mkItem">아이템</label><select id="mkItem">${own.map(([n,v])=>`<option value="${esc(n)}" ${n===trSellItem?'selected':''}>${esc(n)} (보유 ${v})</option>`).join('')}</select>
@@ -1267,17 +1267,17 @@ function renderMarket(){
       <div><label class="mono" for="mkPrice">개당 가격</label><input id="mkPrice" type="number" min="1" value="${Math.round(itemOf(trSellItem).price*1.2)}"></div></div>
       <div class="mono" id="mkCalc"></div><button class="btn solid" id="mkReg">등록하기</button>`:'<span class="mono">판매할 아이템이 없습니다</span>'}
       <div class="eyebrow" style="margin-top:10px">내 판매 목록 · ${MYLIST.length}</div>
-      ${MYLIST.length?MYLIST.map(m=>`<div class="mk-mine"><b>${esc(m.item)} ×${m.qty}</b><small>${fmt(m.price*m.qty)} 골드 · 판매 대기</small><button class="btn sm ghost" data-mkcancel="${m.id}">취소</button></div>`).join(''):'<span class="mono" style="color:var(--mid)">등록한 물품이 없습니다</span>'}
+      ${MYLIST.length?MYLIST.map(m=>`<div class="mk-mine"><b>${esc(m.item)} ×${m.qty}</b><small>${fmt(m.price*m.qty)} 글라디 · 판매 대기</small><button class="btn sm ghost" data-mkcancel="${m.id}">취소</button></div>`).join(''):'<span class="mono" style="color:var(--mid)">등록한 물품이 없습니다</span>'}
     </aside></div>`;
   calcSell();
 }
-function calcSell(){ const q=+($('#mkQty')?.value||0),p=+($('#mkPrice')?.value||0),el=$('#mkCalc'); if(!el) return; el.textContent=`판매 시 수령: ${fmt(Math.floor(q*p*(1-TR_FEE)))} 골드 (수수료 ${fmt(Math.ceil(q*p*TR_FEE))})` }
+function calcSell(){ const q=+($('#mkQty')?.value||0),p=+($('#mkPrice')?.value||0),el=$('#mkCalc'); if(!el) return; el.textContent=`판매 시 수령: ${fmt(Math.floor(q*p*(1-TR_FEE)))} 글라디 (수수료 ${fmt(Math.ceil(q*p*TR_FEE))})` }
 function marketBuy(id){
   const m=MARKET.find(x=>x.id===id); if(!m) return; const tot=m.price*m.qty;
-  ask(`${m.seller}의 「${m.item} ×${m.qty}」을(를) ${fmt(tot)} 골드에 구매합니다.`,()=>{
-    if(WALLET.gold<tot) return toast('골드가 부족합니다');
+  ask(`${m.seller}의 「${m.item} ×${m.qty}」을(를) ${fmt(tot)} 글라디에 구매합니다.`,()=>{
+    if(WALLET.gold<tot) return toast('글라디가 부족합니다');
     WALLET.gold-=tot; INV[m.item]=(INV[m.item]||0)+m.qty; MARKET=MARKET.filter(x=>x!==m);
-    logTr(`거래소 구매 · ${m.item} ×${m.qty} · −${fmt(tot)} 골드 (${m.seller})`); toast('구매 완료 — 인벤토리에 추가'); renderTrade(); renderWallet();
+    logTr(`거래소 구매 · ${m.item} ×${m.qty} · −${fmt(tot)} 글라디 (${m.seller})`); toast('구매 완료 — 인벤토리에 추가'); renderTrade(); renderWallet();
   },'MARKET');
 }
 function marketRegister(){
@@ -1287,8 +1287,8 @@ function marketRegister(){
   INV[n]-=q; const m={id:++trSeq,item:n,qty:q,price:p}; MYLIST.push(m);
   toast('판매 등록 완료 — 아이템은 거래소에 보관됩니다'); renderTrade();
   setTimeout(()=>{ if(!MYLIST.includes(m)) return; MYLIST=MYLIST.filter(x=>x!==m); const got=Math.floor(q*p*(1-TR_FEE)); WALLET.gold+=got; renderWallet();
-    const buyer=pick(NAMES); logTr(`거래소 판매 · ${n} ×${q} · +${fmt(got)} 골드 (구매자 ${buyer})`);
-    addChat({ch:'sys',w:'SYSTEM',t:`거래소에 등록한 ${n} ×${q}이(가) ${buyer}에게 판매되었습니다. (+${fmt(got)} 골드)`});
+    const buyer=pick(NAMES); logTr(`거래소 판매 · ${n} ×${q} · +${fmt(got)} 글라디 (구매자 ${buyer})`);
+    addChat({ch:'sys',w:'SYSTEM',t:`거래소에 등록한 ${n} ×${q}이(가) ${buyer}에게 판매되었습니다. (+${fmt(got)} 글라디)`});
     if($('#trade').classList.contains('on')) renderTrade(); },7000+Math.random()*5000);
 }
 /* ---- 1:1 거래 ---- */
@@ -1308,12 +1308,12 @@ function renderDirect(){
   $('#trPane').innerHTML=`<div class="dt-win">
     <div class="dt-side ${trLockMe?'locked':''}"><div class="dt-h"><b>${esc(ME)} (나)</b><span class="tag ${trLockMe?'inv':'dash'}">${trLockMe?'잠금':'편집 중'}</span></div>
       <div class="dt-offer">${offerHTML(trMine,trMyGold,true)}</div>
-      <label class="dt-gold"><span class="coin"></span><input id="trGold" type="number" min="0" max="${WALLET.gold}" value="${trMyGold}" ${trLockMe?'disabled':''} aria-label="제안할 골드"> 골드</label></div>
+      <label class="dt-gold"><span class="coin"></span><input id="trGold" type="number" min="0" max="${WALLET.gold}" value="${trMyGold}" ${trLockMe?'disabled':''} aria-label="제안할 글라디"> 글라디</label></div>
     <div class="dt-mid"><svg viewBox="0 0 24 24" width="36" height="36" aria-hidden="true"><path d="M4 8H18L14 4M20 16H6L10 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <span class="mono">${trLockMe&&trLockThem?'양쪽 잠금 완료':'잠금 대기'}</span></div>
     <div class="dt-side them ${trLockThem?'locked':''}"><div class="dt-h"><b>${esc(trWith)}</b><span class="tag ${trLockThem?'inv':'dash'}">${trLockThem?'잠금':'편집 중'}</span></div>
       <div class="dt-offer">${offerHTML(trTheirs,trTheirGold,false)}</div>
-      <div class="dt-gold"><span class="coin"></span><b>${fmt(trTheirGold)}</b> 골드</div></div>
+      <div class="dt-gold"><span class="coin"></span><b>${fmt(trTheirGold)}</b> 글라디</div></div>
     <div class="dt-inv"><div class="eyebrow">내 인벤토리 — 눌러서 제안에 올리기 (제안 칸을 누르면 내리기)</div>
       <div class="iv-grid">${own.map(([n,v])=>`<button class="iv" data-tradd="${esc(n)}" ${trLockMe?'disabled':''}>${trItemCard(n,v-(trMine[n]||0))}</button>`).join('')}</div></div>
     <div class="dt-acts"><button class="btn ghost" id="trCancel">거래 취소</button><button class="btn" id="trLock">${trLockMe?'잠금 해제':'잠금'}</button>
@@ -1336,11 +1336,11 @@ function trToggleLock(){
   renderDirect();
 }
 function trComplete(){
-  const give=Object.entries(trMine).map(([n,q])=>`${n} ×${q}`).concat(trMyGold?[`${fmt(trMyGold)} 골드`]:[]).join(', ')||'없음';
-  const get=Object.entries(trTheirs).map(([n,q])=>`${n} ×${q}`).concat(trTheirGold?[`${fmt(trTheirGold)} 골드`]:[]).join(', ')||'없음';
+  const give=Object.entries(trMine).map(([n,q])=>`${n} ×${q}`).concat(trMyGold?[`${fmt(trMyGold)} 글라디`]:[]).join(', ')||'없음';
+  const get=Object.entries(trTheirs).map(([n,q])=>`${n} ×${q}`).concat(trTheirGold?[`${fmt(trTheirGold)} 글라디`]:[]).join(', ')||'없음';
   ask(`보내는 것: ${give}\n받는 것: ${get}\n확정하면 되돌릴 수 없습니다.`,()=>{
     for(const [n,q] of Object.entries(trMine)) if((INV[n]||0)<q) return toast('보유 수량이 바뀌어 거래할 수 없습니다');
-    if(WALLET.gold<trMyGold) return toast('골드가 부족합니다');
+    if(WALLET.gold<trMyGold) return toast('글라디가 부족합니다');
     Object.entries(trMine).forEach(([n,q])=>INV[n]-=q); Object.entries(trTheirs).forEach(([n,q])=>INV[n]=(INV[n]||0)+q);
     WALLET.gold+=trTheirGold-trMyGold; renderWallet();
     logTr(`1:1 거래 · ${trWith} · 보냄: ${give} / 받음: ${get}`);
@@ -1504,7 +1504,7 @@ function renderGrpNew(){ $('#grpPick').innerHTML=[...FRIENDS].map(n=>`<label cla
 
 /* ======================= SHOP ======================= */
 const WALLET={gold:12480};
-const CUR={gold:['골드','']};
+const CUR={gold:['글라디','']};
 const SHOP=[
   {n:'원목 소파',cat:'가구',furn:'소파',cost:1200,cur:'gold'},
   {n:'싱글 침대',cat:'가구',furn:'침대',cost:1500,cur:'gold'},
@@ -1550,12 +1550,12 @@ function renderShop(){
   const d=SHOP[DEAL_I]; $('#deal').style.display=d?'':'none'; if(d){ const ms=new Date(); ms.setHours(24,0,0,0); const r=Math.max(0,ms-Date.now());
   $('#deal').innerHTML=`<div><div class="eyebrow">TODAY'S DEAL · −${DEAL_OFF*100}%</div><h3 data-hwbind="shop.items.${DEAL_I}.n">${esc(d.n)}</h3><span class="coin ${CUR[d.cur][1]}"></span><b class="mono">${fmt(priceOf(DEAL_I))}</b> <s>${fmt(d.cost)}</s></div>
     <div style="display:flex;flex-direction:column;align-items:flex-end;gap:8px;z-index:1"><div class="tm" id="dealTm">${pad(Math.floor(r/36e5))}:${pad(Math.floor(r/6e4)%60)}:${pad(Math.floor(r/1e3)%60)}<small>남은 시간</small></div><button class="btn sm solid" data-buy="${DEAL_I}">바로 구매</button></div>`; }
-  $('#shTitle').textContent=shCat==='판매'?'판매 — 재료를 골드로 바꿉니다':shCat;
+  $('#shTitle').textContent=shCat==='판매'?'판매 — 재료를 글라디로 바꿉니다':shCat;
   if(shCat==='판매'){
     const rows=Object.entries(SELL).filter(([k])=>INV[k]>0);
     $('#shCount').textContent=`${rows.length}종`;
     $('#shGrid').className='';
-    $('#shGrid').innerHTML=rows.length?rows.map(([k,v])=>`<div class="sell"><div class="ph"><span>IT</span></div><div>${k}<small>보유 ${INV[k]} · 개당 ${v} 골드</small></div>
+    $('#shGrid').innerHTML=rows.length?rows.map(([k,v])=>`<div class="sell"><div class="ph"><span>IT</span></div><div>${k}<small>보유 ${INV[k]} · 개당 ${v} 글라디</small></div>
       <button class="btn sm" data-sell="${k}" data-all="0">1개 판매</button><button class="btn sm ghost" data-sell="${k}" data-all="1">전부 (${fmt(INV[k]*v)})</button></div>`).join(''):'<span class="mono">판매할 재료가 없습니다</span>';
     return;
   }
@@ -1897,7 +1897,7 @@ hwSetShop(HWC.shop);
 let inTab='wall';
 function renderInterior(){
   const out=isOutdoor(room), d=decoOf(room);
-  $('#inSub').textContent=`INTERIOR · ${H().n} · ${room} · 보유 ${fmt(WALLET.gold)} 골드`;
+  $('#inSub').textContent=`INTERIOR · ${H().n} · ${room} · 보유 ${fmt(WALLET.gold)} 글라디`;
   $('#inTabs').innerHTML=[['wall','벽지'],['floor','바닥'],['style','가구 스타일']].map(([k,l])=>`<button role="tab" aria-selected="${k===inTab}" data-intab="${k}">${l}</button>`).join('');
   if(inTab!=='style'&&out){ $('#inBody').innerHTML='<p class="mono">야외 공간(마당·정원·테라스)은 벽지와 바닥을 바꿀 수 없습니다. 실내 방을 선택하세요.</p>'; return }
   if(inTab==='style'){
@@ -1912,12 +1912,12 @@ function renderInterior(){
   $('#inBody').innerHTML=`<div class="in-grid">${list.map(it=>`<div class="in-card ${cur===it.id?'on':''}"><div class="in-prev">${inTab==='wall'?wallSVG(room,it.id):floorSVG(room,it.id)}</div>
     <b>${it.n}</b><small><span class="tag ${it.tag==='기본'?'dash':''}">${it.tag}</span> ${own.has(it.id)?'보유':`<span class="coin"></span>${fmt(it.price)}`}</small>
     <div class="in-acts">${own.has(it.id)?`<button class="btn sm ${cur===it.id?'':'solid'}" data-inapply="${it.id}" ${cur===it.id?'disabled':''}>${cur===it.id?'적용 중':'적용'}</button>`
-      :`<button class="btn sm solid" data-inbuy="${it.id}" ${WALLET.gold<it.price?'disabled':''}>${WALLET.gold<it.price?'골드 부족':'구매'}</button>`}</div></div>`).join('')}</div>`;
+      :`<button class="btn sm solid" data-inbuy="${it.id}" ${WALLET.gold<it.price?'disabled':''}>${WALLET.gold<it.price?'글라디 부족':'구매'}</button>`}</div></div>`).join('')}</div>`;
 }
 function buyInterior(kind,id,after){
   const it=(kind==='wall'?WALLS:FLOORS).find(x=>x.id===id), own=kind==='wall'?OWN_WALL:OWN_FLOOR; if(!it||own.has(id)) return;
-  ask(`${kind==='wall'?'벽지':'바닥'} 「${it.n}」을(를) ${fmt(it.price)} 골드에 구매합니다.`,()=>{
-    if(WALLET.gold<it.price) return toast('골드가 부족합니다');
+  ask(`${kind==='wall'?'벽지':'바닥'} 「${it.n}」을(를) ${fmt(it.price)} 글라디에 구매합니다.`,()=>{
+    if(WALLET.gold<it.price) return toast('글라디가 부족합니다');
     WALLET.gold-=it.price; own.add(id); renderWallet(); const sp=SHOP.find(p=>p[kind]===id); if(sp) sp.bought=1;
     toast(`${it.n} 구매 완료`); after&&after();
   },'INTERIOR');
@@ -1976,12 +1976,12 @@ function renderEstate(){
   $('#esList').innerHTML=HOUSES.map(h=>{const own=OWNED.has(h.id),can=WALLET.gold>=h.price;return `<div class="es ${own?'own':''}">
     <div class="es-art">${houseExterior(h)}</div>
     <div class="es-info"><b>${h.n}${h.id===mainHouse?' <span class="tag inv">대표 집</span>':own?' <span class="tag">보유</span>':''}</b><small>${h.area} · ${h.w}×${h.h} · 방 ${h.rooms.length}개 (${h.rooms.join('·')})</small><p>${h.d}</p></div>
-    <div class="es-buy">${own?`<button class="btn sm" data-hsgo="${h.id}">집 보기</button>`:`<span class="mk-p"><span class="coin"></span>${fmt(h.price)}</span><button class="btn sm solid" data-hsbuy="${h.id}" ${can?'':'disabled'}>${can?'구매':'골드 부족'}</button>`}</div></div>`}).join('');
+    <div class="es-buy">${own?`<button class="btn sm" data-hsgo="${h.id}">집 보기</button>`:`<span class="mk-p"><span class="coin"></span>${fmt(h.price)}</span><button class="btn sm solid" data-hsbuy="${h.id}" ${can?'':'disabled'}>${can?'구매':'글라디 부족'}</button>`}</div></div>`}).join('');
 }
 function buyHouse(id){
   const h=HOUSES.find(x=>x.id===id); if(!h||OWNED.has(id)) return;
-  ask(`「${h.n}」(${h.area})을(를) ${fmt(h.price)} 골드에 구매합니다.`,()=>{
-    if(WALLET.gold<h.price) return toast('골드가 부족합니다');
+  ask(`「${h.n}」(${h.area})을(를) ${fmt(h.price)} 글라디에 구매합니다.`,()=>{
+    if(WALLET.gold<h.price) return toast('글라디가 부족합니다');
     WALLET.gold-=h.price; OWNED.add(id); renderWallet(); addChat({ch:'sys',w:'SYSTEM',t:`「${h.n}」을(를) 구매했습니다.`});
     if($('#estate').classList.contains('on')) close();
     curHouse=id; deco=false; palSel=null; fuSel=null; room=h.rooms[0]; toast(`${h.n} 구매 완료 — 새 집으로 이동했습니다`); renderHouse();
@@ -2218,7 +2218,7 @@ function renderStDetail(){
   box.innerHTML=`<small class="eyebrow">EPISODE ${e.id} · ${ST_TYPE[e.type]}</small><h3>${e.chLock?'???':esc(e.t)}</h3>
     <p>${e.chLock?'다음 업데이트에서 공개됩니다.':esc(hwName(e.sum))}</p>
     ${co?`<div class="st-kv"><span>전투</span><b>${esc(co.n)} · ${co.diff}</b><span>권장</span><b>Lv.${co.lv}+</b></div>`:''}
-    <div class="st-kv"><span>첫 클리어 보상</span><b>${fmt(rw)} 골드${s==='done'?' (수령 완료)':''}</b></div>
+    <div class="st-kv"><span>첫 클리어 보상</span><b>${fmt(rw)} 글라디${s==='done'?' (수령 완료)':''}</b></div>
     ${choices.length?`<div class="st-kv"><span>내 선택</span><b>${choices.map(o=>esc(o.l)).join('<br>')}</b></div>`:''}
     <div class="st-acts">${s==='lock'?`<button class="btn" disabled>${e.chLock?'준비 중':'이전 에피소드를 먼저 클리어하세요'}</button>`
       :e.type==='story'?`<button class="btn solid" data-stplay="${e.id}">${s==='done'?'다시 보기':'읽기 시작'}</button>`
@@ -2276,7 +2276,7 @@ function rdSkip(){ if(!RD) return; clearInterval(RD.typing); RD.typing=null;
 function stClear(e){
   if(SP.done.includes(e.id)) return 0;
   SP.done.push(e.id); stSave(); window.HW_ev&&window.HW_ev('story',1,{type:e.type}); SFX('win'); const g=ST_REWARD[e.type]; WALLET.gold+=g; renderWallet();
-  addChat({ch:'sys',w:'SYSTEM',t:`스토리 ${e.id} 「${e.t}」 클리어 · ${fmt(g)} 골드 획득`}); return g;
+  addChat({ch:'sys',w:'SYSTEM',t:`스토리 ${e.id} 「${e.t}」 클리어 · ${fmt(g)} 글라디 획득`}); return g;
 }
 let STORY_FIGHT=null, stPrevCo=null;
 function rdEnd(){
@@ -2286,7 +2286,7 @@ function rdEnd(){
   const g=stClear(ep); const nx=stCur();
   if(nx&&g){ stSel=nx.id; stCh=nx.ch }
   renderStory(); renderStLobby();
-  if(g) ask(`EP ${ep.id} 「${ep.t}」 클리어!\n보상: ${fmt(g)} 골드${nx?`\n다음 에피소드 ${nx.id} 「${nx.t}」이(가) 열렸습니다.`:'\n현재 공개된 모든 이야기를 읽었습니다.'}`,()=>{},'STORY CLEAR',true);
+  if(g) ask(`EP ${ep.id} 「${ep.t}」 클리어!\n보상: ${fmt(g)} 글라디${nx?`\n다음 에피소드 ${nx.id} 「${nx.t}」이(가) 열렸습니다.`:'\n현재 공개된 모든 이야기를 읽었습니다.'}`,()=>{},'STORY CLEAR',true);
 }
 /* 전투 결과 연동: 스토리에서 출격한 전투일 때만 스토리 화면으로 돌아옴 (협동 전투에서 들어간 경우는 기존 그대로 협동 전투 화면) */
 window.HW_storyWin=()=>{ if(!STORY_FIGHT) return false; const id=STORY_FIGHT; go('story'); setTimeout(()=>stPlay(id,'post'),60); return true };
@@ -2306,7 +2306,7 @@ document.addEventListener('click',e=>{
   if(d.stch){ stCh=+d.stch; const c=STORY.find(x=>x.id===stCh); stSel=(c.eps.find(x=>stState({...x,chLock:!!c.lock})==='cur')||c.eps[c.eps.length-1]||{}).id; renderStory() }
   else if(d.step){ stSel=d.step; renderStory() }
   else if(d.stplay){ stPlay(d.stplay,d.stpost?'post':undefined) }
-  else if('streset' in d){ ask('스토리 진행도와 선택 기록을 초기화하고 1-1부터 다시 시작합니다. (이미 받은 골드는 유지)',()=>{SP={done:[],flags:{}};stSave();stCh=1;stSel='1-1';renderStory();renderStLobby()}) }
+  else if('streset' in d){ ask('스토리 진행도와 선택 기록을 초기화하고 1-1부터 다시 시작합니다. (이미 받은 글라디는 유지)',()=>{SP={done:[],flags:{}};stSave();stCh=1;stSel='1-1';renderStory();renderStLobby()}) }
   else if(d.rdopt!=null){ rdPick(+d.rdopt) }
   else if(t.id==='rdAuto'){ RD.auto=!RD.auto; t.setAttribute('aria-pressed',RD.auto); if(RD.auto&&!RD.typing) rdFinishType() }
   else if(t.id==='rdSkip'){ rdSkip() }
@@ -2327,7 +2327,7 @@ const MGBEST=(()=>{try{return JSON.parse(localStorage.getItem('hw-mini1'))||{}}c
 const mgSave=()=>{try{localStorage.setItem('hw-mini1',JSON.stringify(MGBEST))}catch(e){}};
 const MG_LIST=[['sudoku','스도쿠','SUDOKU','9×9 숫자 퍼즐'],['mines','지뢰찾기','MINESWEEPER','지뢰를 피해 칸 열기'],['yacht','요트 다이스','YACHT DICE','주사위 5개 · 12라운드']];
 const mgTime=s=>`${pad(Math.floor(s/60))}:${pad(s%60)}`;
-function mgReward(g,why){ SFX('win'); WALLET.gold+=g; renderWallet(); addChat({ch:'sys',w:'SYSTEM',t:`미니게임 ${why} · ${fmt(g)} 골드 획득`}) }
+function mgReward(g,why){ SFX('win'); WALLET.gold+=g; renderWallet(); addChat({ch:'sys',w:'SYSTEM',t:`미니게임 ${why} · ${fmt(g)} 글라디 획득`}) }
 function renderMini(){
   $('#mgList').innerHTML=MG_LIST.map(([k,n,en,d])=>{const b=MGBEST[k];
     const bt=k==='yacht'?(b?`최고 ${b}점`:'기록 없음'):(b&&Object.keys(b).length?'최고 '+Object.entries(b).map(([dk,v])=>`${{easy:'쉬움',normal:'보통',hard:'어려움'}[dk]} ${mgTime(v)}`).join(' · '):'기록 없음');
@@ -2361,7 +2361,7 @@ function renderSudoku(){
   const cnt=n=>SD.cur.filter(v=>v===n).length;
   $('#mgMain').innerHTML=`<div class="mg-head"><div><small class="eyebrow">SUDOKU</small><h2>스도쿠</h2></div>
     <div class="seg" role="group" aria-label="난이도">${Object.entries(SD_DIFF).map(([k,[,l]])=>`<button data-sdnew="${k}" aria-pressed="${k===SD.diff}">${l}</button>`).join('')}</div>
-    <div class="mg-stat"><span>시간 <b class="mono" id="sdTime">${mgTime(SD.sec)}</b></span><span>실수 <b class="mono">${SD.miss}</b></span><span>보상 <b class="mono">${fmt(SD_DIFF[SD.diff][2])} G</b></span></div></div>
+    <div class="mg-stat"><span>시간 <b class="mono" id="sdTime">${mgTime(SD.sec)}</b></span><span>실수 <b class="mono">${SD.miss}</b></span><span>보상 <b class="mono">${fmt(SD_DIFF[SD.diff][2])} 글라디</b></span></div></div>
     <div class="sd-wrap"><div class="sd-grid" role="grid" aria-label="스도쿠 판">${SD.cur.map((v,i)=>{const r=Math.floor(i/9),c=i%9;
       const rel=s>=0&&(r===sr||c===sc||(Math.floor(r/3)===Math.floor(sr/3)&&Math.floor(c/3)===Math.floor(sc/3)));
       const wrong=v&&!SD.given[i]&&v!==SD.sol[i];
@@ -2378,7 +2378,7 @@ function sdInput(n){
   if(n&&n!==SD.sol[i]){ SD.miss++; SFX('error') } else SFX('tick');
   if(n===SD.sol[i]){ const r=Math.floor(i/9),c=i%9; for(let k=0;k<81;k++){ const r2=Math.floor(k/9),c2=k%9; if(r2===r||c2===c||(Math.floor(r2/3)===Math.floor(r/3)&&Math.floor(c2/3)===Math.floor(c/3))) SD.memo[k].delete(n) } }
   if(SD.cur.every((v,k)=>v===SD.sol[k])){ SD.done=true; SD.run=false; const b=MGBEST.sudoku=MGBEST.sudoku||{}; const rec=!b[SD.diff]||SD.sec<b[SD.diff]; if(rec) b[SD.diff]=SD.sec; mgSave();
-    mgReward(SD_DIFF[SD.diff][2],`스도쿠 ${SD_DIFF[SD.diff][1]} 완성`); toast(`스도쿠 완성! +${fmt(SD_DIFF[SD.diff][2])} 골드${rec?' · 최고 기록':''}`); renderMini(); return }
+    mgReward(SD_DIFF[SD.diff][2],`스도쿠 ${SD_DIFF[SD.diff][1]} 완성`); toast(`스도쿠 완성! +${fmt(SD_DIFF[SD.diff][2])} 글라디${rec?' · 최고 기록':''}`); renderMini(); return }
   renderSudoku();
 }
 /* ---- 지뢰찾기 ---- */
@@ -2396,7 +2396,7 @@ function msOpen(i){
   } else msReveal(i);
   if(MS.dead<0&&MS.open.size===MS.R*MS.C-MS.N){ MS.win=true; MS.run=false; MS.mine.forEach(j=>MS.flag.add(j));
     const b=MGBEST.mines=MGBEST.mines||{}; const rec=!b[MS.diff]||MS.sec<b[MS.diff]; if(rec) b[MS.diff]=MS.sec; mgSave();
-    mgReward(MS_DIFF[MS.diff][4],`지뢰찾기 ${MS_DIFF[MS.diff][3]} 클리어`); toast(`지뢰찾기 클리어! +${fmt(MS_DIFF[MS.diff][4])} 골드${rec?' · 최고 기록':''}`); return renderMini() }
+    mgReward(MS_DIFF[MS.diff][4],`지뢰찾기 ${MS_DIFF[MS.diff][3]} 클리어`); toast(`지뢰찾기 클리어! +${fmt(MS_DIFF[MS.diff][4])} 글라디${rec?' · 최고 기록':''}`); return renderMini() }
   renderMines();
 }
 function msReveal(i){
@@ -2411,7 +2411,7 @@ function renderMines(){
   const over=MS.dead>=0;
   $('#mgMain').innerHTML=`<div class="mg-head"><div><small class="eyebrow">MINESWEEPER</small><h2>지뢰찾기</h2></div>
     <div class="seg" role="group" aria-label="난이도">${Object.entries(MS_DIFF).map(([k,v])=>`<button data-msnew="${k}" aria-pressed="${k===MS.diff}">${v[3]}</button>`).join('')}</div>
-    <div class="mg-stat"><span>남은 지뢰 <b class="mono">${MS.N-MS.flag.size}</b></span><span>시간 <b class="mono" id="msTime">${mgTime(MS.sec)}</b></span><span>보상 <b class="mono">${fmt(MS_DIFF[MS.diff][4])} G</b></span></div></div>
+    <div class="mg-stat"><span>남은 지뢰 <b class="mono">${MS.N-MS.flag.size}</b></span><span>시간 <b class="mono" id="msTime">${mgTime(MS.sec)}</b></span><span>보상 <b class="mono">${fmt(MS_DIFF[MS.diff][4])} 글라디</b></span></div></div>
     <div class="ms-bar"><button class="btn sm ${MS.flagMode?'solid':''}" data-msflagmode aria-pressed="${MS.flagMode}">깃발 모드 ${MS.flagMode?'ON':'OFF'}</button><span class="mono">왼쪽 클릭 열기 · 오른쪽 클릭 깃발 · 숫자 칸 클릭 시 주변 열기</span>
       <button class="btn sm" data-msnew="${MS.diff}">새 게임</button></div>
     ${over?`<div class="mg-win lose"><b>펑!</b><span>지뢰를 밟았습니다.</span><button class="btn solid sm" data-msnew="${MS.diff}">다시 하기</button></div>`:MS.win?`<div class="mg-win"><b>클리어!</b><span>${mgTime(MS.sec)}</span><button class="btn solid sm" data-msnew="${MS.diff}">새 게임</button></div>`:''}
@@ -2437,13 +2437,13 @@ function renderYacht(){
   if(!YT) ytNew();
   const can=YT.rolls>0&&!YT.done&&!YT.rolling;
   $('#mgMain').innerHTML=`<div class="mg-head"><div><small class="eyebrow">YACHT DICE</small><h2>요트 다이스</h2></div>${ytTabs()}
-    <div class="mg-stat"><span>라운드 <b class="mono">${Math.min(YT.round,12)}/12</b></span><span>합계 <b class="mono">${ytTotal()}</b></span><span>최고 <b class="mono">${MGBEST.yacht||0}</b></span><span>보상 <b class="mono">점수 = 골드</b></span></div></div>
+    <div class="mg-stat"><span>라운드 <b class="mono">${Math.min(YT.round,12)}/12</b></span><span>합계 <b class="mono">${ytTotal()}</b></span><span>최고 <b class="mono">${MGBEST.yacht||0}</b></span><span>보상 <b class="mono">점수 = 글라디</b></span></div></div>
     <div class="yt-wrap"><div class="yt-left">
       <div class="yt-dice" id="ytDice">${YT.dice.map((v,i)=>`<button class="yt-d ${YT.hold[i]?'hold':''} ${YT.rolling&&!YT.hold[i]?'spin':''}" data-yth="${i}" ${YT.rolls&&!YT.done?'':'disabled'} aria-pressed="${!!YT.hold[i]}" aria-label="주사위 ${v}${YT.hold[i]?' 고정':''}">
         <span class="pips">${[...Array(9).keys()].map(p=>`<i class="${PIPS[v].includes(p)?'on':''}"></i>`).join('')}</span>${YT.hold[i]?'<em class="mono">HOLD</em>':''}</button>`).join('')}</div>
       <div class="yt-acts"><button class="btn solid" data-ytroll ${YT.rolls>=3||YT.done||YT.rolling?'disabled':''}>${YT.rolls===0?'주사위 굴리기':`다시 굴리기 (${3-YT.rolls}회 남음)`}</button>
         <span class="mono">주사위를 눌러 고정 · 오른쪽 표에서 점수 칸을 골라 기록</span></div>
-      ${YT.done?`<div class="mg-win"><b>${ytTotal()}점</b><span>${ytTotal()>=MGBEST.yacht?'최고 기록!':''} 보상 ${fmt(ytTotal())} 골드</span><button class="btn solid sm" data-ytnew>새 게임</button></div>`:''}
+      ${YT.done?`<div class="mg-win"><b>${ytTotal()}점</b><span>${ytTotal()>=MGBEST.yacht?'최고 기록!':''} 보상 ${fmt(ytTotal())} 글라디</span><button class="btn solid sm" data-ytnew>새 게임</button></div>`:''}
       <p class="lg-note mono">위쪽 6칸 합이 63점 이상이면 보너스 +35 (현재 ${ytUpper()}/63)</p></div>
     <table class="yt-sheet"><tbody>${YT_CAT.map(([k,n,h],i)=>{const done=k in YT.sc, pv=can&&!done?ytScore(k,YT.dice):null;
       return `${i===6?`<tr class="yt-bonus"><th>보너스</th><td class="mono">${ytUpper()>=63?'+35':`${ytUpper()}/63`}</td></tr>`:''}<tr class="${done?'done':''}"><th><b>${n}</b><small>${h}</small></th>
@@ -2566,14 +2566,14 @@ function yrEnd(){
   YG.reward=g; SFX(myRank===1?'win':'lose'); if(g){ WALLET.gold+=g; renderWallet() }
   const mine=scTot(rank[myRank-1].sc); if(mine>(MGBEST.yacht||0)){MGBEST.yacht=mine;mgSave()}
   yrSay('SYSTEM',`게임 종료 · 1위 ${rank[0].name} (${scTot(rank[0].sc)}점)`);
-  addChat({ch:'sys',w:'SYSTEM',t:`요트 다이스 대전 ${myRank}위 · ${fmt(g)} 골드 획득`});
+  addChat({ch:'sys',w:'SYSTEM',t:`요트 다이스 대전 ${myRank}위 · ${fmt(g)} 글라디 획득`});
   renderYacht();
 }
 function yrRematch(){ YRM.state='wait'; YRM.players.forEach(p=>p.ready=!!p.me&&YRM.host==='하루'||!p.me); if(YRM.host!=='하루'){ YRM.players.find(p=>p.me).ready=false } YG=null; yrSync(); yrSay('SYSTEM','대기실로 돌아왔습니다.'); renderYacht(); if(YRM.host!=='하루') yrHostMaybeStart() }
 
 function renderYM(){
   const head=`<div class="mg-head"><div><small class="eyebrow">YACHT DICE · ONLINE</small><h2>요트 다이스</h2></div>${ytTabs()}
-    <div class="mg-stat"><span>최고 <b class="mono">${MGBEST.yacht||0}</b></span><span>보상 <b class="mono">1위 300 G~</b></span></div></div>`;
+    <div class="mg-stat"><span>최고 <b class="mono">${MGBEST.yacht||0}</b></span><span>보상 <b class="mono">1위 300 글라디~</b></span></div></div>`;
   if(!YRM){ // 로비
     $('#mgMain').innerHTML=head+`<div class="yr-lobby"><div class="yr-list"><div class="yr-lh"><span class="eyebrow">ROOMS · ${YR_ROOMS.length}개</span><button class="btn sm ghost" data-yrrefresh>새로고침</button></div>
       ${YR_ROOMS.map(r=>{const full=r.players.length>=r.max, st=r.state!=='wait'?'게임 중':full?'꽉 참':r.lock?'비공개':'대기 중';
@@ -2607,7 +2607,7 @@ function renderYM(){
       <div class="ym-turn ${myTurn?'me':''}"><span>${YRM.state==='end'?'게임 종료':`라운드 ${YG.round}/12 · <b>${esc(cp.name)}</b>${myTurn?' (나)의 차례':'의 차례'} · 굴림 ${YG.rolls}/3`}</span><span class="mono" id="ymLast">${YG.last?`${esc(YG.last.name)} · ${YT_CAT.find(c=>c[0]===YG.last.k)[1]} ${YG.last.v}점`:''}</span></div>
       <div class="yt-dice" id="ymDice">${YG.dice.map((v,i)=>`<button class="yt-d ${YG.hold[i]?'hold':''} ${YG.rolling&&!YG.hold[i]?'spin':''}" data-ymh="${i}" ${can?'':'disabled'} aria-pressed="${!!YG.hold[i]}" aria-label="주사위 ${v}">
         <span class="pips">${[...Array(9).keys()].map(p=>`<i class="${PIPS[v].includes(p)?'on':''}"></i>`).join('')}</span>${YG.hold[i]?'<em class="mono">HOLD</em>':''}</button>`).join('')}</div>
-      ${YRM.state==='end'?`<div class="mg-win"><b>${YG.rank.findIndex(p=>p.me)+1}위</b><span>${YG.rank.map((p,i)=>`${i+1}. ${esc(p.name)} ${scTot(p.sc)}`).join(' · ')} — 보상 ${fmt(YG.reward)} 골드</span><button class="btn solid sm" data-yrre>다시 하기</button><button class="btn sm ghost" data-yrleave>방 나가기</button></div>`
+      ${YRM.state==='end'?`<div class="mg-win"><b>${YG.rank.findIndex(p=>p.me)+1}위</b><span>${YG.rank.map((p,i)=>`${i+1}. ${esc(p.name)} ${scTot(p.sc)}`).join(' · ')} — 보상 ${fmt(YG.reward)} 글라디</span><button class="btn solid sm" data-yrre>다시 하기</button><button class="btn sm ghost" data-yrleave>방 나가기</button></div>`
        :`<div class="yt-acts"><button class="btn solid" data-ymroll ${myTurn&&YG.rolls<3&&!YG.rolling?'':'disabled'}>${!myTurn?'상대 차례':YG.rolls===0?'주사위 굴리기':`다시 굴리기 (${3-YG.rolls}회 남음)`}</button><button class="btn sm ghost" data-yrquit>기권하고 나가기</button></div>`}
       <div class="yr-chatbox sm"><ul class="yr-chat" id="yrChat">${yrChatHTML()}</ul><form id="yrSay" class="yr-say" autocomplete="off"><input id="yrSayIn" maxlength="80" placeholder="메시지" aria-label="방 채팅"><button class="btn sm solid">전송</button></form></div></div>
     <table class="yt-sheet ym-sheet"><thead><tr><th></th>${YG.players.map((p,i)=>`<th class="${i===YG.cur&&YRM.state==='play'?'cur':''}">${esc(p.name)}${p.me?'<small> 나</small>':''}</th>`).join('')}</tr></thead><tbody>
@@ -2695,7 +2695,7 @@ document.addEventListener('click',e=>{
   if(d.shcat){ shCat=d.shcat; renderShop(); return }
   if(d.buy){ buyI=+d.buy; buyQ=1; open('buy'); return }
   if(d.q){ const L=Math.min(left(SHOP[buyI]),99); buyQ=Math.max(1,Math.min(L,buyQ+(+d.q))); renderBuy(); return }
-  if(d.sell){ const k=d.sell, n=d.all==='1'?INV[k]:1; INV[k]-=n; WALLET.gold+=n*SELL[k]; window.HW_ev&&window.HW_ev('sell',n,{earn:n*SELL[k]}); toast(`${k} ×${n} 판매 — ${fmt(n*SELL[k])} 골드`); renderWallet(); renderShop(); return }
+  if(d.sell){ const k=d.sell, n=d.all==='1'?INV[k]:1; INV[k]-=n; WALLET.gold+=n*SELL[k]; window.HW_ev&&window.HW_ev('sell',n,{earn:n*SELL[k]}); toast(`${k} ×${n} 판매 — ${fmt(n*SELL[k])} 글라디`); renderWallet(); renderShop(); return }
   if(d.person){ relSel=+d.person; renderRel(); return }
   if(d.reltype){ requestRel(d.reltype); return }
   if(d.rq){ const r=REQS.splice(+d.i,1)[0]; if(d.rq==='ok'){ PEOPLE.push({name:r.name,ch:r.ch,lv:10,type:r.type,aff:0,alv:1,online:true,raids:0,gifts:0}); toast(`${r.name}와(과) 「${r.type}」 관계가 되었습니다`) } else toast('신청을 거절했습니다'); renderRel(); return }

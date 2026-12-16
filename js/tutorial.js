@@ -8,21 +8,21 @@
 const API=window.HW_API, HW=window.HW;
 if(!API||!HW) return;
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const REWARD=300;   /* 끝까지 본 캐릭터에게 한 번만 주는 골드 */
+const REWARD=300;   /* 끝까지 본 캐릭터에게 한 번만 주는 글라디 */
 
 /* go: 이동할 화면 · at: 강조할 요소(앞에서부터 보이는 것 하나) · 없으면 화면 가운데 카드 */
 const STEPS=[
   {go:null,  at:[], h:'HELLO WORLD에 온 걸 환영해요', b:'낯선 세계에 처음 인사를 건넨 당신. 이곳에서 땅을 일구고, 함께 싸우고, 다른 기록자들과 이야기를 나누게 됩니다.\n주요 화면을 하나씩 짧게 안내할게요.'},
   {go:'lobby',at:['.lb-menu'], h:'로비 · 메인 메뉴', b:'모든 여정은 로비에서 시작해요. 이어하기·협동 전투·생활 활동·아카이브로 바로 갈 수 있어요.'},
   {go:'lobby',at:['.fig.f2'], h:'농장 알림', b:'심어 둔 작물이 다 자라면 여기에 실시간으로 표시돼요. 누르면 바로 농장으로 이동합니다.'},
-  {go:'life', at:['#lfCards'], h:'생활 활동', b:'농사·낚시·탐사·채광·제작으로 재료와 골드를 모아요. 활동할수록 숙련도가 오르고, 얻은 재료는 제작과 판매에 쓰여요.'},
+  {go:'life', at:['#lfCards'], h:'생활 활동', b:'농사·낚시·탐사·채광·제작으로 재료와 글라디를 모아요. 활동할수록 숙련도가 오르고, 얻은 재료는 제작과 판매에 쓰여요.'},
   {go:'coop', at:['#coList','.co-list'], h:'협동 전투', b:'혼자서도 출격할 수 있어요. 콘텐츠를 고르고 출격하면 보스와 싸워 보상을 받아요.'},
   {go:'plaza',at:['.pl-tabs','#plMain'], h:'광장', b:'매일 출석 체크, 일일·주간 퀘스트, 모두가 함께 잡는 주간 보스, 라운지 채팅, 랭킹, 쿠폰이 모여 있어요.'},
   {go:'sns',  at:['.sn-write','#snMain'], h:'피드', b:'캐릭터 이름으로 소식을 올리고, 다른 기록자의 글에 좋아요와 댓글을 남길 수 있어요. 이름을 누르면 프로필을 구경하고 하트·방명록·선물을 보낼 수 있어요.'},
-  {go:'ach',  at:['#achMain'], h:'업적 · 호칭', b:'플레이하면서 업적을 달성하면 골드와 호칭을 받아요. 얻은 호칭은 이름 앞에 달 수 있어요.'},
+  {go:'ach',  at:['#achMain'], h:'업적 · 호칭', b:'플레이하면서 업적을 달성하면 글라디와 호칭을 받아요. 얻은 호칭은 이름 앞에 달 수 있어요.'},
   {go:'lobby',at:['.hdr .nav','.hdr .burger'], h:'메뉴 이동', b:'위쪽 메뉴로 언제든 다른 화면으로 이동해요. (좁은 화면에서는 ☰ 버튼)'},
   {go:'lobby',at:['.hdr [data-open="settings"]','.hdr .burger'], h:'설정 · 캐릭터 이름', b:'설정의 계정(캐릭터) 탭에서 캐릭터 이름을 바꾸고, 이 튜토리얼을 다시 볼 수 있어요. 우편함에는 선물과 보상이 도착해요.'},
-  {go:'lobby',at:[], h:'준비 완료!', b:`이제 자유롭게 둘러보세요.\n첫걸음을 응원하는 의미로 ${REWARD} 골드를 드려요.`, end:true},
+  {go:'lobby',at:[], h:'준비 완료!', b:`이제 자유롭게 둘러보세요.\n첫걸음을 응원하는 의미로 ${REWARD} 글라디를 드려요.`, end:true},
 ];
 
 let S={done:false,got:false};      /* 계정 저장에 함께 들어감 */
@@ -53,7 +53,7 @@ function show(n){
   card.innerHTML=`<small class="mono hw-tut-n">TUTORIAL · ${i+1} / ${STEPS.length}</small>
     <h3 id="hwTutH" class="serif">${esc(s.h)}</h3><p>${esc(s.b).replace(/\n/g,'<br>')}</p>
     <div class="hw-tut-acts">${s.end?'':'<button class="btn ghost sm" data-tut="skip">건너뛰기</button>'}<span></span>
-      ${i>0?'<button class="btn sm" data-tut="prev">이전</button>':''}<button class="btn solid sm" data-tut="${s.end?'done':'next'}">${s.end?(S.got?'시작하기':`${REWARD} 골드 받고 시작하기`):'다음'}</button></div>`;
+      ${i>0?'<button class="btn sm" data-tut="prev">이전</button>':''}<button class="btn solid sm" data-tut="${s.end?'done':'next'}">${s.end?(S.got?'시작하기':`${REWARD} 글라디 받고 시작하기`):'다음'}</button></div>`;
   /* 화면이 바뀐 뒤 그려지므로 잠깐 기다렸다가 위치 잡기 */
   cancelAnimationFrame(raf); let tries=0;
   const place=()=>{ const t=pick(s.at); position(t); if(!t&&s.at.length&&tries++<30){ raf=requestAnimationFrame(place) } else if(t){ t.scrollIntoView({block:'nearest',inline:'nearest'}); requestAnimationFrame(()=>position(t)) } };
@@ -74,7 +74,7 @@ function position(t){
 function close(finished){
   if(!el) return; el.hidden=true; document.body.classList.remove('hw-tut-on'); cancelAnimationFrame(raf);
   S.done=true;
-  if(finished&&!S.got){ S.got=true; API.addGold(REWARD); API.toast(`튜토리얼 완료 보상 ${REWARD} 골드`); window.SFX&&window.SFX('coin') }
+  if(finished&&!S.got){ S.got=true; API.addGold(REWARD); API.toast(`튜토리얼 완료 보상 ${REWARD} 글라디`); window.SFX&&window.SFX('coin') }
   window.HW_ev&&window.HW_ev('tutorial',1);
   HW.savePlayer&&setTimeout(()=>HW.savePlayer(),200);
 }

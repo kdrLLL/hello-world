@@ -1,7 +1,7 @@
 /* =====================================================
    HELLO WORLD — 업적 · 호칭
-   ─ 게임 진행(골드·스토리·생활·하우징…)과 행동 기록(전투 승리·구매·채팅…)을 보고 자동 달성
-   ─ 달성하면 알림 + 메뉴 배지, 「업적」 화면에서 골드 보상 받기
+   ─ 게임 진행(글라디·스토리·생활·하우징…)과 행동 기록(전투 승리·구매·채팅…)을 보고 자동 달성
+   ─ 달성하면 알림 + 메뉴 배지, 「업적」 화면에서 글라디 보상 받기
    ─ 업적으로 얻은 호칭을 장착하면 로비 파티·채팅에 이름 앞에 표시
    ─ 진행은 플레이어 저장 데이터(ach)에 함께 저장 (계정 / 브라우저)
    의존: js/game.js (window.HW_API), js/hw-core.js (window.HW)
@@ -29,7 +29,7 @@ const ICON={
 const LOCK='<path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>';
 
 /* ---------------- 업적 목록 ----------------
-   p(c): 현재 진행 값, g: 목표 값(숫자 또는 c=>숫자), pts: 업적 점수, gold: 보상 골드, title: 함께 얻는 호칭, hidden: 달성 전엔 ??? */
+   p(c): 현재 진행 값, g: 목표 값(숫자 또는 c=>숫자), pts: 업적 점수, gold: 보상 글라디, title: 함께 얻는 호칭, hidden: 달성 전엔 ??? */
 const lifeLv=k=>c=>((c.s.acts||{})[k]||{}).lv||1;
 const profLv=k=>c=>((c.s.prof||{})[k]||{}).lv||1;
 const st=k=>c=>c.st[k]||0;
@@ -63,9 +63,9 @@ const ACH=[
   {id:'life100',cat:'life',name:'쉼 없는 손',d:'농사·낚시·탐사·채광 활동 100회',g:100,p:c=>['farm','fish','explore','mine'].reduce((a,k)=>a+(c.st['life_'+k]||0),0),pts:30,gold:1500,title:'부지런한 기록자'},
   {id:'make30',cat:'life',name:'장인의 길',d:'제작·요리·세공 30회',g:30,p:c=>['craft','cook','jewel'].reduce((a,k)=>a+(c.st['craft_'+k]||0),0),pts:20,gold:800},
 
-  {id:'gold10k',cat:'econ',name:'알부자',d:'골드 10,000 모으기 (보유 기준)',g:10000,p:c=>c.s.gold||0,pts:20,gold:0,title:'알부자'},
-  {id:'spend10k',cat:'econ',name:'큰손',d:'상점에서 누적 10,000골드 사용',g:10000,p:st('spent'),pts:20,gold:1000,title:'큰손'},
-  {id:'sell1k',cat:'econ',name:'장사의 시작',d:'판매로 누적 1,000골드 벌기',g:1000,p:st('earn'),pts:10,gold:300},
+  {id:'gold10k',cat:'econ',name:'알부자',d:'글라디 10,000 모으기 (보유 기준)',g:10000,p:c=>c.s.gold||0,pts:20,gold:0,title:'알부자'},
+  {id:'spend10k',cat:'econ',name:'큰손',d:'상점에서 누적 10,000글라디 사용',g:10000,p:st('spent'),pts:20,gold:1000,title:'큰손'},
+  {id:'sell1k',cat:'econ',name:'장사의 시작',d:'판매로 누적 1,000글라디 벌기',g:1000,p:st('earn'),pts:10,gold:300},
   {id:'inv15',cat:'econ',name:'수집가',d:'가방에 서로 다른 아이템 15종 모으기',g:15,p:c=>Object.values(c.s.inv||{}).filter(v=>v>0).length,pts:20,gold:800,title:'수집가'},
 
   {id:'furn1',cat:'house',name:'첫 가구',d:'하우징에 가구 1개 배치',g:1,p:c=>c.placed,pts:5,gold:100},
@@ -179,7 +179,7 @@ function render(){
           <span class="ach-ic" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26">${hid?LOCK:ICON[a.cat]}</svg></span>
           <div class="ach-tx"><b>${hid?'???':esc(a.name)}</b><small>${hid?'숨겨진 업적 — 조건을 찾아보세요':esc(a.d)}</small>
             ${hid?'':`<div class="ach-bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div><span class="mono ach-num">${isDone?'달성':`${fmt(v)} / ${fmt(g)}`}</span>`}
-            <div class="ach-rw">${a.gold?`<span class="tag">${fmt(a.gold)} 골드</span>`:''}${a.title&&!hid?`<span class="tag ${isDone?'inv':'dash'}">호칭 「${esc(a.title)}」</span>`:''}<span class="tag dash">${a.pts}점</span></div></div>
+            <div class="ach-rw">${a.gold?`<span class="tag">${fmt(a.gold)} 글라디</span>`:''}${a.title&&!hid?`<span class="tag ${isDone?'inv':'dash'}">호칭 「${esc(a.title)}」</span>`:''}<span class="tag dash">${a.pts}점</span></div></div>
           <div class="ach-st">${isDone?(a.gold?(claimed?'<span class="mono">수령 완료</span>':`<button class="btn sm solid" data-achclaim="${a.id}">보상 받기</button>`):'<span class="mono">달성</span>'):''}</div>
         </article>` }).join('')||'<p class="mono">이 분류에는 업적이 없습니다.</p>'}</div>
       <aside class="ach-titles"><small class="eyebrow">TITLES</small><h2 class="serif">호칭</h2>
@@ -194,8 +194,8 @@ document.addEventListener('click',e=>{
   if(window.HW&&window.HW.editMode) return;
   const b=e.target.closest('[data-achcat],[data-achclaim],[data-achall],[data-achtitle]'); if(!b||!b.closest('#ach')) return;
   if(b.dataset.achcat){ filter=b.dataset.achcat; render(); return }
-  if(b.dataset.achclaim){ const g=claim(b.dataset.achclaim); if(g){ API.toast(`보상 ${fmt(g)} 골드를 받았습니다`); window.SFX&&window.SFX('coin') } render(); badge(); HW&&HW.savePlayer&&HW.savePlayer(); return }
-  if('achall' in b.dataset){ let sum=0; ACH.forEach(a=>{ sum+=claim(a.id) }); if(sum){ API.toast(`보상 ${fmt(sum)} 골드를 모두 받았습니다`); window.SFX&&window.SFX('coin') } render(); badge(); HW&&HW.savePlayer&&HW.savePlayer(); return }
+  if(b.dataset.achclaim){ const g=claim(b.dataset.achclaim); if(g){ API.toast(`보상 ${fmt(g)} 글라디를 받았습니다`); window.SFX&&window.SFX('coin') } render(); badge(); HW&&HW.savePlayer&&HW.savePlayer(); return }
+  if('achall' in b.dataset){ let sum=0; ACH.forEach(a=>{ sum+=claim(a.id) }); if(sum){ API.toast(`보상 ${fmt(sum)} 글라디를 모두 받았습니다`); window.SFX&&window.SFX('coin') } render(); badge(); HW&&HW.savePlayer&&HW.savePlayer(); return }
   if(b.dataset.achtitle!=null){ const id=b.dataset.achtitle||null; if(id&&!S.done[id]) return; S.title=id; API.toast(id?`호칭 「${window.HW_TITLE()}」을(를) 장착했습니다`:'호칭을 해제했습니다'); render(); HW&&HW.savePlayer&&HW.savePlayer(); return }
 });
 })();

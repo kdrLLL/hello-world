@@ -649,7 +649,7 @@ function watchAccess(){
 
 /* =====================================================
    플레이어 진행 저장 — 로그인한 계정은 Supabase(hw_saves), 손님·로컬 모드는 이 브라우저
-   처음 오는 사람은 관리자가 정한 시작값(골드·아이템·가구·집)으로 빈 상태에서 시작
+   처음 오는 사람은 관리자가 정한 시작값(글라디·아이템·가구·집)으로 빈 상태에서 시작
 ===================================================== */
 const SAVE={ready:false,last:'',busy:false,disabled:false};
 const localSaveKey=()=>HW.sb?'hw-save-guest':'hw-save-local';

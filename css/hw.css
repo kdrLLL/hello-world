@@ -925,3 +925,4 @@ body.hw-tb-on .chat{z-index:36}
 .tb-bg.c3{--t1:#4a5878;--t2:#101626}
 .tb-bg.c4{--t1:#2a1f6e;--t2:#07051e}
 .tb-shade{background:transparent}
+.st-max{display:inline-block;margin-left:4px;font:800 9px/1 ui-monospace,monospace;color:#c9861a;letter-spacing:.06em;vertical-align:2px}

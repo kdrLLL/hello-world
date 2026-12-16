@@ -357,7 +357,10 @@ const hasItems=m=>Object.keys(m.items).length>0;
 function mailCount(){return MAILS.filter(m=>hasItems(m)&&!m.got).length}
 function renderMailBadge(){const n=mailCount();$$('[data-mailbadge]').forEach(b=>b.textContent=n||'')}
 function renderMail(){
-  const m=MAILS[mlSel]; m.read=true;
+  if(mlSel>=MAILS.length||mlSel<0) mlSel=0;
+  const m=MAILS[mlSel];
+  if(!m){ $('#mlSub').textContent='MAIL / 받지 않은 보상 0'; $('#mlList').innerHTML='<span class="mono" style="color:var(--mid);padding:12px;display:block">우편함이 비어 있어요</span>'; $('#mlDet').innerHTML='<div class="hw-empty"><b>받은 우편이 없어요</b><span>다른 시드가 보낸 선물이 이곳에 도착합니다. 받기를 누르면 가방에 들어가요.</span></div>'; $('#mlAll').disabled=true; renderMailBadge(); return }
+  m.read=true;
   $('#mlSub').textContent=`MAIL / 받지 않은 보상 ${mailCount()}`;
   $('#mlList').innerHTML=MAILS.map((x,i)=>`<button class="ml ${x.read?'read':''} ${x.got||!hasItems(x)?'got':''}" aria-pressed="${i===mlSel}" data-mail="${i}">
     <span class="dot"></span><div><b>${esc(x.t)}</b><small>${esc(x.from)} · ${x.exp}</small></div>${hasItems(x)?`<span class="tag ${x.got?'dash':'inv'}">${x.got?'수령함':'보상'}</span>`:''}</button>`).join('');
@@ -368,7 +371,7 @@ function renderMail(){
   renderMailBadge();
 }
 function claim(i){
-  const m=MAILS[i]; if(m.got||!hasItems(m)) return;
+  const m=MAILS[i]; if(!m||m.got||!hasItems(m)) return;
   if(m.gid&&window.HW_giftClaim){ window.HW_giftClaim(m); return }
   Object.entries(m.items).forEach(([k,v])=>INV[k]=(INV[k]||0)+v); m.got=true;
   toast(`${m.t} — 보상을 받았습니다`); refreshInvViews();
@@ -555,7 +558,7 @@ function renderFish(){
       <div class="fs-msg" id="fsMsg" aria-live="assertive"></div>
       <div class="fs-game" id="fsGame" hidden>
         <div class="fs-meta"><span id="fsHint"></span><span class="mono" id="fsCount"></span></div>
-        <div class="fs-track" id="fsTrack"><div class="fs-zone" id="fsZone"></div><div class="fs-cur" id="fsCur"></div></div>
+        <div class="fs-track" id="fsTrack"><div class="fs-zone" id="fsZone"></div><div class="fs-curw" id="fsCur"><div class="fs-cur"></div></div></div>
         <div class="fs-pips" id="fsPips"></div>
       </div></div>
     <aside class="fs-side"><div class="eyebrow">이번 낚시 기록</div><div class="mats">${Object.keys(FS.log).length?Object.entries(FS.log).map(([k,v])=>`<span class="tag">${k} ×${v}</span>`).join(''):'<span class="mono">아직 없음</span>'}</div>
@@ -578,17 +581,17 @@ function fishStart(){
   if(!lgOpen()||lgMode!=='fish') return;
   const f=FS.fish, rod=has('고급 낚싯대')?6:has('구리 낚싯대')?3:0;
   Object.assign(FS,{phase:'game',pos:0,dir:1,hit:0,miss:0,need:f[4],speed:f[2]*(has('낚시 찌 세트')?.85:1),zw:f[3]+rod,last:performance.now()});
-  $('#fsCast').textContent='낚아채기 (Space)'; $('#fsGame').hidden=false; $('#fsHint').textContent=`손맛: ${f[5]}`;
+  FS.cur=null; $('#fsBob')?.classList.remove('bite'); document.body.classList.add('hw-fishing'); $('#fsCast').textContent='낚아채기 (Space)'; $('#fsGame').hidden=false; $('#fsHint').textContent=`손맛: ${f[5]}`;
   fishZone(); fishPips(); requestAnimationFrame(fishLoop);
 }
 function fishZone(){ FS.zx=8+Math.random()*(84-FS.zw); const z=$('#fsZone'); if(z){ z.style.left=FS.zx+'%'; z.style.width=FS.zw+'%' } }
 function fishPips(){ const p=$('#fsPips'); if(!p) return; p.innerHTML=`<span>성공 ${'●'.repeat(FS.hit)}${'○'.repeat(FS.need-FS.hit)}</span><span>놓침 ${'×'.repeat(FS.miss)}${'·'.repeat(3-FS.miss)}</span>`; $('#fsCount').textContent=`${FS.hit}/${FS.need}` }
 function fishLoop(t){
   if(FS.phase!=='game') return;
-  if(!lgOpen()||lgMode!=='fish'){ FS.phase='idle'; return }
+  if(!lgOpen()||lgMode!=='fish'){ FS.phase='idle'; document.body.classList.remove('hw-fishing'); return }
   const dt=Math.min(50,t-FS.last)/1000; FS.last=t;
   FS.pos+=FS.dir*FS.speed*dt; if(FS.pos>=100){FS.pos=100;FS.dir=-1} if(FS.pos<=0){FS.pos=0;FS.dir=1}
-  const c=$('#fsCur'); if(c) c.style.left=FS.pos+'%';
+  let c=FS.cur; if(!c||!c.isConnected) c=FS.cur=$('#fsCur'); if(c) c.style.transform='translate3d('+FS.pos.toFixed(2)+'%,0,0)';
   requestAnimationFrame(fishLoop);
 }
 function fishHook(){
@@ -600,7 +603,7 @@ function fishHook(){
   fishPips();
 }
 function fishEnd(win){
-  const f=FS.fish; FS.phase='idle';
+  const f=FS.fish; FS.phase='idle'; document.body.classList.remove('hw-fishing');
   SFX(win?'catch':'escape');
   if(win){ INV[f[0]]=(INV[f[0]]||0)+1; FS.log[f[0]]=(FS.log[f[0]]||0)+1; gainExp('fish',6+FISHES.indexOf(f)*4) }
   renderFish(); lgRefreshOuter(); $('#lgK').textContent=`FISHING · 숙련도 Lv.${ACTS.fish.lv} · 스태미나 ${Math.round(st)}/100`;
@@ -1405,12 +1408,12 @@ function addChat(m){CHAT.push(m); if(m.w!=='하루'&&m.ch!=='sys') SFX('msg'); c
 function msgLi(m,showTag){
   if(m.ch==='sys') return `<li class="sys">— ${esc(m.t)}</li>`;
   const tag=showTag?({party:'파티',whisper:m.w==='하루'?`→${m.to}`:'1:1',group:(GROUPS.find(g=>g.id===m.g)||{}).n}[m.ch]):'';
-  return `<li class="${m.w==='하루'?'me':''}">${tag?`<span class="k">${esc(tag)}</span>`:''}<b>${m.w==='하루'?hwTitleTag():''}${esc(m.w==='하루'?ME:m.w)}</b>${esc(m.t)}</li>`;
+  return `<li class="${m.w==='하루'?'me':''}">${tag?`<span class="k">${esc(tag)}</span>`:''}<b ${m.uid&&m.w!=='하루'?`data-plprof="${esc(m.uid)}" class="hw-chat-who"`:''}>${m.w==='하루'?hwTitleTag():(m.title?`<span class="hw-title">${esc(m.title)}</span>`:'')}${esc(m.w==='하루'?ME:m.w)}</b>${esc(m.t)}</li>`;
 }
 function listFor(tab){ if(tab==='all') return CHAT.filter(m=>m.ch==='all'||m.ch==='sys'); if(tab==='party') return CHAT.filter(m=>m.ch==='party');
   if(tab==='whisper') return CHAT.filter(m=>m.ch==='whisper'&&threadOf(m)===dmSel); return CHAT.filter(m=>m.ch==='group'&&m.g===grpSel) }
 function renderChat(){
-  const CT=[['all','월드'],['party','파티'],['whisper','1:1'],['group','그룹']];
+  chTab='all'; const CT=[['all','월드']];
   $('#chTabs').innerHTML=CT.map(([k,l])=>`<button role="tab" aria-selected="${k===chTab}" data-ch="${k}">${l}</button>`).join('');
   $('#chTarget').innerHTML=chTab==='whisper'?`<select id="chDm" aria-label="1:1 상대">${dmThreads().map(n=>`<option ${n===dmSel?'selected':''}>${esc(n)}</option>`).join('')}</select>`
     :chTab==='group'?`<select id="chGrp" aria-label="그룹">${GROUPS.map(g=>`<option value="${g.id}" ${g.id===grpSel?'selected':''}>${esc(g.n)}</option>`).join('')}</select>`:'';
@@ -1429,6 +1432,7 @@ function setChat(openIt){
 }
 function sendMsg(tab,text){
   window.HW_ev&&window.HW_ev('chat',1);
+  if(tab==='all'&&window.HW_CHATNET&&window.HW_CHATNET.send(text)) return;   /* 서버로 보내면 실시간으로 돌아와 표시됨 */
   const m={ch:tab,w:'하루',t:text}; if(tab==='whisper') m.to=dmSel; if(tab==='group') m.g=grpSel;
   addChat(m); markSeen(keyOf(tab,tab==='whisper'?dmSel:grpSel));
 }
@@ -1444,13 +1448,11 @@ $('#chat').addEventListener('change',e=>{ if(e.target.id==='chDm'){dmSel=e.targe
 
 /* ---- 소셜 화면 ---- */
 let scTab='all',frTab='friends',frQuery='';
-function openDM(n){ dmSel=n; scTab='whisper'; chTab='whisper'; if($('#social').classList.contains('on')) renderSocial(); else go('social') }
+function openDM(n){ scTab='all'; chTab='all'; if($('#social').classList.contains('on')) renderSocial(); else go('social') }
 function renderSocial(keepInput){
   const k=keyOf(scTab,scTab==='whisper'?dmSel:grpSel); markSeen(k);
   const nav=(id,l,sub,cnt,on)=>`<button class="sc-nav ${on?'on':''}" ${id}><b>${l}</b>${sub?`<small>${sub}</small>`:''}${cnt?`<em>${cnt}</em>`:''}</button>`;
-  $('#scNav').innerHTML=`<div class="sc-sec">채널</div>${nav('data-sctab="all"','월드',`접속 <span data-onlinen>${fmt((window.HW&&window.HW.onlineN)?window.HW.onlineN():1)}</span>명`,unreadOf('all'),scTab==='all')}${nav('data-sctab="party"','파티',`${party.filter(Boolean).length} / 4`,unreadOf('party'),scTab==='party')}
-    <div class="sc-sec">1:1 대화 <button class="sc-plus" data-scnewdm aria-label="새 1:1 대화">+</button></div>${dmThreads().map(n=>{const l=lastOf(n);return nav(`data-scdm="${esc(n)}"`,`<i class="dot ${STATUS[n]?.on?'on':''}"></i>${esc(n)}`,l?esc(l.t.slice(0,18)):'새 대화',unreadOf(n),scTab==='whisper'&&dmSel===n)}).join('')}
-    <div class="sc-sec">그룹 <button class="sc-plus" data-open="grpNew" aria-label="그룹 만들기">+</button></div>${GROUPS.map(g=>{const l=lastOf(g.id);return nav(`data-scgrp="${g.id}"`,`# ${esc(g.n)}`,`${g.members.length+1}명${l?' · '+esc(l.t.slice(0,12)):''}`,unreadOf(g.id),scTab==='group'&&grpSel===g.id)}).join('')}`;
+  scTab='all'; $('#scNav').innerHTML=`<div class="sc-sec">채널</div>${nav('data-sctab="all"','월드',`접속 <span data-onlinen>${fmt((window.HW&&window.HW.onlineN)?window.HW.onlineN():1)}</span>명`,unreadOf('all'),true)}<p class="sc-note">채팅은 모든 시드가 함께 쓰는 월드 채널 하나예요. 이름을 누르면 프로필을 볼 수 있어요.</p>`;
   const g=GROUPS.find(x=>x.id===grpSel);
   const title=scTab==='all'?['월드 채팅','서버 KR-01 전체']:scTab==='party'?['파티 채팅',party.filter(Boolean).map(p=>p.name).join(', ')]:scTab==='whisper'?[dmSel,stTxt(dmSel)]:[g?'# '+g.n:'그룹',g?['하루 (나)',...g.members].join(', '):''];
   $('#scHead').innerHTML=`<div><b>${esc(title[0])}</b><small>${esc(title[1])}</small></div>${scTab==='whisper'?`<div class="sc-hacts">${FRIENDS.has(dmSel)?'':`<button class="btn sm" data-fradd="${esc(dmSel)}">친구 추가</button>`}<button class="btn sm ghost" data-go="trade" data-trwith="${esc(dmSel)}">거래 신청</button></div>`:scTab==='group'?`<div class="sc-hacts"><button class="btn sm ghost" data-scgrpinv>친구 초대</button><button class="btn sm ghost" data-scgrpleave>나가기</button></div>`:''}`;
@@ -1460,6 +1462,7 @@ function renderSocial(keepInput){
   renderFriends();
 }
 function renderFriends(){
+  if(window.HW_FRIENDS&&window.HW_FRIENDS.online()) return window.HW_FRIENDS.social();
   const fl=[...FRIENDS].sort((a,b)=>(STATUS[b]?.on?1:0)-(STATUS[a]?.on?1:0));
   const onN=fl.filter(n=>STATUS[n]?.on).length;
   $('#frTabs').innerHTML=[['friends',`친구 ${onN}/${fl.length}`],['reqs',`요청 ${FREQS.length}`],['feed','활동']].map(([k,l])=>`<button role="tab" aria-selected="${k===frTab}" data-frtab="${k}">${l}</button>`).join('');
@@ -2853,7 +2856,8 @@ window.HW_API={
   addItems(o){ Object.entries(o||{}).forEach(([k,v])=>INV[k]=(INV[k]||0)+(+v||0)); try{ refreshInvViews() }catch(e){} }, startBattle(co){ coSel=Math.max(0,Math.min(COOP.length-1,+co||0)); go('battle') },
   mails:MAILS, refreshMail(){ renderMailBadge(); if($('#mail').classList.contains('on')) renderMail() },
   addGold(n){ WALLET.gold=Math.max(0,WALLET.gold+(+n||0)); renderWallet() }, stories:()=>ST_ALL.map(e=>({id:e.id,type:e.type,ch:e.ch,lock:e.chLock,t:e.t})), coopNames:()=>COOP.map(c=>c.n),
-  farmFig:()=>hwFarmFig(), closeAll:()=>closeAll(), get coSel(){ return coSel }, raidLock:co=>hwRaidLock(+co||0), renderFriends:()=>{ try{ if($('#social').classList.contains('on')) renderFriends() }catch(e){} }, raidNeed:()=>hwRaidNeed(),
+  farmFig:()=>hwFarmFig(), closeAll:()=>closeAll(), get coSel(){ return coSel }, setCo(i){ coSel=Math.max(0,Math.min(COOP.length-1,+i||0)); if($('#coop').classList.contains('on')) renderCoop() }, party:()=>party, partyAdd(m){ if(!m||party.some(p=>p&&m.uid&&p.uid===m.uid)) return 'dup'; const i=party.indexOf(null); if(i<0) return 'full'; party[i]={name:m.name||'시드',uid:m.uid,title:m.title||null,role:m.role||'딜러',lv:+m.lv||1,ready:true,friend:true}; renderParty(); renderLobbyParty(); return 'ok' }, partyRemove(uid){ const i=party.findIndex(p=>p&&!p.me&&p.uid===uid); if(i>0){ party[i]=null; renderParty(); renderLobbyParty() } }, raidLock:co=>hwRaidLock(+co||0), chatIn(m,quiet){ if(m.id&&CHAT.some(x=>x.id===m.id)) return; if(quiet){ CHAT.push(m); return } addChat(m) },
+  chatLoad(list){ for(let i=CHAT.length-1;i>=0;i--) if(CHAT[i].ch==='all') CHAT.splice(i,1); list.forEach(m=>CHAT.push(m)); markSeen('all'); renderChat(); if($('#social').classList.contains('on')) renderSocial(true) }, renderFriends:()=>{ try{ if($('#social').classList.contains('on')) renderFriends() }catch(e){} }, raidNeed:()=>hwRaidNeed(),
   getState:hwGetState, setState:hwSetState, freshState:hwFreshState, setName:hwSetName, get name(){ return ME }, hwName:s=>hwName(s),
   itemNames:()=>[...new Set([...Object.keys(INV),...Object.keys(ITEM)])].sort(), houses:()=>HOUSES.map(h=>[h.id,h.n]),
   snapshot(k){ return k==='nav'?hwClone(NAV):k==='shop'?{cats:[...SH_CATS],items:SHOP.map(({bought,...p})=>hwClone(p)),dealOff:DEAL_OFF}

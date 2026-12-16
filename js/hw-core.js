@@ -758,6 +758,8 @@ async function boot(){
     await loadScript('js/achievements.js').catch(e=>console.warn('[HW] 업적 스크립트 로드 실패',e));
     await loadScript('js/community.js').catch(e=>console.warn('[HW] 광장 스크립트 로드 실패',e));
     await loadScript('js/sns.js').catch(e=>console.warn('[HW] 피드 스크립트 로드 실패',e));
+    await loadScript('js/chat.js').catch(e=>console.warn('[HW] 채팅 스크립트 로드 실패',e));
+    await loadScript('js/friends.js').catch(e=>console.warn('[HW] 친구 스크립트 로드 실패',e));
     await loadScript('js/tutorial.js').catch(e=>console.warn('[HW] 튜토리얼 스크립트 로드 실패',e));
     HW.text.setAll(HW.content.texts);
     observer.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['placeholder','title']});

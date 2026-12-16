@@ -303,6 +303,7 @@ async function openProfile(uid){
       <div class="pl-h"><div><small class="eyebrow">GUESTBOOK</small><h3>방명록 <em class="mono">${G.length}</em></h3></div></div>
       ${me?'':`<form class="pl-acts" data-plguest><input name="b" maxlength="150" placeholder="${esc(P.nick||'')}에게 한마디 (150자)"><button class="btn">남기기</button></form>`}
       <div class="pl-gb">${G.map(x=>`<div class="pl-post"><div class="pl-post-h"><button class="pl-who" data-plprof="${esc(x.from_id||'')}">${x.title?`<span class="hw-title">${esc(x.title)}</span>`:''}<b>${esc(x.nick||'이름 없는 시드')}</b></button><small class="mono pl-mut">${ago(x.created_at)}</small>${HW.isAdmin||me||x.from_id===HW.user.id?`<button class="pl-del" data-plgdel="${x.id}" aria-label="삭제">✕</button>`:''}</div><p>${esc(x.body)}</p></div>`).join('')||'<p class="pl-mut">아직 방명록이 비어 있어요.</p>'}</div></div>`;
+    window.HW_FRIENDS&&window.HW_FRIENDS.decorate&&window.HW_FRIENDS.decorate();
   }catch(e){ el.innerHTML=`<div class="hw-letter-card"><button class="icon-btn hw-letter-x" data-plx aria-label="닫기">✕</button><p class="hw-err">불러오기 실패: ${esc(e.message||e)}</p></div>` }
 }
 window.HW_openProfile=openProfile;

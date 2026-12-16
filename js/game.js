@@ -1254,7 +1254,7 @@ const itemOf=n=>ITEM[n]||{cat:'재료',d:'생활 활동으로 얻는 재료입�
 ['견습 검','강철 검','철 투구','푸른 망토','별 목걸이'].forEach(n=>INV[n]=(INV[n]||0)+1); INV['응급 수액']+=3; INV['미끼 묶음']+=2;
 const EQ={weapon:null,head:null,body:'가죽 갑옷',acc:null};
 const EQ_SLOT={weapon:'무기',head:'머리',body:'몸',acc:'장신구'};
-const STAT={str:8,agi:6,int:5,vit:7,luk:4}; let STP=6; const STAT0={...STAT};
+const STAT={str:8,agi:6,int:5,vit:7,luk:4}; let STP=6; const STAT0={...STAT}; const STAT_CAP=25;
 const STAT_N={str:['근력','공격력에 영향'],agi:['민첩','쿨타임 감소·회피'],int:['지능','최대 SP·스킬 위력'],vit:['체력','최대 HP·방어력'],luk:['행운','치명타 확률']};
 const CAP=40;
 let ciTab='stat',ivCat='전체',ivSel=null,ivSort='기본',ivDir=1;
@@ -1274,8 +1274,8 @@ function renderStat(){
     <div><div class="lp-head" style="margin:0 0 6px"><span class="eyebrow">BASE STATS</span><span class="mono">남은 포인트 <b>${STP}</b></span></div>
       ${Object.entries(STAT_N).map(([k,[n,h]])=>`<div class="st-row"><div><b>${n}</b><small>${h}</small></div>
         <div class="st-bar"><i style="width:${Math.min(100,(STAT[k]+(b[k]||0))*4)}%"></i></div>
-        <span class="st-v">${STAT[k]}${b[k]?`<em>${b[k]>0?'+':''}${b[k]}</em>`:''}</span>
-        <div class="qty"><button data-st="${k}" data-d="-1" aria-label="${n} 내리기" ${STAT[k]<=STAT0[k]?'disabled':''}>−</button><button data-st="${k}" data-d="1" aria-label="${n} 올리기" ${STP<=0?'disabled':''}>+</button></div></div>`).join('')}
+        <span class="st-v" title="기본 스탯 최대 ${STAT_CAP} (장비 보너스는 별도)">${STAT[k]}${STAT[k]>=STAT_CAP?'<small class="st-max">MAX</small>':''}${b[k]?`<em>${b[k]>0?'+':''}${b[k]}</em>`:''}</span>
+        <div class="qty"><button data-st="${k}" data-d="-1" aria-label="${n} 내리기" ${STAT[k]<=STAT0[k]?'disabled':''}>−</button><button data-st="${k}" data-d="1" aria-label="${n} 올리기" ${STP<=0||STAT[k]>=STAT_CAP?'disabled':''} title="최대 ${STAT_CAP}">+</button></div></div>`).join('')}
       <div class="rl-acts" style="margin-top:12px"><button class="btn ghost sm" id="stReset">분배 초기화</button><button class="btn solid sm" id="stSave">확정</button></div></div>
     <div><div class="lp-head" style="margin:0 0 6px"><span class="eyebrow">DERIVED</span><span class="mono">장비 포함</span></div>
       <div class="dv">${derived().map(([a,v])=>`<div><small>${a}</small><b>${v}</b></div>`).join('')}</div>
@@ -1347,7 +1347,7 @@ function charClick(t,d){
   if(d.chtab){ ciTab=d.chtab; renderChar(); return true }
   if(t.id==='ciPick'){ $('#ciFile').click(); return true }
   if(t.id==='ciDel'){ ask('캐릭터 이미지를 삭제합니다. 엠블럼이 다시 표시됩니다.',()=>{CHARIMG=null;window.HW_CHARIMG=null;try{localStorage.removeItem('hw-charimg')}catch(e){}window.HW_IMGNET&&window.HW_IMGNET.upload(null);renderCiSlot();window.HW_refreshArt&&window.HW_refreshArt()}); return true }
-  if(d.st){ const k=d.st,v=+d.d; if(v>0&&STP>0){STAT[k]++;STP--} if(v<0&&STAT[k]>STAT0[k]){STAT[k]--;STP++} renderStat(); return true }
+  if(d.st){ const k=d.st,v=+d.d; if(v>0&&STP>0&&STAT[k]>=STAT_CAP) toast(`${STAT_N[k][0]}은(는) 최대 ${STAT_CAP}까지 올릴 수 있어요`); if(v>0&&STP>0&&STAT[k]<STAT_CAP){STAT[k]++;STP--} if(v<0&&STAT[k]>STAT0[k]){STAT[k]--;STP++} renderStat(); return true }
   if(t.id==='stReset'){ Object.keys(STAT).forEach(k=>{STP+=STAT[k]-STAT0[k];STAT[k]=STAT0[k]}); renderStat(); return true }
   if(t.id==='stSave'){ Object.assign(STAT0,STAT); toast('스탯 분배를 확정했습니다'); renderStat(); return true }
   if(d.ivcat){ ivCat=d.ivcat; ivSel=null; renderInv(); return true }
@@ -2950,6 +2950,7 @@ function hwSetState(s){
   for(const k in INV) INV[k]=0; Object.entries(s.inv||{}).forEach(([k,v])=>INV[k]=Math.max(0,+v||0));
   Object.assign(EQ,{weapon:null,head:null,body:null,acc:null},s.eq||{});
   Object.assign(STAT,HW_BASE.stat,s.stat||{}); STP=s.stp!=null?+s.stp:HW_BASE.stp;
+  Object.keys(STAT).forEach(k=>{ if(STAT[k]>STAT_CAP){ STP+=STAT[k]-STAT_CAP; STAT[k]=STAT_CAP } });
   ACT_KEYS.forEach(k=>{ const a=(s.acts||{})[k]||{}; ACTS[k].lv=a.lv||1; ACTS[k].exp=a.exp||0 });
   Object.keys(PROF).forEach(k=>{ const a=(s.prof||{})[k]||{}; PROF[k].lv=a.lv||1; PROF[k].exp=a.exp||0 });
   Object.assign(SKLV,HW_BASE.sklv,s.sklv||{}); SKP=s.skp!=null?+s.skp:HW_BASE.skp;

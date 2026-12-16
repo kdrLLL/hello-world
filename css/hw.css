@@ -369,3 +369,13 @@ button.hwf-who:hover b{color:var(--blue);text-decoration:underline}
 .hw-tut-acts{display:flex;align-items:center;gap:6px;margin-top:6px}
 .hw-tut-acts span{flex:1}
 @media (prefers-reduced-motion:reduce){.hw-tut-ring{transition:none}}
+
+/* ===== 캐릭터 화면: 닉네임 바꾸기 ===== */
+.hw-nick{display:flex;flex-direction:column;gap:6px;margin:10px 0 4px}
+.hw-nick .eyebrow{color:var(--blue);letter-spacing:.14em;font-size:10.5px}
+.hw-nick .hw-acc-line{display:flex;gap:6px}
+.hw-nick input{flex:1;min-width:0;font:inherit;font-size:14px;padding:7px 10px;border:1px solid var(--line);background:var(--white)}
+.hw-nick input:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}
+.hw-nick-msg{margin:0;font-size:12px;min-height:0}
+.hw-nick-msg:empty{display:none}
+.hw-nick-msg.ok{color:var(--blue)}.hw-nick-msg.err{color:#c0392b}

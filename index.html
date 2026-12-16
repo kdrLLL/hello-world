@@ -184,7 +184,7 @@
   <div data-header="custom"></div>
   <div class="cz-body">
     <div class="cz-stage">
-      <div><div class="eyebrow">CHARACTER EMBLEM</div><h2 class="h-serif">하루</h2></div>
+      <div><div class="eyebrow">CHARACTER EMBLEM</div><h2 class="h-serif" data-hwme data-hwnotext>하루</h2></div>
       <div class="cz-big" id="czBig" aria-label="미리보기"></div>
       <div class="cz-dirs" id="czDirs"></div>
       <div class="cz-acts"><button class="btn sm ghost" id="czWalk" aria-pressed="true">회전 멈춤</button><button class="btn sm ghost" id="czRand">랜덤</button><button class="btn sm ghost" id="czReset">되돌리기</button><button class="btn solid" id="czSave">저장</button></div>
@@ -198,7 +198,8 @@
   <div data-header="char"></div>
   <div class="ch-body">
     <aside class="ch-left">
-      <div class="lp-head" style="margin:0"><span class="eyebrow">CHARACTER</span><span class="mono" id="chLv">하루 · Lv.12</span></div>
+      <div class="lp-head" style="margin:0"><span class="eyebrow">CHARACTER</span><span class="mono" id="chLv"><span data-hwme data-hwnotext>하루</span> · Lv.12</span></div>
+      <form class="hw-nick" data-hwnick><label for="chNickIn" class="eyebrow">NICKNAME · 닉네임</label><div class="hw-acc-line"><input id="chNickIn" maxlength="12" placeholder="1~12자" autocomplete="off" aria-label="닉네임"><button class="btn sm solid">변경</button></div><p class="hw-nick-msg" id="chNickMsg" role="status"></p></form>
       <div class="ci-slot" id="ciSlot" tabindex="0" role="button" aria-label="캐릭터 이미지 넣기 — 클릭하거나 파일을 끌어다 놓기"></div>
       <input type="file" id="ciFile" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
       <div class="ci-acts"><button class="btn sm" id="ciPick">이미지 넣기</button><button class="btn sm ghost" id="ciDel">삭제</button><button class="btn sm ghost" data-go="custom">엠블럼</button></div>
@@ -364,7 +365,7 @@
   <div class="b-top">
     <div style="display:flex;flex-direction:column;gap:8px">
       <div class="b-stat" data-anno="내 상태: HP, SP(스킬 자원). SP는 시간에 따라 회복">
-        <div class="who">하루 (나) <small id="myRole">딜러 · Lv.12</small></div>
+        <div class="who"><span data-hwme data-hwnotext>하루</span> (나) <small id="myRole">딜러 · Lv.12</small></div>
         <div class="bar">HP<div class="meter"><i id="hpBar" style="width:100%"></i></div><span id="hpTxt">100</span></div>
         <div class="bar">SP<div class="meter"><i id="spBar" style="width:100%"></i></div><span id="spTxt">100</span></div>
       </div>

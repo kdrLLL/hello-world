@@ -25,7 +25,7 @@
   <div class="t-top">
     <button class="icon-btn" data-open="notice" aria-label="공지">공지</button>
     <button class="icon-btn" data-open="settings" aria-label="설정">설정</button>
-    <button class="icon-btn" data-toast="계정 연동 화면(미구현)" aria-label="계정">계정</button>
+    
   </div>
   <div class="t-left">
     <h1 class="t-title" data-anno="게임 로고. 세리프 + 외곽선 이탤릭 혼용">HELLO<br><em>World</em>
@@ -50,9 +50,9 @@
     <div style="display:flex;gap:18px;align-items:flex-end;flex-wrap:wrap">
       <div><div class="barcode"></div><div class="mono" style="margin-top:4px">v0.1.0 / 2026</div></div>
       <div class="links">
-        <button data-toast="고객지원(외부 링크)">고객지원</button>
-        <button data-toast="이용약관(외부 링크)">이용약관</button>
-        <button data-toast="리소스 확인 중… (미구현)">리소스 복구</button>
+        
+        
+        
       </div>
     </div>
     <div class="bignum">03<small>CURRENT CHAPTER</small></div>
@@ -165,7 +165,7 @@
         <button class="btn sm ghost" id="stashBtn" disabled>보관함으로</button>
         <span class="grow mono" id="hsHint">꾸미기 모드를 켜면 가구를 배치할 수 있습니다</span>
         <button class="btn sm" data-open="interior">인테리어</button>
-        <button class="btn sm ghost" data-toast="친구 집 방문 목록(미구현)">이웃 집 방문</button>
+        
         <div class="fu-style" id="fuStyle" aria-label="선택한 가구 스타일"></div>
       </div>
       <div class="hwrap"><div class="hwallbox" id="hWall"></div><div class="hroom" id="room" aria-label="방 배치도"></div></div>
@@ -331,7 +331,8 @@
       <div id="rqList" style="display:flex;flex-direction:column;gap:6px" data-anno="받은 관계 신청: 수락/거절"></div>
       <div class="lp-head" style="margin:10px 0 0"><span class="eyebrow">CHARACTERS</span><span class="mono" id="prCount"></span></div>
       <div id="prList" style="display:flex;flex-direction:column;gap:6px" data-anno="다른 유저의 캐릭터 목록: 접속 상태, 관계, 친밀도 레벨"></div>
-      <button class="btn sm ghost" data-toast="유저 검색(미구현)">+ 유저 검색</button>
+      <button class="btn sm ghost" data-relsearch aria-expanded="false">+ 유저 검색</button><div id="relSearch" class="hwfr-box rel-search" hidden></div>
+      
     </div>
     <div class="rl-det" id="rlDet" aria-live="polite"></div>
   </div>
@@ -470,7 +471,7 @@
 <div class="layer modal lg-modal" id="lfGame" role="dialog" aria-modal="true" aria-labelledby="lgH">
   <div class="pn-h"><div><small id="lgK"></small><h2 id="lgH"></h2></div><button class="icon-btn" data-close aria-label="닫기">✕</button></div>
   <div class="md-body" id="lgBody"></div>
-  <div class="md-foot"><button class="btn ghost sm" id="lgSkip" title="실제 대기 시간을 확인하기 위한 개발용 버튼">개발용 · 시간 10분 앞으로</button><button class="btn" data-close>닫기</button></div>
+  <div class="md-foot"><button class="btn" data-close>닫기</button></div>
 </div>
 
 <div class="layer reader" id="reader" role="dialog" aria-modal="true" aria-labelledby="rdTitle">

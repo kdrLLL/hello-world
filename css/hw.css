@@ -455,3 +455,23 @@ button.hwf-who:hover b{color:var(--blue);text-decoration:underline}
   .hwmap-ic{width:34px;height:34px}
   .hwmap-bdg{top:6px;right:8px}
 }
+/* 아크 단면도 요소 */
+.hwmap-svg .gd{fill:#151925}
+.hwmap-svg .gl{fill:none;stroke:#fff;stroke-opacity:.7;stroke-width:1.4}
+.hwmap-svg .st0,.hwmap-svg .st1,.hwmap-svg .st2{fill:none;stroke:#fff;stroke-opacity:.14;stroke-dasharray:2 6}
+.hwmap-svg .tw{fill:#0d0f15;stroke:#fff;stroke-opacity:.85;stroke-width:1.5}
+.hwmap-svg .fl{stroke:#fff;stroke-opacity:.18}
+.hwmap-svg .flb{stroke-opacity:.38}
+.hwmap-svg .sh{stroke:#fff;stroke-opacity:.3;stroke-dasharray:6 5}
+.hwmap-svg .dm{fill:#0d0f15;stroke:#fff;stroke-opacity:.85;stroke-width:1.4}
+.hwmap-svg .ms{stroke:#fff;stroke-opacity:.85;stroke-width:1.2}
+.hwmap-svg .sg{fill:none;stroke:#fff;stroke-opacity:.35}
+.hwmap-svg .wg{stroke:#fff;stroke-opacity:.55;stroke-width:1.2}
+.hwmap-svg .fd{fill:#0d0f15;stroke:#fff;stroke-opacity:.5}
+.hwmap-svg .gh{fill:none;stroke:#fff;stroke-opacity:.55}
+.hwmap-svg .tr{fill:none;stroke:#fff;stroke-opacity:.45}
+.hwmap-svg .sr{fill:#fff;fill-opacity:.6}
+.hwmap-svg .ld{stroke:#fff;stroke-opacity:.45}
+.hwmap-svg .pt.on .ld{stroke-opacity:1}
+.hwmap-svg .t-lv{font:500 9px var(--mono,monospace);fill:#6f7383;letter-spacing:.1em}
+@media (max-width:1000px){ .hwmap-svg .t-lv{display:none} }

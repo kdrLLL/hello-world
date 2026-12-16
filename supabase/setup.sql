@@ -588,6 +588,154 @@ exception when duplicate_object then null; end $$;
 -- 댓글 삭제 이벤트가 실시간으로 어느 글의 것인지 알 수 있게
 alter table public.hw_comments replica identity full;
 
+-- 8) 채팅 (월드 · 1:1 귓속말) — 실시간 ---------------------------
+create table if not exists public.hw_chat (
+  id bigserial primary key,
+  ch text not null check (ch in ('world','whisper')),
+  user_id uuid references auth.users(id) on delete cascade,
+  nick text, title text,
+  to_id uuid references auth.users(id) on delete cascade,
+  to_nick text,
+  body text not null check (char_length(body) between 1 and 200),
+  created_at timestamptz not null default now()
+);
+create index if not exists hw_chat_world_idx on public.hw_chat(ch, id desc);
+create index if not exists hw_chat_to_idx on public.hw_chat(to_id, id desc);
+create index if not exists hw_chat_from_idx on public.hw_chat(user_id, id desc);
+-- 보내기 (1초에 1번 · 귓속말은 명단에 있는 다른 시드에게만)
+create or replace function public.hw_chat_send(p_ch text, p_body text, p_to uuid default null) returns json language plpgsql volatile security definer set search_path = public as $$
+declare b text := btrim(coalesce(p_body, '')); me record; nid bigint; tn text;
+begin
+  if not public.hw_is_user() or not public.hw_can_play() or public.hw_banned() then return json_build_object('ok', false, 'reason', 'login'); end if;
+  if p_ch not in ('world','whisper') then return json_build_object('ok', false, 'reason', 'bad'); end if;
+  if char_length(b) < 1 or char_length(b) > 200 then return json_build_object('ok', false, 'reason', 'length'); end if;
+  if exists (select 1 from public.hw_chat where user_id = auth.uid() and created_at > now() - interval '1 second') then return json_build_object('ok', false, 'reason', 'slow'); end if;
+  if p_ch = 'whisper' then
+    if p_to is null or p_to = auth.uid() then return json_build_object('ok', false, 'reason', 'self'); end if;
+    select coalesce(p.nick, pl.nick) into tn from auth.users u left join public.hw_profiles p on p.user_id = u.id left join public.hw_players pl on pl.user_id = u.id where u.id = p_to;
+    if not found then return json_build_object('ok', false, 'reason', 'nouser'); end if;
+  end if;
+  select * into me from public.hw_my_name();
+  insert into public.hw_chat (ch, user_id, nick, title, to_id, to_nick, body)
+    values (p_ch, auth.uid(), me.nick, me.title, case when p_ch = 'whisper' then p_to end, case when p_ch = 'whisper' then tn end, b)
+    returning id into nid;
+  return json_build_object('ok', true, 'id', nid);
+end; $$;
+grant execute on function public.hw_chat_send(text, text, uuid) to authenticated;
+alter table public.hw_chat enable row level security;
+drop policy if exists "chat read"   on public.hw_chat;
+drop policy if exists "chat delete" on public.hw_chat;
+create policy "chat read"   on public.hw_chat for select to authenticated using ((ch = 'world' and public.hw_can_play()) or user_id = auth.uid() or to_id = auth.uid() or public.hw_is_admin());
+create policy "chat delete" on public.hw_chat for delete to authenticated using (user_id = auth.uid() or public.hw_is_admin());
+grant select, delete on public.hw_chat to authenticated;
+do $$ begin
+  alter publication supabase_realtime add table public.hw_chat;
+exception when duplicate_object then null; end $$;
+
+-- 9) 친구 · 협동 전투 초대 — 실시간 --------------------------------
+-- 친구 한 쌍은 (a < b) 한 줄로 저장. status: wait(신청 중) / ok(친구)
+create table if not exists public.hw_friends (
+  a uuid not null references auth.users(id) on delete cascade,
+  b uuid not null references auth.users(id) on delete cascade,
+  from_id uuid not null references auth.users(id) on delete cascade,
+  status text not null default 'wait' check (status in ('wait','ok')),
+  created_at timestamptz not null default now(),
+  primary key (a, b), check (a < b)
+);
+create index if not exists hw_friends_b_idx on public.hw_friends(b);
+-- 친구 신청 (상대가 먼저 신청해 둔 상태면 바로 친구가 됨 · 친구는 200명까지)
+create or replace function public.hw_friend_req(p_to uuid) returns json language plpgsql volatile security definer set search_path = public as $$
+declare x uuid; y uuid; r record;
+begin
+  if not public.hw_is_user() or not public.hw_can_play() or public.hw_banned() then return json_build_object('ok', false, 'reason', 'login'); end if;
+  if p_to is null or p_to = auth.uid() then return json_build_object('ok', false, 'reason', 'self'); end if;
+  if not exists (select 1 from auth.users where id = p_to) then return json_build_object('ok', false, 'reason', 'nouser'); end if;
+  x := least(auth.uid(), p_to); y := greatest(auth.uid(), p_to);
+  select * into r from public.hw_friends where a = x and b = y for update;
+  if found then
+    if r.status = 'ok' then return json_build_object('ok', true, 'state', 'friend'); end if;
+    if r.from_id = auth.uid() then return json_build_object('ok', true, 'state', 'sent'); end if;
+    update public.hw_friends set status = 'ok' where a = x and b = y;
+    return json_build_object('ok', true, 'state', 'friend');
+  end if;
+  if (select count(*) from public.hw_friends where (a = auth.uid() or b = auth.uid())) >= 200 then return json_build_object('ok', false, 'reason', 'limit'); end if;
+  insert into public.hw_friends (a, b, from_id) values (x, y, auth.uid());
+  return json_build_object('ok', true, 'state', 'sent');
+end; $$;
+-- 신청 수락 · 거절
+create or replace function public.hw_friend_ans(p_from uuid, p_ok boolean) returns json language plpgsql volatile security definer set search_path = public as $$
+declare x uuid := least(auth.uid(), p_from); y uuid := greatest(auth.uid(), p_from);
+begin
+  if not public.hw_is_user() or not public.hw_can_play() then return json_build_object('ok', false, 'reason', 'login'); end if;
+  if p_ok then update public.hw_friends set status = 'ok' where a = x and b = y and status = 'wait' and from_id = p_from;
+  else delete from public.hw_friends where a = x and b = y and status = 'wait' and from_id = p_from; end if;
+  if not found then return json_build_object('ok', false, 'reason', 'gone'); end if;
+  return json_build_object('ok', true);
+end; $$;
+-- 친구 삭제 · 보낸 신청 취소
+create or replace function public.hw_friend_del(p_other uuid) returns json language plpgsql volatile security definer set search_path = public as $$
+begin
+  if not public.hw_is_user() then return json_build_object('ok', false, 'reason', 'login'); end if;
+  delete from public.hw_friends where a = least(auth.uid(), p_other) and b = greatest(auth.uid(), p_other);
+  return json_build_object('ok', true);
+end; $$;
+-- 협동 전투 초대: 친구에게만 · 같은 친구에게 5초에 1번 · 응답은 2분 안에
+create table if not exists public.hw_coop_inv (
+  id bigserial primary key,
+  from_id uuid not null references auth.users(id) on delete cascade,
+  from_nick text, from_title text, from_role text, from_lv integer,
+  to_id uuid not null references auth.users(id) on delete cascade,
+  to_nick text, to_role text, to_lv integer,
+  co integer not null default 0,
+  status text not null default 'wait' check (status in ('wait','ok','no')),
+  created_at timestamptz not null default now()
+);
+create index if not exists hw_coop_inv_to_idx on public.hw_coop_inv(to_id, id desc);
+create index if not exists hw_coop_inv_from_idx on public.hw_coop_inv(from_id, id desc);
+create or replace function public.hw_coop_invite(p_to uuid, p_co integer, p_role text default null, p_lv integer default null) returns json language plpgsql volatile security definer set search_path = public as $$
+declare me record; nid bigint;
+begin
+  if not public.hw_is_user() or not public.hw_can_play() or public.hw_banned() then return json_build_object('ok', false, 'reason', 'login'); end if;
+  if not exists (select 1 from public.hw_friends where a = least(auth.uid(), p_to) and b = greatest(auth.uid(), p_to) and status = 'ok') then return json_build_object('ok', false, 'reason', 'notfriend'); end if;
+  if exists (select 1 from public.hw_coop_inv where from_id = auth.uid() and to_id = p_to and created_at > now() - interval '5 seconds') then return json_build_object('ok', false, 'reason', 'slow'); end if;
+  delete from public.hw_coop_inv where created_at < now() - interval '1 day';
+  update public.hw_coop_inv set status = 'no' where from_id = auth.uid() and to_id = p_to and status = 'wait';
+  select * into me from public.hw_my_name();
+  insert into public.hw_coop_inv (from_id, from_nick, from_title, from_role, from_lv, to_id, to_nick, co)
+    values (auth.uid(), me.nick, me.title, left(p_role, 12), p_lv, p_to, (select nick from public.hw_profiles where user_id = p_to), greatest(0, coalesce(p_co, 0)))
+    returning id into nid;
+  return json_build_object('ok', true, 'id', nid);
+end; $$;
+create or replace function public.hw_coop_answer(p_id bigint, p_ok boolean, p_role text default null, p_lv integer default null) returns json language plpgsql volatile security definer set search_path = public as $$
+declare me record;
+begin
+  if not public.hw_is_user() then return json_build_object('ok', false, 'reason', 'login'); end if;
+  select * into me from public.hw_my_name();
+  update public.hw_coop_inv set status = case when p_ok then 'ok' else 'no' end, to_nick = coalesce(me.nick, to_nick), to_role = left(p_role, 12), to_lv = p_lv
+    where id = p_id and to_id = auth.uid() and status = 'wait' and created_at > now() - interval '2 minutes';
+  if not found then return json_build_object('ok', false, 'reason', 'gone'); end if;
+  return json_build_object('ok', true);
+end; $$;
+grant execute on function public.hw_friend_req(uuid) to authenticated;
+grant execute on function public.hw_friend_ans(uuid, boolean) to authenticated;
+grant execute on function public.hw_friend_del(uuid) to authenticated;
+grant execute on function public.hw_coop_invite(uuid, integer, text, integer) to authenticated;
+grant execute on function public.hw_coop_answer(bigint, boolean, text, integer) to authenticated;
+alter table public.hw_friends enable row level security;
+alter table public.hw_coop_inv enable row level security;
+drop policy if exists "friends read" on public.hw_friends;
+drop policy if exists "coop inv read" on public.hw_coop_inv;
+create policy "friends read"  on public.hw_friends  for select to authenticated using (a = auth.uid() or b = auth.uid());
+create policy "coop inv read" on public.hw_coop_inv for select to authenticated using (from_id = auth.uid() or to_id = auth.uid());
+grant select on public.hw_friends, public.hw_coop_inv to authenticated;
+alter table public.hw_friends replica identity full;   -- 친구 삭제도 실시간으로 양쪽에 전달
+do $$ begin
+  alter publication supabase_realtime add table public.hw_friends;
+exception when duplicate_object then null; end $$;
+do $$ begin
+  alter publication supabase_realtime add table public.hw_coop_inv;
+exception when duplicate_object then null; end $$;
+
 -- =====================================================
 -- 6) 관리자 등록 — Authentication → Users → [Add user] 로 계정을 만든 뒤,
 --    아래 이메일을 그 계정 이메일로 바꿔서 이 한 줄만 다시 실행하세요.

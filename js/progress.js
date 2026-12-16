@@ -20,12 +20,14 @@ const say=m=>API.toast(m);
 const MAX=30;
 const need=l=>80+(l-1)*40;                       /* Lv.l → l+1 에 필요한 경험치 */
 const BATTLE_EXP=[150,100,70,120,200,250];       /* 협동 전투 종류별 (COOP 순서) · 마지막은 오늘의 보스 */
-const fresh=()=>({clv:1,cexp:0,fish:{},fishAt:{},seeds:['감자'],wed:null,got:{},met:['하루'],zones:[],zpity:{},daily:null});
+const fresh=()=>({clv:1,cexp:0,fish:{},fishAt:{},seeds:['감자'],wed:null,got:{},met:['하루'],zones:[],zpity:{},daily:null,role:'딜러'});
 let P=fresh();
 
 /* ---------------- 저장 ---------------- */
-function set(px){ P=Object.assign(fresh(),px&&typeof px==='object'?JSON.parse(JSON.stringify(px)):{}); if(!Array.isArray(P.seeds)) P.seeds=['감자']; if(!P.seeds.includes('감자')) P.seeds.unshift('감자'); P.clv=Math.max(1,Math.min(MAX,+P.clv||1)); API.setMyLv&&API.setMyLv(P.clv) }
+function set(px){ P=Object.assign(fresh(),px&&typeof px==='object'?JSON.parse(JSON.stringify(px)):{}); if(!Array.isArray(P.seeds)) P.seeds=['감자']; if(!P.seeds.includes('감자')) P.seeds.unshift('감자'); P.clv=Math.max(1,Math.min(MAX,+P.clv||1)); (API.setMyRole&&API.setMyRole(P.role||'딜러')),API.setMyLv&&API.setMyLv(P.clv) }
 const get=()=>JSON.parse(JSON.stringify(P));
+const ROLES={'탱커':'최대 HP +15% · 받는 피해 -15% · 보스가 더 자주 노림','딜러':'주는 피해 +15%','서포터':'회복량 +25% · 턴마다 SP 회복 +5%'};
+function setRole(r){ if(!ROLES[r]) return; P.role=r; API.setMyRole&&API.setMyRole(r); save(); API.rerenderChar(); say(`포지션을 「${r}」(으)로 정했어요 — ${ROLES[r]}`) }
 const save=()=>HW.savePlayer&&setTimeout(()=>HW.savePlayer(),300);
 
 /* ---------------- 캐릭터 레벨 ---------------- */
@@ -49,9 +51,11 @@ window.HW_ev=(name,n=1,x={})=>{
 
 function charHTML(){
   const pct=P.clv>=MAX?100:Math.round(P.cexp/need(P.clv)*100);
+  const roleHTML=`<div class="hwpx-role"><small class="eyebrow">포지션 · 전투 역할</small><div>${Object.entries(ROLES).map(([r,d])=>`<button class="${P.role===r?'on':''}" data-pxrole="${r}" title="${d}"><b>${r}</b><small>${d}</small></button>`).join('')}</div></div>`;
   return `<div class="hwpx-char"><div class="hwpx-lv"><small class="eyebrow">CHARACTER LEVEL</small><h3>Lv.${P.clv}<small> / ${MAX}</small></h3></div>
     <div class="hwpx-exp"><div class="meter"><i style="width:${pct}%"></i></div><small class="mono">${P.clv>=MAX?'최대 레벨이에요':`다음 레벨까지 <b>${fmt(need(P.clv)-P.cexp)}</b> EXP · ${fmt(P.cexp)} / ${fmt(need(P.clv))}`}</small>
       <small class="hwpx-hint">레벨이 오를 때마다 스킬 포인트 +1 · 스탯 포인트 +2 · 경험치는 협동 전투 승리·스토리·생활 활동으로 얻어요 <button class="hwpx-q" data-hwhelp="lv">도움말</button></small></div>
+    ${roleHTML}
     ${online()?`<form class="hwpx-bio" data-pxbio><label class="eyebrow" for="pxBio">캐릭터 소개 · 프로필에 보여요</label><textarea id="pxBio" name="b" maxlength="200" rows="2" placeholder="나를 한두 줄로 소개해 보세요 (200자)">${esc(BIO.v||'')}</textarea><div><small class="mono" data-pxbion>${(BIO.v||'').length} / 200</small><button class="btn sm solid">소개 저장</button></div></form>`:''}</div>`;
 }
 /* ---------------- 캐릭터 소개 ---------------- */
@@ -168,7 +172,7 @@ const HELP=[
  ['skp','스킬 포인트 · 스탯 포인트',`<ul><li><b>스킬 포인트</b>: 캐릭터 레벨이 오를 때마다 <b>+1</b>. 헤더의 번개 아이콘(스킬창)에서 새 스킬을 배우거나 레벨을 올려요. 「포인트 초기화」로 돌려받을 수 있어요.</li><li><b>스탯 상한</b>: 근력·민첩·지능·체력·행운은 각각 <b>최대 25</b>까지 올릴 수 있어요 (장비 보너스는 따로 더해져요).</li><li><b>스탯 포인트</b>: 레벨이 오를 때마다 <b>+2</b>. 캐릭터 › 스탯에서 + 로 나눈 뒤 「확정」을 눌러요.</li><li>전투 스킬 바(1~4)는 스킬창 아래 LOADOUT에서 바꿔요.</li></ul>`],
  ['life','생활 숙련도',`<ul><li>농사·낚시·탐사·채광·제작·요리·세공은 각각 숙련도가 있어요. 경험치 100마다 1레벨, <b>최대 Lv.30</b>.</li><li>생활 화면에서 「다음 레벨까지」 남은 경험치를 볼 수 있어요.</li><li><b>낚시</b>: 레벨이 오를수록 새 어종이 나와요 (도감 18종).</li><li><b>탐사</b>: 5레벨마다 동시에 보낼 수 있는 탐사대가 1팀씩 늘어요 (최대 4팀).</li><li><b>농사</b>: Lv.6부터 수확량 +1.</li></ul>`],
  ['st','스태미나',`<ul><li>농사·낚시·탐사·채광을 할 때 스태미나를 써요. 최대 100.</li><li>가만히 있으면 <b>2.4초마다 1</b>씩 회복돼요 (다 차는 데 약 4분).</li><li>요리를 먹으면 바로 회복돼요 (가방 › 제작 › 요리, 또는 인벤토리에서 「먹기」).</li></ul>`],
- ['battle','턴제 다이스 전투',`<ul><li>내 턴에 내 캐릭터 둘레의 <b>스킬을 고르면</b> 주사위 범위가 보여요. <b>주사위 굴리기</b>(Space)로 결과가 정해져요. 숫자키 1~7로도 고를 수 있어요.</li><li><b>주사위 눈 = (1+스탯) ~ (6+스탯)</b>. 스킬 계열의 스탯(장비 포함)만큼 최소·최대가 올라가요 — 검술: 근력 · 마법: 지능 · 수호: 체력 · 생명: 지능 · 유틸/회피: 민첩.</li><li>최대 눈이 나오거나 행운 확률에 걸리면 <b>치명타 ×1.5</b>. 무기의 공격력은 타격마다 피해를 더해요.</li><li>보스는 다음 턴에 쓸 기술을 <b>미리 예고</b>해요. 회피(민첩 주사위 10 이상) · 방어 · 철벽 · 보호막으로 대비하거나, 관통 사격 · 정화 · 천둥의 심판 · 시간 정지로 <b>시전을 차단</b>하세요.</li><li><b>호흡</b>(기본 스킬) · 명상으로 SP를 회복해요. 내 턴이 올 때마다 SP가 10%씩 차요.</li><li><b>아이템</b>: 응급 수액(HP 35%) · 고농축 수액(HP 70% · SP 30)을 쓸 수 있어요 (턴 소모).</li><li>집중 · 가속 · 시간 왜곡은 턴을 쓰지 않아요.</li><li><b>협동</b>: 파티장 → 파티원 순서로 각자 턴, 모두 끝나면 보스 턴. 전투 중에도 파티 채팅을 쓸 수 있어요 (Enter).</li><li><b>오늘의 보스</b>: 협동 전투 목록 맨 아래. 혼자 하루 3번 도전, 첫 처치 보상은 하루 1번 (글라디 · 보석 · 고농축 수액 · 경험치 250). 매일 다른 보스와 변이가 나와요.</li></ul>`],
+ ['battle','턴제 다이스 전투',`<ul><li>내 턴에 내 캐릭터 둘레의 <b>스킬을 고르면</b> 주사위 범위가 보여요. <b>주사위 굴리기</b>(Space)로 결과가 정해져요. 숫자키 1~7로도 고를 수 있어요.</li><li><b>주사위 눈 = (1+스탯) ~ (6+스탯)</b>. 스킬 계열의 스탯(장비 포함)만큼 최소·최대가 올라가요 — 검술: 근력 · 마법: 지능 · 수호: 체력 · 생명: 지능 · 유틸/회피: 민첩.</li><li>최대 눈이 나오거나 행운 확률에 걸리면 <b>치명타 ×1.5</b>. 무기의 공격력은 타격마다 피해를 더해요.</li><li>보스는 다음 턴에 쓸 기술을 <b>미리 예고</b>해요. 회피(민첩 주사위 10 이상) · 방어 · 철벽 · 보호막으로 대비하거나, 관통 사격 · 정화 · 천둥의 심판 · 시간 정지로 <b>시전을 차단</b>하세요.</li><li><b>호흡</b>(기본 스킬) · 명상으로 SP를 회복해요. 내 턴이 올 때마다 SP가 10%씩 차요.</li><li><b>아이템</b>: 응급 수액(HP 35%) · 고농축 수액(HP 70% · SP 30)을 쓸 수 있어요 (턴 소모).</li><li>집중 · 가속 · 시간 왜곡은 턴을 쓰지 않아요.</li><li><b>포지션</b>(캐릭터 › 스탯): 탱커 — HP +15% · 받는 피해 -15% · 보스가 더 자주 노림 / 딜러 — 피해 +15% / 서포터 — 회복 +25% · 턴 SP +5%.</li><li><b>대상 지정</b>: 협동 전투에서 치유 · 재생 · 방어 · 철벽 · 정화 · 아이템은 나 또는 파티원 한 명을 골라 쓸 수 있어요 (대상 버튼이나 캐릭터를 눌러 선택). 생명의 샘 · 성역 · 부활 · 궁극기 회복은 파티 전체.</li><li><b>패시브</b>: 스킬창의 단련 · 행운아 · 마력 순환 · 강인함 · 응급 처치 · 호흡 조절 · 선제는 배워 두면 장착하지 않아도 항상 적용돼요.</li><li>SP 회복: 호흡 · 명상 · <b>각성 수액</b>(SP 60%, 제작: 약초 + 버섯).</li><li><b>협동</b>: 파티장 → 파티원 순서로 각자 턴, 모두 끝나면 보스 턴. 전투 중에도 파티 채팅을 쓸 수 있어요 (Enter).</li><li><b>오늘의 보스</b>: 협동 전투 목록 맨 아래. 혼자 하루 3번 도전, 첫 처치 보상은 하루 1번 (글라디 · 보석 · 고농축 수액 · 경험치 250). 매일 다른 보스와 변이가 나와요.</li></ul>`],
  ['craft','제작 · 요리 · 세공',`<ul><li>제작 목록의 각 아이템 아래에 무엇에 쓰는지 설명이 있어요.</li><li><b>요리</b>: 재료 손질(칼이 점선을 지날 때 썰기) → 불 조절. 결과가 좋을수록 숙련도가 많이 올라요.</li><li><b>세공</b>: 원석 깎기(빛나는 면이 맞춰질 때 깎기) → 광내기(초록 구간에서 멈추기). 「완벽」이면 하나 더 나올 수 있어요.</li><li>「빨리 완성」은 미니게임 없이 보통 품질로 만들어요.</li></ul>`],
  ['seed','씨앗 · 장소 발견 · 도감',`<ul><li><b>낚시터 · 광맥</b>: 탐사대가 돌아올 때 새 장소를 발견해요 (늦어도 세 번째 귀환에는 반드시). 북쪽 숲 → 이끼 호수 · 버려진 유적 → 냉각수 배출구/유적 심층 광맥 · 호수 동굴 → 동굴 지하수/수정 동굴 · 안개 협곡 → 협곡 개울/절벽 광맥 · 별이 지는 언덕 → 별빛 해안/별똥 분화구.</li><li>아카이브의 <b>인물</b>은 스토리에서 만나면, <b>광물 · 작물</b>은 직접 얻으면 정보가 열려요.</li><li>감자 씨앗 말고는 <b>탐사에서 처음 발견해야</b> 농장·보급창에서 살 수 있어요. 탐사지마다 나오는 씨앗이 달라요.</li><li>물고기는 <b>직접 낚아야</b> 아카이브 › 물고기에 이름과 정보가 기록돼요.</li></ul>`],
  ['social','친구 · 관계 · 결혼',`<ul><li>친구와 인사하기·함께 전투로 친밀도를 쌓아 단짝(Lv.3)·연인·가족(Lv.5) 관계를 맺어요.</li><li><b>청혼</b>: 연인 · 친밀도 Lv.7 · 「약혼 반지」(세공 Lv.3)가 있으면 관계 창에서 청혼할 수 있어요. 받아들이면 약혼.</li><li><b>결혼식</b>: 지도 › <b>별빛 예배당</b>에서 날짜를 정하고 청첩장을 보내요. 식에서 두 사람이 서약하고 반지를 교환하면 부부가 되고 전용 「결혼 반지」를 받아요. 하객은 꽃잎·폭죽·박수로 축하할 수 있어요.</li></ul>`],
@@ -184,6 +188,7 @@ function help(sec){
 }
 
 document.addEventListener('click',e=>{
+  const rb=e.target.closest('[data-pxrole]'); if(rb){ setRole(rb.dataset.pxrole); return }
   const h=e.target.closest('[data-hwhelp]'); if(h){ e.preventDefault(); help(h.dataset.hwhelp||''); return }
   if(e.target.closest('[data-hwhelpx]')||e.target.id==='hwHelp'){ $('#hwHelp').hidden=true; return }
   const go=e.target.closest('[data-hwhelpgo]'); if(go){ const s=document.querySelector('#hwh-'+go.dataset.hwhelpgo); s&&s.scrollIntoView({behavior:'smooth',block:'start'}) }
@@ -205,6 +210,6 @@ if(HW.on) HW.on('playerLoaded',()=>setTimeout(scanInv,500));
 
 window.HW_PX={get,set,gain,battleExp,charHTML,fish:fishCaught,seen,archiveSync,seedKnown,seedsFrom,help,get lv(){return P.clv},
   gotItems,meet,zone,findZones,daily,dailyTry,dailyClear,
-  get wed(){return P.wed}, setWed(w){ P.wed=w; save() }, levelFx};
+  get wed(){return P.wed}, get role(){return P.role||'딜러'}, setRole, setWed(w){ P.wed=w; save() }, levelFx};
 if(window.HW_PX_PENDING) set(window.HW_PX_PENDING); else API.setMyLv&&API.setMyLv(P.clv);
 })();

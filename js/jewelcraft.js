@@ -21,15 +21,20 @@ let J=null, raf=0;
 function open(rec){
   if(J) return;
   const s=API.getState(); for(const [k,v] of Object.entries(rec.req)) if((s.inv[k]||0)<v) return API.toast(`${k}이(가) 부족해요`);
-  const neg={}; Object.entries(rec.req).forEach(([k,v])=>neg[k]=-v); API.addItems(neg);
-  J={rec,phase:'cut',facets:rec.appraise?2:3,cuts:[],res:[],dial:{a:0,last:performance.now()},speed:120+rec.tier*28,col:colorOf(rec.name)};
+  /* 한 번에 여러 개: 재료가 되는 만큼 (최대 10개) — 미니게임 한 판의 결과가 전부에 적용 */
+  const max=Math.max(1,Math.min(10,...Object.entries(rec.req).map(([k,v])=>Math.floor((s.inv[k]||0)/v))));
+  J={rec,phase:max>1?'qty':'cut',qty:1,max,facets:rec.appraise?2:3,cuts:[],res:[],dial:{a:0,last:performance.now()},speed:80+rec.tier*16,col:colorOf(rec.name)};
   let el=$('#hwJewel'); if(!el){ el=document.createElement('div'); el.id='hwJewel'; el.className='hwck hwjw'; el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true'); document.body.appendChild(el) }
-  el.hidden=false; newTarget(); render(); raf=requestAnimationFrame(dialLoop);
+  el.hidden=false; if(J.phase==='cut') begin(); else render();
 }
-function close(refund){ cancelAnimationFrame(raf); if(refund&&J&&!J.done) API.addItems(J.rec.req); J=null; const el=$('#hwJewel'); if(el){ el.hidden=true; el.innerHTML='' } }
+function begin(){
+  const neg={}; Object.entries(J.rec.req).forEach(([k,v])=>neg[k]=-v*J.qty); API.addItems(neg); J.paid=true;
+  J.phase='cut'; J.dial.last=performance.now(); newTarget(); render(); cancelAnimationFrame(raf); raf=requestAnimationFrame(dialLoop);
+}
+function close(refund){ cancelAnimationFrame(raf); if(refund&&J&&!J.done&&J.paid){ const g={}; Object.entries(J.rec.req).forEach(([k,v])=>g[k]=v*J.qty); API.addItems(g) } J=null; const el=$('#hwJewel'); if(el){ el.hidden=true; el.innerHTML='' } }
 
 /* ---- 1) 원석 깎기: 끌이 고리를 돌고, 빛나는 칸(각도)에 맞춰 깎기 ---- */
-function newTarget(){ const w=Math.max(16,34-J.rec.tier*4); J.target={c:Math.random()*360,w,perfect:w*.4}; J.dial.a=(J.target.c+180)%360 }
+function newTarget(){ const w=Math.max(28,50-J.rec.tier*4); J.target={c:Math.random()*360,w,perfect:w*.55}; J.dial.a=(J.target.c+180)%360 }
 function dialLoop(t){
   if(!J||J.phase!=='cut') return;
   const d=J.dial, dt=Math.min(50,t-d.last)/1000; d.last=t; d.a=(d.a+J.speed*dt)%360;
@@ -48,11 +53,11 @@ function cut(){
   } else { newTarget(); render() }
 }
 /* ---- 2) 광내기: 누르고 있으면 게이지가 차고, 떼는 순간 판정 ---- */
-function startPolish(){ J.phase='polish'; const w=Math.max(8,16-J.rec.tier*2), c=55+Math.random()*25; J.pol={v:0,hold:false,good:[c-w,c+w],perfect:[c-w/2.5,c+w/2.5],last:performance.now()}; render(); raf=requestAnimationFrame(polLoop) }
+function startPolish(){ J.phase='polish'; const w=Math.max(14,24-J.rec.tier*2), c=55+Math.random()*25; J.pol={v:0,hold:false,good:[c-w,c+w],perfect:[c-w/2,c+w/2],last:performance.now()}; render(); raf=requestAnimationFrame(polLoop) }
 function polLoop(t){
   if(!J||J.phase!=='polish') return;
   const p=J.pol, dt=Math.min(50,t-p.last)/1000; p.last=t;
-  if(p.hold){ p.v=Math.min(100,p.v+(48+J.rec.tier*10)*dt); if(p.v>=100) return release() }
+  if(p.hold){ p.v=Math.min(100,p.v+(36+J.rec.tier*6)*dt); if(p.v>=100) return release() }
   const el=$('#jwPol'); if(el) el.style.transform=`scaleX(${(p.v/100).toFixed(3)})`;
   const sh=$('#jwShine'); if(sh) sh.setAttribute('opacity',(p.v/100*.9).toFixed(2));
   raf=requestAnimationFrame(polLoop);
@@ -66,20 +71,22 @@ function release(){
 }
 /* ---- 결과 ---- */
 function finish(quick){
+  if(!J||!J.paid) return;
   const cutQ=J.res.length?J.res[0]:.6;
   const score=quick?.6:(J.rec.appraise?cutQ:cutQ*.6+(J.polQ||0)*.4);
   const g=quick?'ok':score>=.9?'perfect':score>=.7?'good':score>=.4?'ok':'fail';
   /* 장비(장신구)는 결과 등급이 곧 품질: 완벽 → 희귀(20% 전설) · 좋음 → 고급(10% 희귀) · 보통 → 일반(10% 고급)
      원석 감정은 예전처럼 완벽일 때 30% 확률로 하나 더 */
   const qAble=!J.rec.appraise&&API.qAble&&API.qAble(J.rec.name);
-  let n=g==='fail'?0:1; if(!qAble&&g==='perfect'&&Math.random()<.3) n++;
-  let qi=0; if(qAble&&n){ const r=Math.random(); qi=g==='perfect'?(r<.2?3:2):g==='good'?(r<.1?2:1):(r<.1?1:0) }
-  const got={};
-  for(let i=0;i<n;i++){ const it=J.rec.appraise?(J.rec.name==='상급 원석 감정'?(Math.random()<.5?'홍옥 원석':'비취 원석'):(Math.random()<.55?'자수정 원석':'청옥 원석')):(qAble?API.qName(J.rec.name,qi):J.rec.name); got[it]=(got[it]||0)+1 }
+  /* 여러 개를 만들면 하나하나 따로 품질을 굴림 · 실패여도 절반은 건짐 */
+  const Q=J.qty||1; let n=g==='fail'?Math.floor(Q/2):Q; if(!qAble&&g==='perfect') for(let i=0;i<Q;i++) if(Math.random()<.3) n++;
+  const roll=()=>{ const r=Math.random(); return g==='perfect'?(r<.2?3:2):g==='good'?(r<.1?2:1):(r<.1?1:0) };
+  const got={}; let qi=-1;
+  for(let i=0;i<n;i++){ let q=0; if(qAble){ q=roll(); qi=Math.max(qi,q) } const it=J.rec.appraise?(J.rec.name==='상급 원석 감정'?(Math.random()<.5?'홍옥 원석':'비취 원석'):(Math.random()<.55?'자수정 원석':'청옥 원석')):(qAble?API.qName(J.rec.name,q):J.rec.name); got[it]=(got[it]||0)+1 }
   if(n) API.addItems(got);
-  API.profExp('jewel',g==='perfect'?22:g==='good'?16:g==='ok'?9:4);
+  API.profExp('jewel',(g==='perfect'?22:g==='good'?16:g==='ok'?9:4)*Math.min(Q,5));
   window.HW_ev&&window.HW_ev('craft_jewel',1); SFX(g==='fail'?'hookMiss':'win');
-  J.done=true; J.phase='done'; J.result={g,got,qi:qAble&&n?qi:-1,score:Math.round(score*100)}; render();
+  J.done=true; J.phase='done'; J.result={g,got,qi:qAble&&n?Math.max(0,qi):-1,score:Math.round(score*100)}; render();
 }
 let flT=0;
 function flash(t,k){ const m=$('#jwMsg'); if(m){ m.textContent=t; m.className='hwck-tip jw-msg '+(k||'') } clearTimeout(flT); flT=setTimeout(()=>{ const m2=$('#jwMsg'); if(m2) m2.className='hwck-tip jw-msg' },900) }
@@ -104,7 +111,11 @@ function render(){
   const steps=[R.appraise?'원석 쪼개기':'원석 깎기',...(R.appraise?[]:['광내기'])];
   const cur=J.phase==='cut'?0:J.phase==='polish'?1:steps.length;
   let body='';
-  if(J.phase==='cut') body=`<div class="hwck-stage"><small class="eyebrow">STEP 1 · ${steps[0]}</small><h3>면 깎기 <em class="mono">${J.cuts.length}/${J.facets}</em></h3>
+  if(J.phase==='qty') body=`<div class="hwck-stage"><small class="eyebrow">몇 개 만들까요?</small><h3>한 번에 만들기</h3>
+      <div class="jw-qty"><button class="btn" data-jwq="-1" ${J.qty<=1?'disabled':''}>−</button><b>${J.qty}</b><button class="btn" data-jwq="1" ${J.qty>=J.max?'disabled':''}>+</button><button class="btn sm ghost" data-jwq="max">최대 ${J.max}</button></div>
+      <p class="hwck-tip">재료 ${Object.entries(R.req).map(([k,v])=>`${esc(k)} ×${v*J.qty}`).join(' · ')} · 미니게임 한 번으로 ${J.qty}개를 만들어요 (품질은 하나씩 따로)</p>
+      <button class="btn solid hwck-act" data-jwstart>시작</button></div>`;
+  else if(J.phase==='cut') body=`<div class="hwck-stage"><small class="eyebrow">STEP 1 · ${steps[0]}</small><h3>면 깎기 <em class="mono">${J.cuts.length}/${J.facets}</em></h3>
       <div class="jw-stage">${gemSVG(true)}</div><p class="hwck-tip jw-msg" id="jwMsg">끌이 <b>초록 칸</b>(노란 칸도 괜찮아요)에 왔을 때 깎아요</p>
       <button class="btn solid hwck-act" data-jwcut ${J.wait?'disabled':''}>깎기 (Space)</button></div>`;
   else if(J.phase==='polish'){ const p=J.pol; body=`<div class="hwck-stage"><small class="eyebrow">STEP 2 · 광내기</small><h3>${esc(R.name)} 광내기</h3>
@@ -118,11 +129,13 @@ function render(){
       <button class="btn solid hwck-act" data-jwclose>확인</button></div>` }
   el.innerHTML=`<div class="hwck-card"><div class="hwck-h"><div><small class="mono">JEWELCRAFT · ${'★'.repeat(R.tier)}</small><h2>${esc(R.name)}</h2></div>${J.phase==='done'?'':'<button class="icon-btn" data-jwquit aria-label="그만두기">✕</button>'}</div>
     <ol class="hwck-steps">${steps.map((s,i)=>`<li class="${i<cur?'done':i===cur?'on':''}">${s}</li>`).join('')}</ol>${body}
-    ${J.phase==='done'?'':'<div class="hwck-foot"><button class="btn sm ghost" data-jwquick>빨리 완성 (보통 품질)</button><button class="btn sm ghost" data-jwquit>그만두기 (재료 돌려받기)</button></div>'}</div>`;
+    ${J.phase==='done'||J.phase==='qty'?'':'<div class="hwck-foot"><button class="btn sm ghost" data-jwquick>빨리 완성 (보통 품질)</button><button class="btn sm ghost" data-jwquit>그만두기 (재료 돌려받기)</button></div>'}</div>`;
 }
 
 document.addEventListener('click',e=>{
-  const t=e.target.closest('#hwJewel [data-jwcut],#hwJewel [data-jwclose],#hwJewel [data-jwquit],#hwJewel [data-jwquick]'); if(!t||!J) return; const d=t.dataset;
+  const t=e.target.closest('#hwJewel [data-jwcut],#hwJewel [data-jwclose],#hwJewel [data-jwquit],#hwJewel [data-jwquick],#hwJewel [data-jwq],#hwJewel [data-jwstart]'); if(!t||!J) return; const d=t.dataset;
+  if(d.jwq){ J.qty=d.jwq==='max'?J.max:Math.max(1,Math.min(J.max,J.qty+(+d.jwq))); render(); return }
+  if('jwstart' in d){ begin(); return }
   if('jwcut' in d) cut(); else if('jwclose' in d) close(false);
   else if('jwquit' in d){ close(true); API.toast('세공을 그만두고 재료를 돌려받았어요') }
   else if('jwquick' in d){ cancelAnimationFrame(raf); finish(true) }

@@ -782,7 +782,7 @@ document.addEventListener('keydown',e=>{
 });
 
 /* ======================= CO-OP ======================= */
-let coSel=0,party=[{name:'하루 (나)',me:true,role:'딜러',lv:12,ready:false},null,null,null],matchT=null;
+let coSel=0,party=[{name:'하루 (나)',me:true,role:'딜러',lv:1,ready:false},null,null,null],matchT=null;
 const hwRaidNeed=()=>{ const r=(window.HW&&window.HW.content&&window.HW.content.raid)||HWC.raid||{}; return r.need==null?'3-3':String(r.need) };
 function hwRaidLock(co){
   const c=COOP[co]; if(!c||!/레이드/.test(c.type)) return '';
@@ -888,7 +888,9 @@ const SKICON={
  revive:'M12 3V21M7 8H17M9 21H15M12 3C10 5 10 7 12 8C14 7 14 5 12 3',
  purify:'M12 3C15 8 18 11 18 15A6 6 0 0 1 6 15C6 11 9 8 12 3ZM9 15L11 17L15 13',
  timewarp:'M7 3H17M7 21H17M8 3C8 9 16 9 16 12C16 15 8 15 8 21M16 3C16 9 8 9 8 12',
- breath:'M4 12C7 8 9 16 12 12S17 8 20 12M4 17C7 13 9 21 12 17S17 13 20 17M12 3V8M9 6L12 8L15 6'
+ breath:'M4 12C7 8 9 16 12 12S17 8 20 12M4 17C7 13 9 21 12 17S17 13 20 17M12 3V8M9 6L12 8L15 6',
+ p_might:'M6 20L18 8M14 4L20 10M4 14L10 20M12 12L16 16',p_luck:'M12 3L14.5 9H21L15.8 12.7L17.8 19L12 15.2L6.2 19L8.2 12.7L3 9H9.5Z',p_arcane:'M12 3A9 9 0 1 0 12.01 3ZM12 7A5 5 0 1 1 11.99 7ZM12 10V14M10 12H14',
+ p_iron:'M12 3L20 6V12C20 17 16 20 12 21C8 20 4 17 4 12V6ZM8 12H16M12 8V16',p_heal:'M10 4H14V10H20V14H14V20H10V14H4V10H10Z',p_breath:'M3 9C6 6 9 12 12 9S18 6 21 9M3 15C6 12 9 18 12 15S18 12 21 15',p_start:'M13 2L4 14H11L10 22L20 9H13Z'
 };
 const SKILL_DB=[
  {k:'atk',   n:'기본 공격', cat:'공격', cd:.6, sp:0,  dmg:[3,5],   d:'빠르게 베어 피해를 줍니다. 궁극기 게이지를 조금 채웁니다.'},
@@ -924,6 +926,14 @@ const SKILL_DB=[
  {k:'ult5', n:'시간 정지',cat:'궁극기',cd:0, sp:0, ult:true, d:'게이지가 가득 찼을 때 8초 동안 보스의 시전을 멈추고, 모든 쿨타임을 초기화하며 SP를 가득 채웁니다.'},
  {k:'ult2',  n:'수호의 결계',cat:'궁극기',cd:0, sp:0, heal:40, ult:true, d:'게이지가 가득 찼을 때 파티 전체를 회복하고 6초간 보호막을 칩니다.'}
 ];
+SKILL_DB.push(
+ {k:'p_might',n:'단련',cat:'패시브',passive:true,cd:0,sp:0,d:'패시브 · 모든 공격 피해 +5% (레벨당).'},
+ {k:'p_luck',n:'행운아',cat:'패시브',passive:true,cd:0,sp:0,d:'패시브 · 치명타 확률 +3% (레벨당).'},
+ {k:'p_arcane',n:'마력 순환',cat:'패시브',passive:true,cd:0,sp:0,d:'패시브 · 마법 계열 주사위 최소·최대 +1 (레벨당).'},
+ {k:'p_iron',n:'강인함',cat:'패시브',passive:true,cd:0,sp:0,d:'패시브 · 받는 피해 -4% (레벨당).'},
+ {k:'p_heal',n:'응급 처치',cat:'패시브',passive:true,cd:0,sp:0,d:'패시브 · 회복 스킬과 수액 효과 +8% (레벨당).'},
+ {k:'p_breath',n:'호흡 조절',cat:'패시브',passive:true,cd:0,sp:0,d:'패시브 · 내 턴이 올 때 SP 회복 +3% (레벨당).'},
+ {k:'p_start',n:'선제',cat:'패시브',passive:true,cd:0,sp:0,d:'패시브 · 전투 시작 시 궁극기 게이지 +10% (레벨당).'});
 SKILL_DB.push({k:'breath',n:'호흡',cat:'회복',cd:8,sp:0,d:'숨을 골라 SP를 회복합니다. (주사위 × 3)'});
 const DODGE={k:'dodge',n:'회피',cat:'유틸',cd:2,sp:10,d:'Space. 짧게 몸을 피해 보스의 시전 공격을 피합니다. 항상 장착됩니다.'};
 let LOADOUT=['atk','smash','heal','ult1'];
@@ -1077,7 +1087,8 @@ const TREE={ // c:열(1~9) r:단계(1~6) req:선행 스킬 b:가지
  guard:{c:5,r:1,b:2},counter:{c:5,r:2,req:'guard',b:2},taunt:{c:6,r:2,req:'guard',b:2},iron:{c:5,r:3,req:'counter',b:2},bulwark:{c:5,r:4,req:'iron',b:2},ult2:{c:5,r:6,req:'bulwark',b:2},
  heal:{c:7,r:1,b:3},regen:{c:7,r:2,req:'heal',b:3},purify:{c:8,r:2,req:'heal',b:3},fount:{c:7,r:3,req:'regen',b:3},revive:{c:7,r:4,req:'fount',b:3},ult4:{c:7,r:6,req:'revive',b:3},
  haste:{c:9,r:1,b:4},focus:{c:9,r:2,req:'haste',b:4},medit:{c:9,r:3,req:'focus',b:4},timewarp:{c:9,r:4,req:'medit',b:4},ult5:{c:9,r:6,req:'timewarp',b:4},
- breath:{c:8,r:1,b:3}
+ breath:{c:8,r:1,b:3},
+ p_might:{c:2,r:5,req:'blades',b:0},p_luck:{c:1,r:6,req:'execute',b:0},p_arcane:{c:4,r:5,req:'meteor',b:1},p_iron:{c:6,r:3,req:'taunt',b:2},p_heal:{c:8,r:3,req:'purify',b:3},p_breath:{c:8,r:4,req:'p_heal',b:3},p_start:{c:9,r:5,req:'timewarp',b:4}
 };
 /* 요구 포인트: 단계가 깊을수록, 레벨이 높을수록 조금씩 증가 */
 const learnCost=k=>1+Math.floor((TREE[k].r-1)/2);
@@ -1136,10 +1147,10 @@ function renderSkillWin(){
     <button class="sky-reset" id="skReset">트리 초기화</button><div class="sky-legend"><span><i class="lg on"></i>습득</span><span><i class="lg av"></i>배울 수 있음</span><span><i class="lg"></i>잠김</span><span>깊은 단계일수록 요구 포인트 증가</span></div>`;
   const s=skDef(skSel), lv=SKLV[s.k]||0, t=TREE[s.k], L=Math.max(1,lv);
   const stat=[s.dmg?['피해',`${(s.dmg[0]*lvMul(s.k)).toFixed(0)}~${(s.dmg[1]*lvMul(s.k)).toFixed(0)}${s.hits?` ×${s.hits}`:''}`]:null,s.heal?['회복',Math.round(s.heal*(1+(L-1)*.12))]:null,
-    ['쿨타임',s.ult?'게이지 100%':`${(s.cd*(1-(L-1)*.06)).toFixed(1)}초`],['SP 소모',s.sp||'—'],['선행 스킬',t.req?`${skDef(t.req).n}${learned(t.req)?' ✓':' (미습득)'}`:'없음']].filter(Boolean);
+    ...(s.passive?[['종류','패시브 · 항상 적용']]:[['쿨타임',s.ult?'게이지 100%':`${Math.ceil(s.cd/4)}턴`],['SP 소모',s.sp||'—']]),['선행 스킬',t.req?`${skDef(t.req).n}${learned(t.req)?' ✓':' (미습득)'}`:'없음']].filter(Boolean);
   const act=!lv?`<button class="btn solid" data-sklearn="${s.k}" ${canLearn(s.k)&&SKP>=learnCost(s.k)?'':'disabled'}>${canLearn(s.k)?(SKP>=learnCost(s.k)?`배우기 (포인트 ${learnCost(s.k)})`:`포인트 부족 (${learnCost(s.k)} 필요)`):'선행 스킬 필요'}</button>`
     :`<button class="btn solid" data-skup="${s.k}" ${lv>=5||SKP<upCost(s.k)?'disabled':''}>${lv>=5?'최대 레벨':`레벨 업 (포인트 ${upCost(s.k)})`}</button>
-      ${s.ult?`<button class="btn" data-skeq="${s.k}" data-ult="1" ${LOADOUT[3]===s.k?'disabled':''}>${LOADOUT[3]===s.k?'장착 중':'궁극기 슬롯에 장착'}</button>`
+      ${s.passive?'<span class="mono">패시브 — 배워 두면 전투에서 항상 적용돼요 (장착 필요 없음)</span>':s.ult?`<button class="btn" data-skeq="${s.k}" data-ult="1" ${LOADOUT[3]===s.k?'disabled':''}>${LOADOUT[3]===s.k?'장착 중':'궁극기 슬롯에 장착'}</button>`
         :`<span class="mono">슬롯 →</span>${[0,1,2].map(i=>`<button class="btn sm ${LOADOUT[i]===s.k?'solid':''}" data-skeq="${s.k}" data-sl="${i}">${i+1}</button>`).join('')}`}`;
   $('#skDet').innerHTML=`<div class="sk-hero ${s.ult?'u':''} ${lv?'':'off'}" style="--bc:${BRANCH[t.b][1]}">${skIcon(s.k)}</div>
     <div class="eyebrow">${BRANCH[t.b][0]} · ${t.r}단계 · ${lv?`Lv.${lv} / 5`:'미습득'}</div><h3>${s.n}</h3><p>${s.d}</p>
@@ -1262,7 +1273,9 @@ function eqBonus(){const b={atk:0,def:0,str:0,agi:0,int:0,vit:0,luk:0};Object.va
 function derived(){const b=eqBonus(),s=k=>STAT[k]+(b[k]||0);return [
  ['공격력',10+s('str')*2+b.atk],['방어력',Math.round(s('vit')*1.5+b.def)],['최대 HP',80+s('vit')*10],['최대 SP',60+s('int')*6],
  ['치명타',(3+s('luk')*.8).toFixed(1)+'%'],['쿨타임 감소',(s('agi')*.7).toFixed(1)+'%'],['스킬 위력',`+${s('int')*2}%`],['회피율',(s('agi')*.5+s('luk')*.2).toFixed(1)+'%']]}
+function hwChLv(){ const c=document.getElementById('chLv'); if(c&&c.lastChild&&c.lastChild.nodeType===3) c.lastChild.textContent=` · Lv.${party[0].lv||1} · ${party[0].role||'딜러'}` }
 function renderChar(){
+  hwChLv();
   $('#ciTabs').innerHTML=[['stat','스탯'],['inv','인벤토리']].map(([k,l])=>`<button role="tab" aria-selected="${k===ciTab}" data-chtab="${k}">${l}</button>`).join('');
   $('#eqGrid').innerHTML=Object.entries(EQ_SLOT).map(([k,l])=>`<button class="eq ${EQ[k]?'':'empty'}" data-uneq="${k}" ${EQ[k]?'':'disabled'}><div class="ph"><span>${EQ[k]?'IT':'+'}</span></div><div><small class="mono">${l}</small><b>${EQ[k]?hwQLabel(EQ[k]):'비어 있음'}</b></div></button>`).join('');
   renderCiSlot();
@@ -1915,9 +1928,9 @@ const SPR={
    +Q(9,12,2,2,T.rd3)+Q(9,12,1,1,T.rd4)+Q(20,8,2,2,T.rd3)+Q(20,8,1,1,T.rd4)+Q(22,15,2,2,T.rd3)+Q(6,16,2,1,T.gn1)+Q(24,5,2,1,T.gn3)
 };
 function spriteFor(o,style){
-  const st=style||o.st||'기본', b=FURN[o.f], rot=o.w!==b.w, W=o.w*16, Hh=o.h*16;
+  const st=style||o.st||'기본', b=FURN[o.f], R=o.r!=null?(+o.r%4):(o.w!==b.w?1:0), W=o.w*16, Hh=o.h*16;
   const prev=T; T=PALS[st]||BASE_T; let inner; try{ inner=SPR[o.f]()+(STYLE_FX[st]||STYLE_FX['기본'])(b.w*16,b.h*16) } finally { T=prev }
-  const g=rot?`<g transform="translate(${W} 0) rotate(90)">${inner}</g>`:inner;
+  const g=R===1?`<g transform="translate(${W} 0) rotate(90)">${inner}</g>`:R===2?`<g transform="translate(${W} ${Hh}) rotate(180)">${inner}</g>`:R===3?`<g transform="translate(0 ${Hh}) rotate(270)">${inner}</g>`:inner;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none" shape-rendering="crispEdges" aria-hidden="true">${g}</svg>`;
 }
 const floorKind=r=>/마당|정원/.test(r)?'grass':/작업실|서재/.test(r)?'stone':/테라스/.test(r)?'deck':/침실/.test(r)?'wood2':'wood';
@@ -2064,6 +2077,10 @@ function houseExterior(h){
   s+=R(x0+4,25,8,7,PX.o)+R(x0+5,26,6,5,PX.sky)+R(x0+W-12,25,8,7,PX.o)+R(x0+W-11,26,6,5,PX.sky);
   return `<svg viewBox="0 0 64 48" shape-rendering="crispEdges" aria-hidden="true">${s}</svg>`;
 }
+let HS3D=true, HSVIEW=0; try{ HS3D=localStorage.getItem('hw-hs3d')!=='0'; HSVIEW=(+localStorage.getItem('hw-hsview')||0)%4 }catch(e){}
+document.addEventListener('click',e=>{ const t=e.target.closest('#hs3d,#hsViewL,#hsViewR'); if(!t) return;
+  if(t.id==='hs3d') HS3D=!HS3D; else HSVIEW=(HSVIEW+(t.id==='hsViewR'?1:3))%4;
+  try{ localStorage.setItem('hw-hs3d',HS3D?'1':'0'); localStorage.setItem('hw-hsview',HSVIEW) }catch(x){} SFX('tap'); renderHouse() });
 function renderHouse(){
   const hs=H(); ROOMS=hs.rooms; layout=LAYOUTS[curHouse]; if(!ROOMS.includes(room)) room=ROOMS[0];
   $('#hsAddr').textContent=`HOUSE · ${hs.area}${curHouse===mainHouse?' · 대표 집':''}`; $('#hsName').textContent=hs.n;
@@ -2081,7 +2098,13 @@ function renderHouse(){
   el.style.gridTemplateColumns=`repeat(${hs.w},minmax(0,1fr))`; el.style.gridTemplateRows=`repeat(${hs.h},minmax(0,1fr))`; el.style.aspectRatio=`${hs.w}/${hs.h}`;
   $('#hWall').style.aspectRatio=`${hs.w}/2`;
   let cells=''; for(let y=0;y<hs.h;y++)for(let x=0;x<hs.w;x++) cells+=`<button class="cell" data-cell="${x},${y}" style="grid-column:${x+1};grid-row:${y+1}" tabindex="${deco?0:-1}" aria-label="${x+1},${y+1}"></button>`;
-  el.innerHTML=floorSVG(room)+cells+layout[room].map((o,i)=>`<button class="fu ${FURN[o.f].floor?'floor':''}" data-fu="${i}" aria-pressed="${fuSel===i}" title="${o.f}" aria-label="${o.f}" style="grid-column:${o.x+1}/span ${o.w};grid-row:${o.y+1}/span ${o.h}">${spriteFor(o)}</button>`).join('');
+  el.classList.toggle('h3d',HS3D); el.style.setProperty('--hv',(45+HSVIEW*90)+'deg'); el.closest('.hwrap')&&el.closest('.hwrap').classList.toggle('h3d',HS3D);
+  const wall=HS3D?['n','s','w','e'].map(k=>`<div class="hw3 hw3-${k}" aria-hidden="true">${wallSVG(room)}</div>`).join(''):'';
+  el.innerHTML=floorSVG(room)+wall+cells+layout[room].map((o,i)=>{ const b=FURN[o.f], R=o.r!=null?(+o.r%4):(o.w!==b.w?1:0);
+    let inner=spriteFor(o);
+    if(HS3D&&!b.floor){ const bw=(o.w+o.h)/2, ar=Math.max(b.w/b.h,1/1.3); inner=`<span class="fu-sh"></span><span class="fu-s ${R>=2?'mir':''}" style="width:${(bw/o.w*100).toFixed(1)}%;left:${((1-bw/o.w)/2*100).toFixed(1)}%;aspect-ratio:${ar.toFixed(3)}">${spriteFor({...o,w:b.w,h:b.h,r:0})}</span>` }
+    return `<button class="fu ${b.floor?'floor':''}" data-fu="${i}" aria-pressed="${fuSel===i}" title="${o.f}" aria-label="${o.f}" style="grid-column:${o.x+1}/span ${o.w};grid-row:${o.y+1}/span ${o.h}">${inner}</button>` }).join('');
+  { const v=document.getElementById('hs3d'); if(v) v.textContent=HS3D?'평면으로 보기':'입체로 보기'; ['hsViewL','hsViewR'].forEach(id=>{ const b=document.getElementById(id); if(b) b.disabled=!HS3D }) }
   $('#roomCap').textContent=`${hs.n} · ${room} · ${hs.w} × ${hs.h} · 쾌적 ${comfort(room)}`;
   $('#decoBtn').setAttribute('aria-pressed',deco); $('#decoBtn').textContent=deco?'꾸미기 완료':'꾸미기 모드';
   $('#decoBtn').classList.toggle('solid',deco);
@@ -2850,12 +2873,12 @@ document.addEventListener('click',e=>{
   if(t.id==='skReset'){ resetTree(); return }
   if(d.sksel){ skSel=d.sksel; renderSkillWin(); return }
   if(d.skup){ const c=upCost(d.skup); if(SKP>=c&&SKLV[d.skup]<5){SKP-=c;SPENT[d.skup]=(SPENT[d.skup]||0)+c;SKLV[d.skup]++;toast(`${skDef(d.skup).n} Lv.${SKLV[d.skup]} (−${c}P)`)} renderSkillWin(); return }
-  if(d.skeq){ if(!learned(d.skeq)) return toast('먼저 스킬을 배워야 합니다'); if(d.ult) LOADOUT[3]=d.skeq; else { const i=+d.sl, prev=LOADOUT.indexOf(d.skeq); if(prev>=0&&prev!==i) LOADOUT[prev]=LOADOUT[i]; LOADOUT[i]=d.skeq } toast(`${skDef(d.skeq).n} 장착 — 다음 전투부터 적용`); renderSkillWin(); return }
+  if(d.skeq){ if(!learned(d.skeq)) return toast('먼저 스킬을 배워야 합니다'); if(skDef(d.skeq).passive) return toast('패시브는 장착하지 않아도 항상 적용돼요'); if(d.ult) LOADOUT[3]=d.skeq; else { const i=+d.sl, prev=LOADOUT.indexOf(d.skeq); if(prev>=0&&prev!==i) LOADOUT[prev]=LOADOUT[i]; LOADOUT[i]=d.skeq } toast(`${skDef(d.skeq).n} 장착 — 다음 전투부터 적용`); renderSkillWin(); return }
   if(d.confirm){ ask(d.confirm==='title'?'타이틀로 돌아갑니다. 진행 중인 전투는 포기 처리됩니다.':'전투를 포기하고 협동 전투 화면으로 돌아갑니다. 보상은 받을 수 없습니다.',()=>go(d.confirm)); return }
   if(t.id==='cfOk'){ const fn=pending; pending=null; close(); fn&&fn(); return }
   if(t.id==='byOk'){ doBuy(); return }
   if(t.id==='decoBtn'){ deco=!deco; palSel=null; fuSel=null; if(!deco) toast('배치를 저장했습니다 (동거인에게도 반영)'); renderHouse(); return }
-  if(t.id==='rotBtn'){ const o=layout[room][fuSel]; if(fits(o,o.x,o.y,o.h,o.w,o)){[o.w,o.h]=[o.h,o.w];renderHouse()} else toast('공간이 부족해 회전할 수 없습니다'); return }
+  if(t.id==='rotBtn'){ const o=layout[room][fuSel], b=FURN[o.f], r0=o.r!=null?(+o.r%4):(o.w!==b.w?1:0), r=(r0+1)%4, nw=r%2?b.h:b.w, nh=r%2?b.w:b.h; if(fits(o,o.x,o.y,nw,nh,o)){ o.r=r; o.w=nw; o.h=nh; renderHouse(); toast(`${o.f} — ${['정면','오른쪽','뒤','왼쪽'][r]} 방향`) } else toast('공간이 부족해 회전할 수 없습니다'); return }
   if(t.id==='stashBtn'){ layout[room].splice(fuSel,1); fuSel=null; renderHouse(); return }
   if(t.id==='coDeco'){ coDeco=!coDeco; renderHouse(); toast(coDeco?'동거인도 방을 꾸밀 수 있습니다':'집주인만 방을 꾸밀 수 있습니다'); return }
   if(t.id==='relCohab'){ inviteCohab(PEOPLE[relSel].name); return }
@@ -2989,12 +3012,13 @@ window.HW_API={
   mails:MAILS, refreshMail(){ renderMailBadge(); if($('#mail').classList.contains('on')) renderMail() },
   addGold(n){ WALLET.gold=Math.max(0,WALLET.gold+(+n||0)); renderWallet() }, stories:()=>ST_ALL.map(e=>({id:e.id,type:e.type,ch:e.ch,lock:e.chLock,t:e.t})), coopNames:()=>COOP.map(c=>c.n),
   farmFig:()=>hwFarmFig(), closeAll:()=>closeAll(), get coSel(){ return coSel }, qName:(b,q)=>hwQName(b,q),
+  setMyRole:r=>{ if(!['탱커','딜러','서포터'].includes(r)) return; party[0].role=r; hwChLv(); try{ renderLobbyParty() }catch(e){} try{ if(document.getElementById('coop').classList.contains('on')) renderCoop() }catch(e){} },
   tbCtx:()=>({co:coSel,coop:COOP[coSel],loadout:[...LOADOUT],db:SKILL_DB,dodge:DODGE,sklv:{...SKLV},tree:TREE,stat:{...STAT},eq:eqBonus(),name:(party[0].name||'').replace(/ \(나\)$/,''),role:party[0].role,lv:window.HW_PX?window.HW_PX.lv:party[0].lv,look:window.HW_LOOK&&window.HW_LOOK.get?window.HW_LOOK.get():null,party:party.slice(1).filter(Boolean)}),
   tbWin:()=>{ inBattle=true; boss=.5; hitBoss(1,false,true) },
   tbLose:()=>{ inBattle=true; hp=1; hurt(5) },
   skIcon:k=>skIcon(k),
   ensureSkill:k=>{ if(SKLV[k]==null||SKLV[k]===0&&!SPENT[k]&&STARTER.includes(k)) SKLV[k]=1 },
-  chatTab:t=>{ chTab=t; try{ renderChat() }catch(e){} }, qAble:n=>hwQable(n), addSkp(n){ SKP+=+n||0; if($('#skillwin').classList.contains('on')) renderSkillWin() }, addStp(n){ STP+=+n||0; if($('#char').classList.contains('on')) renderChar() }, setMyLv(l){ if(party[0]) party[0].lv=l; try{ renderLobbyParty() }catch(e){} }, get skp(){ return SKP }, get stp(){ return STP }, invCount:n=>INV[n]||0, rerenderChar(){ if($('#char').classList.contains('on')) renderChar() }, renderArchive(){ if($('#archive').classList.contains('on')) renderArchive() }, itemInfo:n=>itemOf(n), trLog(t){ logTr(t) }, ask:(m,fn,k)=>ask(m,fn,k||'CONFIRM'), trFee:TR_FEE, renderTrade(){ if($('#trade').classList.contains('on')) renderTrade() }, marketLocalRefund(){ if(!MYLIST.length) return 0; const n=MYLIST.length; MYLIST.forEach(m=>INV[m.item]=(INV[m.item]||0)+m.qty); MYLIST=[]; refreshInvViews(); return n }, yt:{score:(k,d)=>ytScore(k,d),cats:YT_CAT,pips:PIPS,tot:sc=>scTot(sc),up:sc=>scUp(sc)}, renderYacht(){ if($('#mini').classList.contains('on')&&mgGame==='yacht') renderYacht() }, get ytMode(){ return ytMode }, cookDone(name){ SFX('craft'); refreshInvViews(); window.HW_ev&&window.HW_ev('craft_cook',1) }, get mgGame(){ return mgGame }, mgBest:()=>MGBEST, mgSave:()=>mgSave(), mgList:()=>renderMini(), cookList:()=>COOK.map(r=>({name:r[0],req:r[1],tier:r[2],item:ITEM[r[0]]||null})), cookProf:()=>({...PROF.cook}), cookExp(n){ this.profExp('cook',n) }, profExp(k,n){ const P=PROF[k]; if(!P) return; P.exp+=P.lv>=LV_CAP?0:n; let up=false; while(P.exp>=100&&P.lv<LV_CAP){ P.exp-=100; P.lv++; up=true } if(P.lv>=LV_CAP){P.lv=LV_CAP;P.exp=0} if(up) toast(`${P.n} 숙련도 Lv.${P.lv} 달성! 새 레시피가 열렸습니다`); refreshInvViews() }, battle:()=>({inBattle,hp,boss,co:coSel}), bossSync(v){ if(!inBattle) return; v=Math.max(0,+v||0); if(v<boss){ if(v<=0) return hitBoss(boss+1,true,true); boss=v; updateBars() } }, allyHp(uid,v){ const al=party.filter(p=>p&&!p.me), i=al.findIndex(p=>p.uid===uid); const el=document.querySelector(`#bParty [data-ally="${i}"]`); if(el) el.style.width=Math.max(0,Math.min(100,+v||0))+'%' }, partySet(list){ const me0=party[0]; party=[me0,null,null,null]; (list||[]).slice(0,3).forEach((m,i)=>party[i+1]={name:m.name||'시드',uid:m.uid,title:m.title||null,role:m.role||'딜러',lv:+m.lv||1,ready:!!m.ready,friend:true,lead:!!m.lead,look:m.look||null}); try{ renderParty() }catch(e){} try{ renderLobbyParty() }catch(e){} }, partyReady(uid,r){ const p=party.find(x=>x&&x.uid===uid); if(p){ p.ready=!!r; try{ renderParty() }catch(e){} } }, setCo(i){ coSel=Math.max(0,Math.min(COOP.length-1,+i||0)); if($('#coop').classList.contains('on')) renderCoop() }, party:()=>party, partyAdd(m){ if(!m||party.some(p=>p&&m.uid&&p.uid===m.uid)) return 'dup'; const i=party.indexOf(null); if(i<0) return 'full'; party[i]={name:m.name||'시드',uid:m.uid,title:m.title||null,role:m.role||'딜러',lv:+m.lv||1,ready:true,friend:true}; renderParty(); renderLobbyParty(); return 'ok' }, partyRemove(uid){ const i=party.findIndex(p=>p&&!p.me&&p.uid===uid); if(i>0){ party[i]=null; renderParty(); renderLobbyParty() } }, raidLock:co=>hwRaidLock(+co||0), openLayer:(id)=>open(id), chatIn(m,quiet){ if(m.id&&CHAT.some(x=>x.id===m.id)) return; if(quiet){ CHAT.push(m); return } addChat(m) },
+  chatTab:t=>{ chTab=t; try{ renderChat() }catch(e){} }, qAble:n=>hwQable(n), addSkp(n){ SKP+=+n||0; if($('#skillwin').classList.contains('on')) renderSkillWin() }, addStp(n){ STP+=+n||0; if($('#char').classList.contains('on')) renderChar() }, setMyLv(l){ if(party[0]) party[0].lv=l; hwChLv(); try{ renderLobbyParty() }catch(e){} }, get skp(){ return SKP }, get stp(){ return STP }, invCount:n=>INV[n]||0, rerenderChar(){ if($('#char').classList.contains('on')) renderChar() }, renderArchive(){ if($('#archive').classList.contains('on')) renderArchive() }, itemInfo:n=>itemOf(n), trLog(t){ logTr(t) }, ask:(m,fn,k)=>ask(m,fn,k||'CONFIRM'), trFee:TR_FEE, renderTrade(){ if($('#trade').classList.contains('on')) renderTrade() }, marketLocalRefund(){ if(!MYLIST.length) return 0; const n=MYLIST.length; MYLIST.forEach(m=>INV[m.item]=(INV[m.item]||0)+m.qty); MYLIST=[]; refreshInvViews(); return n }, yt:{score:(k,d)=>ytScore(k,d),cats:YT_CAT,pips:PIPS,tot:sc=>scTot(sc),up:sc=>scUp(sc)}, renderYacht(){ if($('#mini').classList.contains('on')&&mgGame==='yacht') renderYacht() }, get ytMode(){ return ytMode }, cookDone(name){ SFX('craft'); refreshInvViews(); window.HW_ev&&window.HW_ev('craft_cook',1) }, get mgGame(){ return mgGame }, mgBest:()=>MGBEST, mgSave:()=>mgSave(), mgList:()=>renderMini(), cookList:()=>COOK.map(r=>({name:r[0],req:r[1],tier:r[2],item:ITEM[r[0]]||null})), cookProf:()=>({...PROF.cook}), cookExp(n){ this.profExp('cook',n) }, profExp(k,n){ const P=PROF[k]; if(!P) return; P.exp+=P.lv>=LV_CAP?0:n; let up=false; while(P.exp>=100&&P.lv<LV_CAP){ P.exp-=100; P.lv++; up=true } if(P.lv>=LV_CAP){P.lv=LV_CAP;P.exp=0} if(up) toast(`${P.n} 숙련도 Lv.${P.lv} 달성! 새 레시피가 열렸습니다`); refreshInvViews() }, battle:()=>({inBattle,hp,boss,co:coSel}), bossSync(v){ if(!inBattle) return; v=Math.max(0,+v||0); if(v<boss){ if(v<=0) return hitBoss(boss+1,true,true); boss=v; updateBars() } }, allyHp(uid,v){ const al=party.filter(p=>p&&!p.me), i=al.findIndex(p=>p.uid===uid); const el=document.querySelector(`#bParty [data-ally="${i}"]`); if(el) el.style.width=Math.max(0,Math.min(100,+v||0))+'%' }, partySet(list){ const me0=party[0]; party=[me0,null,null,null]; (list||[]).slice(0,3).forEach((m,i)=>party[i+1]={name:m.name||'시드',uid:m.uid,title:m.title||null,role:m.role||'딜러',lv:+m.lv||1,ready:!!m.ready,friend:true,lead:!!m.lead,look:m.look||null}); try{ renderParty() }catch(e){} try{ renderLobbyParty() }catch(e){} }, partyReady(uid,r){ const p=party.find(x=>x&&x.uid===uid); if(p){ p.ready=!!r; try{ renderParty() }catch(e){} } }, setCo(i){ coSel=Math.max(0,Math.min(COOP.length-1,+i||0)); if($('#coop').classList.contains('on')) renderCoop() }, party:()=>party, partyAdd(m){ if(!m||party.some(p=>p&&m.uid&&p.uid===m.uid)) return 'dup'; const i=party.indexOf(null); if(i<0) return 'full'; party[i]={name:m.name||'시드',uid:m.uid,title:m.title||null,role:m.role||'딜러',lv:+m.lv||1,ready:true,friend:true}; renderParty(); renderLobbyParty(); return 'ok' }, partyRemove(uid){ const i=party.findIndex(p=>p&&!p.me&&p.uid===uid); if(i>0){ party[i]=null; renderParty(); renderLobbyParty() } }, raidLock:co=>hwRaidLock(+co||0), openLayer:(id)=>open(id), chatIn(m,quiet){ if(m.id&&CHAT.some(x=>x.id===m.id)) return; if(quiet){ CHAT.push(m); return } addChat(m) },
   chatLoad(list){ for(let i=CHAT.length-1;i>=0;i--) if(CHAT[i].ch==='all') CHAT.splice(i,1); list.forEach(m=>CHAT.push(m)); markSeen('all'); renderChat(); if($('#social').classList.contains('on')) renderSocial(true) }, renderFriends:()=>{ try{ if($('#social').classList.contains('on')) renderFriends() }catch(e){} }, raidNeed:()=>hwRaidNeed(),
   getState:hwGetState, setState:hwSetState, freshState:hwFreshState, setName:hwSetName, get name(){ return ME }, hwName:s=>hwName(s),
   itemNames:()=>[...new Set([...Object.keys(INV),...Object.keys(ITEM)])].sort(), houses:()=>HOUSES.map(h=>[h.id,h.n]),
@@ -3042,7 +3066,9 @@ Object.assign(ITEM,{
  '백화 결정 브로치':{cat:'장비',slot:'acc',st:{luk:5,vit:3},d:'하얀 결정을 꽃 모양으로 깎은 브로치.',price:1200},
  '금강석 목걸이':{cat:'장비',slot:'acc',st:{str:4,vit:4,def:4},d:'금강석 한 알이 박힌 목걸이.',price:2600}
 });
-Object.assign(SELL,{'흑요석':90,'미스릴광석':160,'월장석 원석':210,'금강석 원석':450,'별빛 수정':260,'백화 결정':230});
+ITEM['각성 수액']={cat:'소모품',d:'정신을 맑게 깨우는 푸른 수액. 전투 중 「아이템」으로 사용 — SP를 최대치의 60% 회복 (턴 소모).',price:160};
+RECIPES.push(['각성 수액',{'약초':1,'버섯':1}]);
+Object.assign(SELL,{'각성 수액':80,'흑요석':90,'미스릴광석':160,'월장석 원석':210,'금강석 원석':450,'별빛 수정':260,'백화 결정':230});
 RECIPES.push(['철 단검',{'철광석':3,'목재':1}],['은빛 장검',{'은광석':4,'목재':2,'석탄':1}],['은 투구',{'은광석':4}],['사슬 갑옷',{'철광석':6,'석탄':2}],
   ['흑요석 도끼',{'흑요석':3,'철광석':3,'목재':2}],['흑요석 갑주',{'흑요석':4,'철광석':4}],['별빛 지팡이',{'별빛 수정':2,'목재':3,'별가루':1}],['백화 로브',{'백화 결정':2,'약초':3,'밧줄':1}],
   ['미스릴 세검',{'미스릴광석':4,'은광석':2}],['미스릴 투구',{'미스릴광석':3,'은광석':1}],['미스릴 흉갑',{'미스릴광석':6,'금광석':2}],['금강석 대검',{'금강석 원석':1,'미스릴광석':4,'금광석':2}]);

@@ -274,9 +274,11 @@ async function publishProfile(){
     const houses=API.houses(), hn=(houses.find(h=>h[0]===s.mainHouse)||[])[1]||null;
     const row={user_id:HW.user.id,nick:s.name||API.name,title:window.HW_TITLE?window.HW_TITLE()||null:null,look:s.look||null,
       ach_pts:list.filter(a=>ach.done[a.id]).reduce((t,a)=>t+a.pts,0),ach_n:Object.keys(ach.done||{}).length,gold:s.gold||0,
-      wins:(ach.stats||{}).battle_win||0,story:((s.sp||{}).done||[]).length,streak:S.att.streak||0,house:hn,updated_at:new Date().toISOString()};
+      wins:(ach.stats||{}).battle_win||0,story:((s.sp||{}).done||[]).length,streak:S.att.streak||0,house:hn,lv:window.HW_PX?window.HW_PX.lv:1,updated_at:new Date().toISOString()};
     const j=JSON.stringify({...row,updated_at:0}); if(j===lastPub) return;
-    const {error}=await HW.sb.from('hw_profiles').upsert(row); if(!error) lastPub=j;
+    let {error}=await HW.sb.from('hw_profiles').upsert(row);
+    if(error&&/lv/.test(error.message||'')){ const r2={...row}; delete r2.lv; ({error}=await HW.sb.from('hw_profiles').upsert(r2)) }   /* setup.sql 16 실행 전 */
+    if(!error) lastPub=j;
   }catch(e){}
 }
 setInterval(publishProfile,90000);
@@ -296,7 +298,7 @@ async function openProfile(uid){
     const P=p.data, G=g.data||[], me=HW.user.id===uid;
     if(!P){ el.innerHTML=`<div class="hw-letter-card"><button class="icon-btn hw-letter-x" data-plx aria-label="닫기">✕</button><p>아직 프로필이 없는 캐릭터예요.</p></div>`; return }
     el.innerHTML=`<div class="hw-letter-card pl-prof-card"><button class="icon-btn hw-letter-x" data-plx aria-label="닫기">✕</button>
-      <div class="pl-prof-top">${emblem(P.look)}<div><small class="mono">CHARACTER PROFILE${me?' · 나':''}</small><h2 class="serif">${P.title?`<span class="hw-title">${esc(P.title)}</span>`:''}${esc(P.nick||'이름 없는 시드')}</h2>
+      <div class="pl-prof-top">${emblem(P.look)}<div><small class="mono">CHARACTER PROFILE${me?' · 나':''}</small><h2 class="serif">${P.title?`<span class="hw-title">${esc(P.title)}</span>`:''}${esc(P.nick||'이름 없는 시드')} <small class="pl-lv">Lv.${esc(me&&window.HW_PX?window.HW_PX.lv:(P.lv||1))}</small></h2>
         <small class="pl-mut">${P.house?`${esc(P.house)} · `:''}마지막 활동 ${ago(P.updated_at)}</small></div></div>
       ${P.img&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(P.img)?`<div class="pl-img"><img src="${P.img}" alt="${esc(P.nick||'')}의 캐릭터 이미지"></div>`:me?'<p class="pl-bio pl-mut">캐릭터 화면에서 넣은 캐릭터 이미지가 여기에 보여요.</p>':''}
       ${P.bio?`<p class="pl-bio">${esc(P.bio)}</p>`:me?'<p class="pl-bio pl-mut">캐릭터 화면에서 나를 소개하는 글을 쓸 수 있어요.</p>':''}
@@ -368,7 +370,7 @@ async function loadPeople(force){
   if(!online()||PPL.loading) return;
   if(!force&&PPL.list&&Date.now()-PPL.at<60000) return;
   PPL.loading=true;
-  try{ const {data,error}=await HW.sb.from('hw_profiles').select('user_id,nick,title,look,ach_pts,ach_n,wins,story,hearts,streak,updated_at').order('updated_at',{ascending:false}).limit(1000); if(error) throw error; PPL.list=data||[]; PPL.err='' }
+  try{ const cols='user_id,nick,title,look,ach_pts,ach_n,wins,story,hearts,streak,updated_at'; let {data,error}=await HW.sb.from('hw_profiles').select(cols+',lv').order('updated_at',{ascending:false}).limit(1000); if(error) ({data,error}=await HW.sb.from('hw_profiles').select(cols).order('updated_at',{ascending:false}).limit(1000)); if(error) throw error; PPL.list=data||[]; PPL.err='' }
   catch(e){ PPL.err=e.message||String(e); PPL.list=PPL.list||[] }
   finally{ PPL.loading=false; PPL.at=Date.now() }
   if(document.body.dataset.screen==='plaza'&&tab==='people') renderPeople();
@@ -389,7 +391,7 @@ window.HW_PEOPLE={
 const personCard=p=>`<button class="pl-person ${p.on?'on':''}" data-plprof="${esc(p.user_id)}">
     <span class="pl-person-em" aria-hidden="true">${emblem(p.look)}</span>
     <span class="pl-person-tx"><b>${p.title?`<span class="hw-title">${esc(p.title)}</span>`:''}${esc(p.nick||'이름 없는 시드')}${HW.user&&p.user_id===HW.user.id?' <span class="pl-mut" style="font-weight:400">(나)</span>':''}</b>
-      <small><i class="pl-dot ${p.on?'on':''}"></i>${p.on?'접속 중':'최근 접속 '+ago(p.updated_at)}</small>
+      <small><i class="pl-dot ${p.on?'on':''}"></i>Lv.${esc(HW.user&&p.user_id===HW.user.id&&window.HW_PX?window.HW_PX.lv:(p.lv||1))} · ${p.on?'접속 중':'최근 접속 '+ago(p.updated_at)}</small>
       <small class="mono pl-mut">업적 ${fmt(p.ach_n)} · 승리 ${fmt(p.wins)} · ♥ ${fmt(p.hearts)}</small></span></button>`;
 function peopleListHTML(){
   if(PPL.err) return `<p class="hw-err">불러오기 실패: ${esc(PPL.err)}</p>`;

@@ -60,7 +60,10 @@ const DAILY=[
   {id:'d_guest',k:'guest',g:1,t:'다른 캐릭터의 방명록에 글 남기기',gold:150,on:true},
   {id:'d_heart',k:'heart',g:1,t:'다른 캐릭터에게 하트 보내기',gold:100,on:true},
   {id:'d_boss',k:'boss',g:1,t:'주간 보스에 1번 도전',gold:200,on:true},
-  {id:'d_gift',k:'gift',g:1,t:'다른 캐릭터에게 선물 보내기',gold:150,on:true}
+  {id:'d_gift',k:'gift',g:1,t:'다른 캐릭터에게 선물 보내기',gold:150,on:true},
+  {id:'d_sns',k:'sns_post',g:1,t:'피드에 글 1개 올리기',gold:150,on:true},
+  {id:'d_cmt',k:'sns_cmt',g:2,t:'피드에 댓글 2개 달기',gold:150,on:true},
+  {id:'d_like',k:'sns_like',g:3,t:'피드 글에 좋아요 3번 누르기',gold:100,on:true}
 ];
 const WEEKLY=[
   {id:'w_win',k:'battle_win',g:5,t:'협동 전투 5번 승리',gold:1500},

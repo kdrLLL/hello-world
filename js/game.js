@@ -12,11 +12,11 @@ const hwName=s=>{ s=String(s==null?'':s); if(ME==='하루') return s.replace(/\{
   return s.replace(/(하루|\{이름\})(가|는|를|와|야|여|로|랑)?/g,(m,_,p)=>{ if(!p) return ME; const j=hwJong(ME); if(p==='로') return ME+(j&&j!==8?'으로':'로'); return ME+(j?HW_PART[p][0]:HW_PART[p][1]) }) };
 /* ======================= DATA ======================= */
 const NAV=[['lobby','로비'],['story','스토리'],['coop','협동 전투'],['life','생활'],['house','하우징'],['rel','관계'],['shop','상점'],['trade','거래'],['archive','아카이브'],['mini','미니게임']];
-NAV.push(['plaza','광장'],['ach','업적'],['@notice','공지']); /* 공지도 메뉴 항목으로 관리 */
+NAV.push(['plaza','광장'],['sns','피드'],['ach','업적'],['@notice','공지']); /* 공지도 메뉴 항목으로 관리 */
 HW_DEF.nav=hwc0(NAV);
 if(Array.isArray(HWC.nav)) NAV.splice(0,NAV.length,...HWC.nav.map(x=>[x[0],x[1]]));
 /* 새로 생긴 메뉴(광장·업적)는 관리자가 메뉴를 바꿔 둔 사이트에도 자동으로 추가 (관리자가 숨기면 그대로) */
-function hwNavAuto(){ const off=(window.HW&&window.HW.content&&window.HW.content.navOff)||HWC.navOff||[]; [['plaza','광장'],['ach','업적']].forEach(([k,l])=>{ if(!NAV.some(x=>x[0]===k)&&!off.includes(k)){ const i=NAV.findIndex(x=>x[0]==='@notice'); NAV.splice(i<0?NAV.length:i,0,[k,l]) } }) }
+function hwNavAuto(){ const off=(window.HW&&window.HW.content&&window.HW.content.navOff)||HWC.navOff||[]; [['plaza','광장'],['sns','피드'],['ach','업적']].forEach(([k,l])=>{ if(!NAV.some(x=>x[0]===k)&&!off.includes(k)){ const i=NAV.findIndex(x=>x[0]==='@notice'); NAV.splice(i<0?NAV.length:i,0,[k,l]) } }) }
 hwNavAuto();
 const NOTICES=[
   {a:['이벤트 · 겨울 낚시 대회','기간 중 낚은 물고기 크기로 순위를 겨룹니다.','상위 랭커에게 칭호 지급.'],b:['업데이트 노트','신규 협동 던전 「폐광 심층부」 추가.','상세는 공지 모달에서 확인.']},
@@ -215,7 +215,7 @@ function renderHeaders(){
 }
 
 /* ======================= ROUTER ======================= */
-const SCREENS=['plaza','ach','cpage','title','lobby','coop','life','house','rel','shop','archive','battle','custom','skillwin','char','trade','social','story','mini'];
+const SCREENS=['sns','plaza','ach','cpage','title','lobby','coop','life','house','rel','shop','archive','battle','custom','skillwin','char','trade','social','story','mini'];
 function go(id,opts={}){
   if(typeof id==='string'&&/^p_/.test(id)){ if(window.HW_hasPage&&window.HW_hasPage(id)){ CURPAGE=id; id='cpage' } else id='title' }
   if(id==='cpage'&&!CURPAGE) id='title';
@@ -475,7 +475,21 @@ function renderLg(){
   ({farm:renderFarm,fish:renderFish,explore:renderExplore,mine:renderMine})[lgMode]();
 }
 const lgOpen=()=>$('#lfGame').classList.contains('on');
-function lgRefreshOuter(){ if($('#life').classList.contains('on')) renderLife(); if($('#bag').classList.contains('on')) renderBag(bagTab) }
+function hwFarmFig(){
+  const b=document.getElementById('figFarm'), sub=document.getElementById('figFarmSub'); if(!b||!sub) return;
+  const plots=(LGS.plots||[]).filter(p=>!p.lock), now=NOW();
+  const ready=plots.filter(p=>p.c&&now>=p.at+p.dur), grow=plots.filter(p=>p.c&&now<p.at+p.dur).sort((a,c)=>(a.at+a.dur)-(c.at+c.dur)), empty=plots.filter(p=>!p.c).length;
+  b.textContent='수확 가능한 작물 '+ready.length;
+  let t;
+  if(ready.length){ const by={}; ready.forEach(p=>by[p.c]=(by[p.c]||0)+1); t=Object.entries(by).map(([k,v])=>k+' '+v).join(' · ')+' — 지금 수확하세요' }
+  else if(grow.length){ const s=Math.max(0,Math.ceil((grow[0].at+grow[0].dur-now)/1000)), h=Math.floor(s/3600), m=Math.floor(s%3600/60), x=s%60;
+    t=grow[0].c+' 다 자라기까지 '+(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')+(grow.length>1?' · 자라는 중 '+grow.length+'칸':'') }
+  else t=empty?'빈 밭 '+empty+'칸 · 씨앗을 심어 보세요':'밭이 없습니다';
+  sub.textContent=t;
+  const f=b.closest('.fig'); if(f) f.classList.toggle('hw-ready',ready.length>0);
+}
+setInterval(()=>{ const l=document.getElementById('lobby'); if(l&&l.classList.contains('on')) hwFarmFig() },1000);
+function lgRefreshOuter(){ hwFarmFig(); if($('#life').classList.contains('on')) renderLife(); if($('#bag').classList.contains('on')) renderBag(bagTab) }
 
 /* ---------- 농사 ---------- */
 const CROPS=[['감자',10,20,'#c9a46a'],['당근',15,25,'#f07b2c'],['밀',20,30,'#e3c454'],['토마토',30,40,'#e0402c'],['양배추',40,45,'#7cc46a'],['옥수수',45,50,'#f2cf3a'],['호박',60,70,'#f09a2c'],['딸기',90,90,'#e23c5a'],['수박',120,140,'#3fa34d']];
@@ -2765,7 +2779,7 @@ function hwGetState(){
     owned:[...OWNED],curHouse,mainHouse,layouts:hwClone(LAYOUTS),roomdeco:hwClone(ROOMDECO),ownWall:[...OWN_WALL],ownFloor:[...OWN_FLOOR],
     bought:Object.fromEntries(SHOP.filter(p=>p.bought).map(p=>[p.n,p.bought])),
     mylist:hwClone(MYLIST),trlog:hwClone(TR_LOG.slice(0,60)),saves:hwClone(saves),
-    ach:window.HW_ACH?window.HW_ACH.get():null,comm:window.HW_COMM?window.HW_COMM.get():null,name:ME,charimg:CHARIMG&&CHARIMG.length<600000?CHARIMG:null,look:window.HW_LOOK?window.HW_LOOK.get():null};
+    ach:window.HW_ACH?window.HW_ACH.get():null,comm:window.HW_COMM?window.HW_COMM.get():null,tut:window.HW_TUT?window.HW_TUT.get():null,name:ME,charimg:CHARIMG&&CHARIMG.length<600000?CHARIMG:null,look:window.HW_LOOK?window.HW_LOOK.get():null};
 }
 function hwFreshState(start){
   start=start||{}; const inv={}; Object.keys(INV).forEach(k=>inv[k]=0);
@@ -2812,6 +2826,7 @@ function hwSetState(s){
   hwSetName(s.name||'하루',true);
   window.HW_ACH&&window.HW_ACH.set(s.ach||null);
   window.HW_COMM&&window.HW_COMM.set(s.comm||null);
+  window.HW_TUT&&window.HW_TUT.set(s.tut||null);
   if(window.HW_LOOK) window.HW_LOOK.set(s.look);
   stCh=(stCur()?.ch)||stLastCh(); stSel=stCur()?.id||((STORY.find(c=>c.id===stCh)||{eps:[]}).eps.slice(-1)[0]||{}).id;
   try{ renderWallet(); renderMailBadge(); renderStLobby(); refreshInvViews() }catch(e){}
@@ -2825,6 +2840,7 @@ window.HW_API={
   addItems(o){ Object.entries(o||{}).forEach(([k,v])=>INV[k]=(INV[k]||0)+(+v||0)); try{ refreshInvViews() }catch(e){} }, startBattle(co){ coSel=Math.max(0,Math.min(COOP.length-1,+co||0)); go('battle') },
   mails:MAILS, refreshMail(){ renderMailBadge(); if($('#mail').classList.contains('on')) renderMail() },
   addGold(n){ WALLET.gold=Math.max(0,WALLET.gold+(+n||0)); renderWallet() }, stories:()=>ST_ALL.map(e=>({id:e.id,type:e.type,ch:e.ch,lock:e.chLock})), coopNames:()=>COOP.map(c=>c.n),
+  farmFig:()=>hwFarmFig(), closeAll:()=>closeAll(),
   getState:hwGetState, setState:hwSetState, freshState:hwFreshState, setName:hwSetName, get name(){ return ME }, hwName:s=>hwName(s),
   itemNames:()=>[...new Set([...Object.keys(INV),...Object.keys(ITEM)])].sort(), houses:()=>HOUSES.map(h=>[h.id,h.n]),
   snapshot(k){ return k==='nav'?hwClone(NAV):k==='shop'?{cats:[...SH_CATS],items:SHOP.map(({bought,...p})=>hwClone(p)),dealOff:DEAL_OFF}

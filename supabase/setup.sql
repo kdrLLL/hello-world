@@ -221,7 +221,7 @@ begin
   if not public.hw_is_user() then return; end if;
   insert into public.hw_players (user_id, nick, email, last_seen)
   values (uid,
-          coalesce(nullif(left(trim(p_nick), 16), ''), (select left(raw_user_meta_data ->> 'nick', 16) from auth.users where id = uid), '플레이어'),
+          coalesce(nullif(left(trim(p_nick), 16), ''), (select left(raw_user_meta_data ->> 'nick', 16) from auth.users where id = uid), '기록자'),
           (select email from auth.users where id = uid), now())
   on conflict (user_id) do update
     set nick = coalesce(nullif(left(trim(p_nick), 16), ''), public.hw_players.nick),
@@ -487,6 +487,106 @@ create policy "hw media read"         on storage.objects for select using (bucke
 create policy "hw media admin insert" on storage.objects for insert to authenticated with check (bucket_id = 'hw-media' and public.hw_is_admin());
 create policy "hw media admin update" on storage.objects for update to authenticated using (bucket_id = 'hw-media' and public.hw_is_admin());
 create policy "hw media admin delete" on storage.objects for delete to authenticated using (bucket_id = 'hw-media' and public.hw_is_admin());
+
+-- 7) 피드 (캐릭터 SNS) — 게시글 · 댓글 · 좋아요 ---------------
+create table if not exists public.hw_posts (
+  id bigserial primary key,
+  user_id uuid references auth.users(id) on delete cascade,
+  nick text, title text,
+  body text not null check (char_length(body) between 1 and 280),
+  likes integer not null default 0,
+  comments integer not null default 0,
+  created_at timestamptz not null default now()
+);
+create index if not exists hw_posts_user_idx on public.hw_posts(user_id, id desc);
+create table if not exists public.hw_comments (
+  id bigserial primary key,
+  post_id bigint not null references public.hw_posts(id) on delete cascade,
+  user_id uuid references auth.users(id) on delete cascade,
+  nick text, title text,
+  body text not null check (char_length(body) between 1 and 150),
+  created_at timestamptz not null default now()
+);
+create index if not exists hw_comments_post_idx on public.hw_comments(post_id, id);
+create table if not exists public.hw_post_likes (
+  post_id bigint not null references public.hw_posts(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (post_id, user_id)
+);
+-- 댓글 삭제(본인·관리자) 시 댓글 수 자동 감소
+create or replace function public.hw_comment_count() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  update public.hw_posts set comments = greatest(comments - 1, 0) where id = old.post_id;
+  return old;
+end; $$;
+drop trigger if exists hw_comment_count_del on public.hw_comments;
+create trigger hw_comment_count_del after delete on public.hw_comments for each row execute function public.hw_comment_count();
+-- 글 올리기 (10초에 1번)
+create or replace function public.hw_post_create(p_body text) returns json language plpgsql volatile security definer set search_path = public as $$
+declare b text := btrim(coalesce(p_body, '')); me record; nid bigint;
+begin
+  if not public.hw_is_user() or not public.hw_can_play() or public.hw_banned() then return json_build_object('ok', false, 'reason', 'login'); end if;
+  if char_length(b) < 1 or char_length(b) > 280 then return json_build_object('ok', false, 'reason', 'length'); end if;
+  if exists (select 1 from public.hw_posts where user_id = auth.uid() and created_at > now() - interval '10 seconds') then return json_build_object('ok', false, 'reason', 'slow'); end if;
+  select * into me from public.hw_my_name();
+  insert into public.hw_posts (user_id, nick, title, body) values (auth.uid(), me.nick, me.title, b) returning id into nid;
+  return json_build_object('ok', true, 'id', nid);
+end; $$;
+-- 좋아요 (누르면 켜고, 다시 누르면 끔)
+create or replace function public.hw_post_like(p_id bigint) returns json language plpgsql volatile security definer set search_path = public as $$
+declare n integer; liked boolean; c integer;
+begin
+  if not public.hw_is_user() or not public.hw_can_play() or public.hw_banned() then return json_build_object('ok', false, 'reason', 'login'); end if;
+  perform 1 from public.hw_posts where id = p_id for update;
+  if not found then return json_build_object('ok', false, 'reason', 'nopost'); end if;
+  delete from public.hw_post_likes where post_id = p_id and user_id = auth.uid();
+  get diagnostics n = row_count;
+  if n > 0 then liked := false;
+  else insert into public.hw_post_likes (post_id, user_id) values (p_id, auth.uid()); liked := true; end if;
+  update public.hw_posts set likes = (select count(*) from public.hw_post_likes where post_id = p_id) where id = p_id returning likes into c;
+  return json_build_object('ok', true, 'liked', liked, 'likes', c);
+end; $$;
+-- 댓글 달기 (5초에 1번)
+create or replace function public.hw_comment_add(p_post bigint, p_body text) returns json language plpgsql volatile security definer set search_path = public as $$
+declare b text := btrim(coalesce(p_body, '')); me record; nid bigint; c integer;
+begin
+  if not public.hw_is_user() or not public.hw_can_play() or public.hw_banned() then return json_build_object('ok', false, 'reason', 'login'); end if;
+  if char_length(b) < 1 or char_length(b) > 150 then return json_build_object('ok', false, 'reason', 'length'); end if;
+  if not exists (select 1 from public.hw_posts where id = p_post) then return json_build_object('ok', false, 'reason', 'nopost'); end if;
+  if exists (select 1 from public.hw_comments where user_id = auth.uid() and created_at > now() - interval '5 seconds') then return json_build_object('ok', false, 'reason', 'slow'); end if;
+  select * into me from public.hw_my_name();
+  insert into public.hw_comments (post_id, user_id, nick, title, body) values (p_post, auth.uid(), me.nick, me.title, b) returning id into nid;
+  update public.hw_posts set comments = comments + 1 where id = p_post returning comments into c;
+  return json_build_object('ok', true, 'id', nid, 'comments', c);
+end; $$;
+revoke execute on function public.hw_comment_count() from public, anon, authenticated;
+grant execute on function public.hw_post_create(text), public.hw_post_like(bigint), public.hw_comment_add(bigint, text) to authenticated;
+
+alter table public.hw_posts      enable row level security;
+alter table public.hw_comments   enable row level security;
+alter table public.hw_post_likes enable row level security;
+drop policy if exists "posts read"      on public.hw_posts;
+drop policy if exists "posts delete"    on public.hw_posts;
+drop policy if exists "comments read"   on public.hw_comments;
+drop policy if exists "comments delete" on public.hw_comments;
+drop policy if exists "likes read"      on public.hw_post_likes;
+create policy "posts read"      on public.hw_posts      for select using (public.hw_can_play());
+create policy "posts delete"    on public.hw_posts      for delete to authenticated using (user_id = auth.uid() or public.hw_is_admin());
+create policy "comments read"   on public.hw_comments   for select using (public.hw_can_play());
+create policy "comments delete" on public.hw_comments   for delete to authenticated using (user_id = auth.uid() or public.hw_is_admin());
+create policy "likes read"      on public.hw_post_likes for select to authenticated using (user_id = auth.uid() or public.hw_is_admin());
+grant select on public.hw_posts, public.hw_comments to anon, authenticated;
+grant delete on public.hw_posts, public.hw_comments to authenticated;
+grant select on public.hw_post_likes to authenticated;
+do $$ begin
+  alter publication supabase_realtime add table public.hw_posts;
+exception when duplicate_object then null; end $$;
+do $$ begin
+  alter publication supabase_realtime add table public.hw_comments;
+exception when duplicate_object then null; end $$;
+-- 댓글 삭제 이벤트가 실시간으로 어느 글의 것인지 알 수 있게
+alter table public.hw_comments replica identity full;
 
 -- =====================================================
 -- 6) 관리자 등록 — Authentication → Users → [Add user] 로 계정을 만든 뒤,

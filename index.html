@@ -86,7 +86,7 @@
       <header><span>FIG.01</span><span>WEEKLY</span></header><b>주간 협동 보스 2 / 3</b><div class="meter"><i style="width:66%"></i></div>
     </button>
     <button class="fig f2" data-go="life" data-act="farm" data-anno="FIG 콜아웃. 농장 수확 알림 → 생활-농사">
-      <header><span>FIG.02</span><span>FARM</span></header><b>수확 가능한 작물 4</b><div style="color:var(--ink2)">감자 밭 · 2구역</div>
+      <header><span>FIG.02</span><span>FARM</span></header><b id="figFarm" data-hwnotext>수확 가능한 작물 0</b><div id="figFarmSub" data-hwnotext style="color:var(--ink2)">밭을 확인하는 중…</div>
     </button>
     <div class="lb-ov" data-anno="OVERVIEW: 이벤트/공지 요약 2단 + 페이저. 우측은 채팅 영역을 비워둠">
       <div class="ov-h">OVERVIEW</div>
@@ -250,6 +250,11 @@
 <section class="screen" id="plaza" aria-label="광장">
   <div data-header="plaza"></div>
   <main class="pl" id="plMain"></main>
+</section>
+
+<section class="screen" id="sns" aria-label="피드">
+  <div data-header="sns"></div>
+  <main class="hwf" id="snMain"></main>
 </section>
 
 <!-- ===================== STORY ===================== -->

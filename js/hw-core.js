@@ -502,7 +502,8 @@ HW.showAuth=showAuth;
 window.HW_accountHTML=()=>{
   const API=window.HW_API, u=HW.user, m=u&&u.user_metadata||{};
   const nameRow=`<div class="row"><label for="accName">캐릭터 이름</label><div class="hw-acc-line"><input id="accName" maxlength="12" value="${esc(API?API.name:'')}" placeholder="1~12자"><button class="btn sm" data-acc="name">변경</button></div><span></span></div>
-    <p class="hw-note" style="margin:0">스토리 속 주인공 「하루」 자리, 파티·하우징·채팅에 이 이름이 쓰입니다. 언제든 바꿀 수 있어요.</p>`;
+    <p class="hw-note" style="margin:0">스토리 속 주인공 「하루」 자리, 파티·하우징·채팅에 이 이름이 쓰입니다. 언제든 바꿀 수 있어요.</p>
+    <div class="row"><label>튜토리얼</label><div class="hw-acc-line"><button class="btn sm" data-hwtut>튜토리얼 다시 보기</button></div><span></span></div>`;
   const err=`<p class="hw-err" id="accErr" role="alert"></p>`;
   if(!HW.sb) return `<div class="hw-acc">${nameRow}${err}</div>`;
   if(!u) return `<div class="hw-acc">${nameRow}${err}<p class="hw-note">로그인하지 않은 상태(손님)입니다. 진행 상황은 이 브라우저에만 저장돼요.</p><div class="hw-acc-acts"><button class="btn solid" data-acc="login">로그인 · 가입하기</button></div></div>`;
@@ -733,6 +734,8 @@ async function boot(){
     await loadScript('js/art.js');
     await loadScript('js/achievements.js').catch(e=>console.warn('[HW] 업적 스크립트 로드 실패',e));
     await loadScript('js/community.js').catch(e=>console.warn('[HW] 광장 스크립트 로드 실패',e));
+    await loadScript('js/sns.js').catch(e=>console.warn('[HW] 피드 스크립트 로드 실패',e));
+    await loadScript('js/tutorial.js').catch(e=>console.warn('[HW] 튜토리얼 스크립트 로드 실패',e));
     HW.text.setAll(HW.content.texts);
     observer.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['placeholder','title']});
     if(document.body.dataset.screen==='cpage') renderPage(HW.curPage);

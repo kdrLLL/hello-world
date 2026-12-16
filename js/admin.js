@@ -11,7 +11,7 @@ const HW=window.HW, API=window.HW_API, {esc,uid,clone}=HW;
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
 const C=()=>HW.content;
 
-const SCREEN_NAMES={title:'타이틀',lobby:'로비',coop:'협동 전투',life:'생활',house:'하우징',rel:'관계',shop:'상점',archive:'아카이브',battle:'전투',custom:'캐릭터 꾸미기',skillwin:'스킬',char:'스탯·인벤',trade:'거래',social:'소셜',story:'스토리',mini:'미니게임',ach:'업적',plaza:'광장',cpage:'관리자 페이지'};
+const SCREEN_NAMES={sns:'피드',title:'타이틀',lobby:'로비',coop:'협동 전투',life:'생활',house:'하우징',rel:'관계',shop:'상점',archive:'아카이브',battle:'전투',custom:'캐릭터 꾸미기',skillwin:'스킬',char:'스탯·인벤',trade:'거래',social:'소셜',story:'스토리',mini:'미니게임',ach:'업적',plaza:'광장',cpage:'관리자 페이지'};
 const SCENES=[['town','마을 (로비·생활 등 대부분)'],['story','스토리 · 타이틀'],['battle','전투'],['mini','미니게임']];
 const TABS=[['home','홈'],['text','텍스트'],['menu','메뉴·페이지'],['shop','상점'],['archive','아카이브'],['notice','공지'],['story','스토리'],['image','이미지'],['sound','사운드'],['users','유저'],['codes','접속코드'],['start','시작값'],['plaza','광장']];
 const A=window.HWA={tab:'home',open:new Set(),shopCat:'',arTab:0,page:null,stCh:null,stSub:'ep',q:''};

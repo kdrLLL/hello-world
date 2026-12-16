@@ -12,11 +12,11 @@ const hwName=s=>{ s=String(s==null?'':s);
   return s.replace(/(하루|\{이름\})(가|는|를|와|야|여|로|랑)?/g,(m,_,p)=>{ if(!p) return ME; const j=hwJong(ME); if(p==='로') return ME+(j&&j!==8?'으로':'로'); return ME+(j?HW_PART[p][0]:HW_PART[p][1]) }) };
 /* ======================= DATA ======================= */
 const NAV=[['lobby','로비'],['story','스토리'],['coop','협동 전투'],['life','생활'],['house','하우징'],['rel','관계'],['shop','상점'],['trade','거래'],['archive','아카이브'],['mini','미니게임']];
-NAV.push(['plaza','광장'],['sns','피드'],['ach','업적'],['@notice','공지']); /* 공지도 메뉴 항목으로 관리 */
+NAV.splice(0,NAV.length,['lobby','로비'],['map','지도'],['story','스토리'],['coop','협동 전투'],['life','생활'],['@notice','공지']); /* 공지도 메뉴 항목으로 관리 */
 HW_DEF.nav=hwc0(NAV);
 if(Array.isArray(HWC.nav)) NAV.splice(0,NAV.length,...HWC.nav.map(x=>[x[0],x[1]]));
 /* 새로 생긴 메뉴(광장·업적)는 관리자가 메뉴를 바꿔 둔 사이트에도 자동으로 추가 (관리자가 숨기면 그대로) */
-function hwNavAuto(){ const off=(window.HW&&window.HW.content&&window.HW.content.navOff)||HWC.navOff||[]; [['plaza','광장'],['sns','피드'],['ach','업적']].forEach(([k,l])=>{ if(!NAV.some(x=>x[0]===k)&&!off.includes(k)){ const i=NAV.findIndex(x=>x[0]==='@notice'); NAV.splice(i<0?NAV.length:i,0,[k,l]) } }) }
+function hwNavAuto(){ const off=(window.HW&&window.HW.content&&window.HW.content.navOff)||HWC.navOff||[]; [['map','지도']].forEach(([k,l])=>{ if(!NAV.some(x=>x[0]===k)&&!off.includes(k)){ const i=NAV.findIndex(x=>x[0]==='lobby'); NAV.splice(i<0?0:i+1,0,[k,l]) } }) }
 hwNavAuto();
 const NOTICES=[
   {a:['이벤트 · 겨울 낚시 대회','기간 중 낚은 물고기 크기로 순위를 겨룹니다.','상위 랭커에게 칭호 지급.'],b:['업데이트 노트','신규 협동 던전 「폐광 심층부」 추가.','상세는 공지 모달에서 확인.']},
@@ -197,7 +197,8 @@ function toast(m){const t=$('#toast');t.textContent=m; if(/달성/.test(m)) SFX(
 function stamp(){const d=new Date();return `${d.getFullYear()}.${pad(d.getMonth()+1)}.${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`}
 
 /* ======================= HEADER (공통) ======================= */
-function navBtns(cur){ const c=cur==='cpage'?CURPAGE:cur; return NAV.map(([k,l],i)=>k==='@notice'?`<button data-open="notice" data-hwbind="nav.${i}.1">${esc(l)}</button>`:`<button data-go="${esc(k)}" aria-current="${k===c}" data-hwbind="nav.${i}.1">${esc(l)}</button>`).join('') }
+const HW_MAPKIDS=['plaza','sns','shop','trade','archive','mini','ach','house','rel','custom'];
+function navBtns(cur){ const c0=cur==='cpage'?CURPAGE:cur, c=HW_MAPKIDS.includes(c0)&&!NAV.some(x=>x[0]===c0)?'map':c0; return NAV.map(([k,l],i)=>k==='@notice'?`<button data-open="notice" data-hwbind="nav.${i}.1">${esc(l)}</button>`:`<button data-go="${esc(k)}" aria-current="${k===c}" data-hwbind="nav.${i}.1">${esc(l)}</button>`).join('') }
 function rebuildNav(){ $$('.hdr').forEach(h=>{ const n=h.querySelector('.nav'); if(n) n.innerHTML=navBtns(h.dataset.cur) }); renderHeaders() }
 function renderHeaders(){
   $$('[data-header]').forEach(h=>{
@@ -215,7 +216,7 @@ function renderHeaders(){
 }
 
 /* ======================= ROUTER ======================= */
-const SCREENS=['sns','plaza','ach','cpage','title','lobby','coop','life','house','rel','shop','archive','battle','custom','skillwin','char','trade','social','story','mini'];
+const SCREENS=['map','sns','plaza','ach','cpage','title','lobby','coop','life','house','rel','shop','archive','battle','custom','skillwin','char','trade','social','story','mini'];
 function go(id,opts={}){
   if(typeof id==='string'&&/^p_/.test(id)){ if(window.HW_hasPage&&window.HW_hasPage(id)){ CURPAGE=id; id='cpage' } else id='title' }
   if(id==='cpage'&&!CURPAGE) id='title';

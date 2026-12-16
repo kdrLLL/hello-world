@@ -749,6 +749,7 @@ async function boot(){
     window.HW_CONTENT=clone(HW.content);
     await loadScript('js/game.js');
     await loadScript('js/art.js');
+    await loadScript('js/map.js').catch(e=>console.warn('[HW] 지도 스크립트 로드 실패',e));
     await loadScript('js/achievements.js').catch(e=>console.warn('[HW] 업적 스크립트 로드 실패',e));
     await loadScript('js/community.js').catch(e=>console.warn('[HW] 광장 스크립트 로드 실패',e));
     await loadScript('js/sns.js').catch(e=>console.warn('[HW] 피드 스크립트 로드 실패',e));

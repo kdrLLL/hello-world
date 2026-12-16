@@ -1622,6 +1622,7 @@ const PEOPLE=[
 let REQS=[{name:'루카',ch:'떠돌이 음유시인',type:'친구'}];
 let relSel=0;
 function renderRel(){
+  if(window.HW_FRIENDS&&window.HW_FRIENDS.renderRel&&window.HW_FRIENDS.renderRel()) return;
   $('#rqCount').textContent=REQS.length;
   $('#rqList').innerHTML=REQS.length?REQS.map((r,i)=>`<div class="rq"><div><b>${esc(r.name)}</b><br><span class="mono">${esc(r.ch)} · 「${r.type}」 신청</span></div>
     <div class="acts"><button class="btn sm solid" data-rq="ok" data-i="${i}">수락</button><button class="btn sm ghost" data-rq="no" data-i="${i}">거절</button></div></div>`).join('')

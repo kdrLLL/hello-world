@@ -86,7 +86,7 @@ function onState(p){
   if(p.hp!=null) API.allyHp(p.from,p.hp);
   if(p.from===N.leader&&p.boss!=null&&!isLeader()) API.bossSync(p.boss);
 }
-function won(remote){ if(live()&&N.inFight) send('end',{win:true}); N.inFight=false }
+function won(remote){ if(live()&&N.inFight){ send('end',{win:true}); try{ HW.sb.rpc('hw_rel_raid',{p_others:members().map(p=>p.uid)}).then(()=>window.HW_FRIENDS&&window.HW_FRIENDS.reload()) }catch(e){} } N.inFight=false }
 function onEnd(p){ const B=API.battle(); N.inFight=false; if(p.win&&B.inBattle) API.bossSync(0) }
 function down(){ if(live()&&N.inFight) send('down',{}) }
 

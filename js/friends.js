@@ -23,7 +23,11 @@ const F={rows:[],prof:{},ready:false,broken:false,tab:'friends',q:'',inviting:{}
 
 async function rpc(n,a){ const {data,error}=await HW.sb.rpc(n,a); if(error) throw error; return data }
 const other=r=>r.a===me()?r.b:r.a;
-function view(r){ const uid=other(r), p=F.prof[uid]||{}; return {uid,nick:p.nick||'이름 없는 시드',title:p.title||null,seen:p.updated_at,on:HW.isOnline(uid),status:r.status,mine:r.from_id===me()} }
+const FCOLS0='a,b,from_id,status,created_at';
+const kday=()=>{ const d=new Date(Date.now()+9*3600e3); return d.toISOString().slice(0,10) };   /* 한국 날짜 */
+const REL_NEED={'단짝':3,'연인':5,'가족':5};
+function view(r){ const uid=other(r), p=F.prof[uid]||{}, aff=+r.aff||0; return {uid,nick:p.nick||'이름 없는 시드',title:p.title||null,seen:p.updated_at,on:HW.isOnline(uid),status:r.status,mine:r.from_id===me(),
+  rel:r.rel||null,req:r.rel_req||null,reqMine:r.rel_from===me(),aff,lvl:Math.floor(aff/100)+1,pct:aff%100,raids:+r.raids||0,since:r.created_at,greeted:!!(F.greeted&&F.greeted.has(uid))} }
 const friends=()=>F.rows.filter(r=>r.status==='ok').map(view).sort((a,b)=>(b.on-a.on)||a.nick.localeCompare(b.nick,'ko'));
 const incoming=()=>F.rows.filter(r=>r.status==='wait'&&r.from_id!==me()).map(view);
 const outgoing=()=>F.rows.filter(r=>r.status==='wait'&&r.from_id===me()).map(view);
@@ -32,7 +36,9 @@ const relOf=uid=>{ const r=F.rows.find(x=>other(x)===uid); return r?(r.status===
 async function load(){
   if(!online()) return;
   try{
-    const {data,error}=await HW.sb.from('hw_friends').select('a,b,from_id,status,created_at').limit(400);   /* 보안 규칙(RLS)이 내 줄만 돌려줌 */
+    let {data,error}=await HW.sb.from('hw_friends').select(F.norel?FCOLS0:FCOLS0+',rel,rel_req,rel_from,aff,raids').limit(400);   /* 보안 규칙(RLS)이 내 줄만 돌려줌 */
+    if(error&&/rel|aff|raids/.test(error.message||'')){ F.norel=true; ({data,error}=await HW.sb.from('hw_friends').select(FCOLS0).limit(400)) }
+    if(!F.norel){ try{ const g=await HW.sb.from('hw_rel_greets').select('a,b,day').eq('user_id',me()).eq('day',kday()); F.greeted=new Set((g.data||[]).map(r=>r.a===me()?r.b:r.a)) }catch(e){} }
     if(error) throw error;
     F.rows=(data||[]).filter(r=>r.a===me()||r.b===me());
     const ids=[...new Set(F.rows.map(other))].filter(id=>!F.prof[id]);
@@ -48,7 +54,9 @@ function live(){
       .on('postgres_changes',{event:'*',schema:'public',table:'hw_friends'},p=>{
         const r=p.new&&p.new.a?p.new:p.old; if(!r||(r.a!==me()&&r.b!==me())) return;
         if(p.eventType==='INSERT'&&r.from_id!==me()) say('친구 신청이 왔어요 — 협동 전투 · 소셜의 친구 목록에서 확인하세요');
-        if(p.eventType==='UPDATE'&&r.status==='ok'&&r.from_id===me()) setTimeout(()=>{ const v=F.prof[other(r)]; say(`${v&&v.nick||'상대'}님과 친구가 되었어요`) },300);
+        if(p.eventType==='UPDATE'&&r.status==='ok'&&r.from_id===me()&&!(p.old&&p.old.status==='ok')) setTimeout(()=>{ const v=F.prof[other(r)]; say(`${v&&v.nick||'상대'}님과 친구가 되었어요`) },300);
+        if(p.eventType==='UPDATE'&&r.rel_req&&r.rel_from&&r.rel_from!==me()&&!(p.old&&p.old.rel_req===r.rel_req)) setTimeout(()=>{ const v=F.prof[other(r)]; say(`${v&&v.nick||'친구'}님이 「${r.rel_req}」 관계를 신청했어요 — 소셜 › 친구 › 관계에서 확인하세요`) },300);
+        if(p.eventType==='UPDATE'&&r.rel&&!(p.old&&p.old.rel===r.rel)&&r.rel_req==null) setTimeout(()=>{ const v=F.prof[other(r)]; say(`${v&&v.nick||'친구'}님과 「${r.rel}」 관계가 되었어요!`) },300);
         load();
       })
       .on('postgres_changes',{event:'INSERT',schema:'public',table:'hw_coop_inv',filter:`to_id=eq.${me()}`},p=>gotInvite(p.new))
@@ -109,7 +117,7 @@ async function replyInvite(ok){
 }
 
 /* ---------- 화면 ---------- */
-function row(v,acts){ return `<div class="hwfr ${v.on?'':'off'}"><i class="dot ${v.on?'on':''}"></i><button class="hwfr-who" data-plprof="${esc(v.uid)}">${v.title?`<span class="hw-title">${esc(v.title)}</span>`:''}<b>${esc(v.nick)}</b><small>${v.on?'접속 중':'최근 활동 '+esc(ago(v.seen))}</small></button><div class="hwfr-acts">${acts}</div></div>` }
+function row(v,acts){ return `<div class="hwfr ${v.on?'':'off'}"><i class="dot ${v.on?'on':''}"></i><button class="hwfr-who" data-plprof="${esc(v.uid)}">${v.title?`<span class="hw-title">${esc(v.title)}</span>`:''}<b>${esc(v.nick)}</b><small>${v.status==='ok'&&!F.norel?`<span class="hwrel-tag ${v.rel?'on':''}">${esc(v.rel||'친구')} · ♡${v.lvl}</span> `:''}${v.on?'접속 중':'최근 활동 '+esc(ago(v.seen))}</small></button><div class="hwfr-acts">${acts}</div></div>` }
 function searchHTML(){
   const PP=window.HW_PEOPLE; if(!F.q) return '';
   if(!PP) return '<p class="hwfr-note">검색을 쓸 수 없어요</p>';
@@ -131,7 +139,7 @@ function bodyHTML(where){
       const main=where==='coop'
         ?(inP?`<button class="btn sm ghost" data-hwfrkick="${esc(v.uid)}">파티에서 빼기</button>`:`<button class="btn sm solid" data-hwfrinv="${esc(v.uid)}" ${!v.on||wait?'disabled':''}>${wait?'초대 중…':'초대'}</button>`)
         :'';
-      return row(v,`${main}<button class="btn sm" data-hcdm="${esc(v.uid)}" data-n="${esc(v.nick)}" title="1:1 대화">1:1</button><button class="btn sm ghost" data-hwfrdel="${esc(v.uid)}" data-n="${esc(v.nick)}" aria-label="${esc(v.nick)} 친구 삭제">✕</button>`) }).join('')
+      return row(v,`${main}${F.norel?'':`<button class="btn sm" data-hwrelpop="${esc(v.uid)}" title="관계 · 친밀도">관계${v.req&&!v.reqMine?' <i class="hwfr-new"></i>':''}</button>`}<button class="btn sm" data-hcdm="${esc(v.uid)}" data-n="${esc(v.nick)}" title="1:1 대화">1:1</button><button class="btn sm ghost" data-hwfrdel="${esc(v.uid)}" data-n="${esc(v.nick)}" aria-label="${esc(v.nick)} 친구 삭제">✕</button>`) }).join('')
       :'<p class="hwfr-note">아직 친구가 없어요. 위에서 닉네임을 검색하거나, 프로필에서 「친구 신청」을 눌러 보세요.</p>';
   }else{
     h=inc.length?inc.map(v=>row(v,`<button class="btn sm solid" data-hwfrok="${esc(v.uid)}">수락</button><button class="btn sm ghost" data-hwfrno="${esc(v.uid)}">거절</button>`)).join(''):'<p class="hwfr-note">받은 친구 신청이 없어요</p>';
@@ -153,7 +161,7 @@ function refresh(){
   if($('#coop')&&$('#coop').classList.contains('on')) coopPanel();
   if($('#social')&&$('#social').classList.contains('on')&&online()) social();
   const n=incoming().length; const b=$('#coFrBtn'); if(b){ if(n) b.dataset.badge=n; else delete b.dataset.badge }
-  decorate(); relSearch();
+  decorate(); relSearch(); renderRel(); relPop($('#hwRelPop')&&$('#hwRelPop').dataset.u,true);
 }
 /* 프로필 창에 친구 버튼 */
 function decorate(){
@@ -208,7 +216,66 @@ if(HW.on){
   HW.on('presence',()=>refresh());
   HW.on('playerLoaded',()=>load());
 }
-window.HW_FRIENDS={decorate,online:()=>online(),social,reload:load,list:friends,rel:relOf,get broken(){return F.broken}};
+/* ---------------- 관계 (단짝 · 연인 · 가족) · 친밀도 ---------------- */
+const RMSG={level:'친밀도 레벨이 부족해요',lover:'연인 관계는 한 명과만 맺을 수 있어요',same:'이미 그 관계예요',notfriend:'친구와만 관계를 맺을 수 있어요',gone:'이미 지난 신청이에요',done:'오늘은 이미 인사했어요',login:'로그인한 계정에서만 쓸 수 있어요'};
+const relOfV=uid=>{ const r=F.rows.find(x=>other(x)===uid&&x.status==='ok'); return r?view(r):null };
+const relIncoming=()=>F.rows.filter(r=>r.status==='ok'&&r.rel_req&&r.rel_from&&r.rel_from!==me()).map(view);
+async function relRequest(uid,type){
+  try{ const r=await rpc('hw_rel_request',{p_other:uid,p_type:type}); const v=relOfV(uid);
+    if(!r||!r.ok) say(RMSG[r&&r.reason]||'신청할 수 없어요');
+    else say(type==='친구'?`${v?v.nick:'친구'}님과 친구 사이로 돌아갔어요`:r.state==='set'?`${v?v.nick:'친구'}님과 「${type}」이 되었어요!`:`${v?v.nick:'친구'}님에게 「${type}」 관계를 신청했어요`) }
+  catch(e){ say('실패: '+(e.message||e)) } await load(); relPop(uid,true);
+}
+async function relAnswer(uid,ok){ try{ const r=await rpc('hw_rel_answer',{p_other:uid,p_ok:ok}); if(!r||!r.ok) say(RMSG[r&&r.reason]||'처리할 수 없어요'); else say(ok?`「${r.rel}」 관계가 되었어요!`:'관계 신청을 거절했어요') }catch(e){ say('실패: '+(e.message||e)) } await load(); relPop(uid,true) }
+async function relGreet(uid){ try{ const r=await rpc('hw_rel_greet',{p_other:uid}); if(!r||!r.ok) say(RMSG[r&&r.reason]||'인사할 수 없어요'); else { (F.greeted=F.greeted||new Set()).add(uid); say('인사했어요 — 친밀도 +10'); window.SFX&&window.SFX('ok') } }catch(e){ say('실패: '+(e.message||e)) } await load(); relPop(uid,true) }
+function relBody(v,inPop){
+  const types=['단짝','연인','가족'];
+  return `<div class="hwrel-top"><div><small class="mono">${v.on?'● 접속 중':'○ 오프라인'}</small><h3>${v.title?`<span class="hw-title">${esc(v.title)}</span>`:''}${esc(v.nick)}</h3><span class="hwrel-tag ${v.rel?'on':''}">지금 관계 · ${esc(v.rel||'친구')}</span></div></div>
+    <div><div class="room-cap"><span>친밀도 Lv.${v.lvl}</span><span>${v.pct} / 100</span></div><div class="meter"><i style="width:${v.pct}%"></i></div></div>
+    <div class="stats"><div><b>${v.lvl}</b>친밀도 레벨</div><div><b>${v.raids}</b>함께한 협동 전투</div><div><b>${Math.max(1,Math.ceil((Date.now()-new Date(v.since))/864e5))}</b>친구가 된 지 (일)</div></div>
+    ${v.req?(v.reqMine?`<p class="hwrel-note">「${esc(v.req)}」 신청을 보냈어요 — 상대의 응답을 기다리는 중</p>`:`<div class="hwrel-ask"><b>${esc(v.nick)}님이 「${esc(v.req)}」 관계를 신청했어요</b><div class="hwfr-acts"><button class="btn sm solid" data-hwrelans="1" data-u="${esc(v.uid)}">수락</button><button class="btn sm ghost" data-hwrelans="0" data-u="${esc(v.uid)}">거절</button></div></div>`):''}
+    <div><div class="eyebrow" style="margin-bottom:6px">관계 신청 · 변경</div>
+      <div class="rl-types">${types.map(t=>`<button data-hwreltype="${t}" data-u="${esc(v.uid)}" aria-pressed="${v.rel===t}" ${v.lvl<REL_NEED[t]||v.rel===t||(v.req&&v.reqMine)?'disabled':''}>${t}${v.lvl<REL_NEED[t]?` · ♡${REL_NEED[t]}`:''}</button>`).join('')}</div>
+      <p class="hwrel-note">친밀도는 하루 한 번 인사하기(+10), 함께 협동 전투에서 이기기(+15)로 올라요. 단짝 Lv.3 · 연인·가족 Lv.5부터 · 연인은 한 명만.</p></div>
+    <div class="rl-acts"><button class="btn solid" data-hwrelgreet="${esc(v.uid)}" ${v.greeted?'disabled':''}>${v.greeted?'오늘 인사 완료':'인사하기 (+10)'}</button>
+      <button class="btn" data-hcdm="${esc(v.uid)}" data-n="${esc(v.nick)}">1:1 대화</button><button class="btn" data-plprof="${esc(v.uid)}">프로필 · 선물</button>
+      ${v.on&&window.HW_TRADENET?`<button class="btn" data-hwreltrade="${esc(v.uid)}" data-n="${esc(v.nick)}">거래 신청</button>`:''}
+      ${v.rel?`<button class="btn ghost" data-hwreltype="친구" data-u="${esc(v.uid)}">관계 해제</button>`:''}${inPop?`<button class="btn ghost" data-go="rel" data-hwrelsel="${esc(v.uid)}">관계 화면</button>`:''}</div>`;
+}
+let RSEL=null;
+function relPop(uid,refreshOnly){
+  let el=$('#hwRelPop');
+  if(refreshOnly){ if(el&&!el.hidden&&el.dataset.u===uid){ const v=relOfV(uid); if(v) el.querySelector('.hwrel-card-b').innerHTML=relBody(v,true) } renderRel(); return }
+  const v=relOfV(uid); if(!v) return;
+  if(!el){ el=document.createElement('div'); el.id='hwRelPop'; el.className='hw-letter hwrel-pop'; el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true'); document.body.appendChild(el) }
+  el.dataset.u=uid; el.hidden=false; el.innerHTML=`<div class="hw-letter-card hwrel-card"><button class="icon-btn hw-letter-x" data-hwrelx aria-label="닫기">✕</button><small class="mono">RELATIONSHIP</small><div class="hwrel-card-b">${relBody(v,true)}</div></div>`;
+}
+function renderRel(){
+  if(!online()||F.norel||!F.ready||!$('#rel')||!$('#rel').classList.contains('on')) return false;
+  const inc=relIncoming(), fl=friends().sort((a,b)=>b.aff-a.aff);
+  $('#rqCount').textContent=inc.length;
+  $('#rqList').innerHTML=inc.length?inc.map(v=>`<div class="rq"><div><b>${esc(v.nick)}</b><br><span class="mono">「${esc(v.req)}」 신청</span></div><div class="acts"><button class="btn sm solid" data-hwrelans="1" data-u="${esc(v.uid)}">수락</button><button class="btn sm ghost" data-hwrelans="0" data-u="${esc(v.uid)}">거절</button></div></div>`).join(''):'<span class="mono" style="color:var(--mid)">받은 관계 신청이 없어요</span>';
+  $('#prCount').textContent=fl.length;
+  if(!fl.some(v=>v.uid===RSEL)) RSEL=fl[0]?fl[0].uid:null;
+  $('#prList').innerHTML=fl.length?fl.map(v=>`<button class="pr" aria-pressed="${v.uid===RSEL}" data-hwrelsel="${esc(v.uid)}"><div class="ph"><span>${esc((v.nick||'시')[0])}</span></div><div><b><span class="on ${v.on?'':'off'}"></span>${esc(v.nick)} <span class="tag ${v.rel?'inv':'dash'}">${esc(v.rel||'친구')} · ♡${v.lvl}</span></b><small>${v.on?'접속 중':'최근 활동 '+esc(ago(v.seen))}${v.req&&!v.reqMine?' · 신청 받음':''}</small></div></button>`).join(''):'<span class="mono" style="color:var(--mid)">아직 친구가 없어요 — 아래 「+ 유저 검색」이나 소셜 화면에서 친구를 추가해 보세요</span>';
+  const v=fl.find(x=>x.uid===RSEL);
+  $('#rlDet').innerHTML=v?`<div><div class="portrait ph"><span>CHARACTER<br>${esc(v.nick)}</span></div></div><div style="display:flex;flex-direction:column;gap:16px">${relBody(v,false)}</div>`:'<div class="hw-empty"><b>아직 함께하는 시드가 없어요</b><span>친구를 맺고 인사하거나 함께 협동 전투를 하면 친밀도가 올라 단짝·연인·가족 관계를 맺을 수 있어요.</span></div>';
+  return true;
+}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-hwrelpop],[data-hwreltype],[data-hwrelans],[data-hwrelgreet],[data-hwrelx],[data-hwrelsel],[data-hwreltrade]'); if(!t) return;
+  const d=t.dataset;
+  if(d.hwrelpop) return relPop(d.hwrelpop);
+  if('hwrelx' in d){ const el=$('#hwRelPop'); if(el) el.hidden=true; return }
+  if(d.hwrelsel){ RSEL=d.hwrelsel; const el=$('#hwRelPop'); if(el) el.hidden=true; setTimeout(renderRel,0); return }
+  if(d.hwreltype){ const v=relOfV(d.u); if(d.hwreltype==='친구'){ if(!confirm(`${v?v.nick:'상대'}님과의 「${v&&v.rel}」 관계를 해제하고 친구로 돌아갈까요?`)) return } return relRequest(d.u,d.hwreltype) }
+  if(d.hwrelans!=null) return relAnswer(d.u,d.hwrelans==='1');
+  if(d.hwrelgreet) return relGreet(d.hwrelgreet);
+  if(d.hwreltrade){ const el=$('#hwRelPop'); if(el) el.hidden=true; window.HW_TRADENET.request(d.hwreltrade,d.n); return }
+});
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ const el=$('#hwRelPop'); if(el&&!el.hidden){ el.hidden=true; e.stopPropagation() } } },true);
+if(HW.on) HW.on('screen',id=>{ if(id==='rel') setTimeout(renderRel,0) });
+window.HW_FRIENDS={renderRel,relPop,decorate,online:()=>online(),social,reload:load,list:friends,rel:relOf,get broken(){return F.broken}};
 load();
 setInterval(()=>{ if(online()&&!F.broken&&document.visibilityState==='visible'&&!F.ch) load() },60000);
 })();

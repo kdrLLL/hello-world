@@ -736,6 +736,117 @@ do $$ begin
   alter publication supabase_realtime add table public.hw_coop_inv;
 exception when duplicate_object then null; end $$;
 
+-- 10) 채팅 확장: 파티 · 1:1(귓속말) · 그룹 ----------------------------
+alter table public.hw_chat add column if not exists to_ids uuid[];
+alter table public.hw_chat add column if not exists grp bigint;
+alter table public.hw_chat drop constraint if exists hw_chat_ch_check;
+alter table public.hw_chat add constraint hw_chat_ch_check check (ch in ('world','whisper','party','group'));
+create index if not exists hw_chat_grp_idx on public.hw_chat(grp, id desc);
+create table if not exists public.hw_groups (
+  id bigserial primary key,
+  name text not null check (char_length(name) between 1 and 20),
+  owner uuid references auth.users(id) on delete set null,
+  created_at timestamptz not null default now()
+);
+create table if not exists public.hw_group_members (
+  grp bigint not null references public.hw_groups(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  joined_at timestamptz not null default now(),
+  primary key (grp, user_id)
+);
+create index if not exists hw_group_members_user_idx on public.hw_group_members(user_id);
+create or replace function public.hw_in_group(p_grp bigint) returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.hw_group_members where grp = p_grp and user_id = auth.uid())
+$$;
+create or replace function public.hw_is_friend(p_other uuid) returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.hw_friends where a = least(auth.uid(), p_other) and b = greatest(auth.uid(), p_other) and status = 'ok')
+$$;
+-- 그룹 만들기 (친구만 초대 · 나 포함 20명까지)
+create or replace function public.hw_group_create(p_name text, p_members uuid[]) returns json language plpgsql volatile security definer set search_path = public as $$
+declare n text := btrim(coalesce(p_name, '')); gid bigint; u uuid;
+begin
+  if not public.hw_is_user() or not public.hw_can_play() or public.hw_banned() then return json_build_object('ok', false, 'reason', 'login'); end if;
+  if char_length(n) < 1 or char_length(n) > 20 then return json_build_object('ok', false, 'reason', 'name'); end if;
+  if p_members is null or cardinality(p_members) < 1 then return json_build_object('ok', false, 'reason', 'empty'); end if;
+  if cardinality(p_members) > 19 then return json_build_object('ok', false, 'reason', 'many'); end if;
+  if (select count(*) from public.hw_group_members where user_id = auth.uid()) >= 30 then return json_build_object('ok', false, 'reason', 'limit'); end if;
+  foreach u in array p_members loop
+    if u = auth.uid() or not public.hw_is_friend(u) then return json_build_object('ok', false, 'reason', 'notfriend'); end if;
+  end loop;
+  insert into public.hw_groups (name, owner) values (n, auth.uid()) returning id into gid;
+  insert into public.hw_group_members (grp, user_id) values (gid, auth.uid());
+  insert into public.hw_group_members (grp, user_id) select gid, x from unnest(p_members) x on conflict do nothing;
+  return json_build_object('ok', true, 'id', gid);
+end; $$;
+-- 그룹에 친구 초대 (그룹 멤버만)
+create or replace function public.hw_group_add(p_grp bigint, p_user uuid) returns json language plpgsql volatile security definer set search_path = public as $$
+begin
+  if not public.hw_is_user() or not public.hw_in_group(p_grp) then return json_build_object('ok', false, 'reason', 'login'); end if;
+  if not public.hw_is_friend(p_user) then return json_build_object('ok', false, 'reason', 'notfriend'); end if;
+  if (select count(*) from public.hw_group_members where grp = p_grp) >= 20 then return json_build_object('ok', false, 'reason', 'many'); end if;
+  insert into public.hw_group_members (grp, user_id) values (p_grp, p_user) on conflict do nothing;
+  return json_build_object('ok', true);
+end; $$;
+-- 그룹 나가기 (마지막 사람이 나가면 그룹 삭제)
+create or replace function public.hw_group_leave(p_grp bigint) returns json language plpgsql volatile security definer set search_path = public as $$
+begin
+  if not public.hw_is_user() then return json_build_object('ok', false, 'reason', 'login'); end if;
+  delete from public.hw_group_members where grp = p_grp and user_id = auth.uid();
+  if not exists (select 1 from public.hw_group_members where grp = p_grp) then delete from public.hw_groups where id = p_grp; end if;
+  return json_build_object('ok', true);
+end; $$;
+-- 보내기: world(전체) · whisper(1:1) · party(파티원 목록 · 친구만) · group(그룹 멤버만) · 1초에 1번
+drop function if exists public.hw_chat_send(text, text, uuid);
+create or replace function public.hw_chat_send(p_ch text, p_body text, p_to uuid default null, p_tos uuid[] default null, p_grp bigint default null) returns json language plpgsql volatile security definer set search_path = public as $$
+declare b text := btrim(coalesce(p_body, '')); me record; nid bigint; tn text; u uuid;
+begin
+  if not public.hw_is_user() or not public.hw_can_play() or public.hw_banned() then return json_build_object('ok', false, 'reason', 'login'); end if;
+  if p_ch not in ('world','whisper','party','group') then return json_build_object('ok', false, 'reason', 'bad'); end if;
+  if char_length(b) < 1 or char_length(b) > 200 then return json_build_object('ok', false, 'reason', 'length'); end if;
+  if exists (select 1 from public.hw_chat where user_id = auth.uid() and created_at > now() - interval '1 second') then return json_build_object('ok', false, 'reason', 'slow'); end if;
+  if p_ch = 'whisper' then
+    if p_to is null or p_to = auth.uid() then return json_build_object('ok', false, 'reason', 'self'); end if;
+    select coalesce(p.nick, pl.nick) into tn from auth.users au left join public.hw_profiles p on p.user_id = au.id left join public.hw_players pl on pl.user_id = au.id where au.id = p_to;
+    if not found then return json_build_object('ok', false, 'reason', 'nouser'); end if;
+  elsif p_ch = 'party' then
+    if p_tos is null or cardinality(p_tos) < 1 then return json_build_object('ok', false, 'reason', 'noparty'); end if;
+    if cardinality(p_tos) > 3 then return json_build_object('ok', false, 'reason', 'bad'); end if;
+    foreach u in array p_tos loop
+      if u = auth.uid() or not public.hw_is_friend(u) then return json_build_object('ok', false, 'reason', 'notfriend'); end if;
+    end loop;
+  elsif p_ch = 'group' then
+    if p_grp is null or not public.hw_in_group(p_grp) then return json_build_object('ok', false, 'reason', 'nogroup'); end if;
+  end if;
+  select * into me from public.hw_my_name();
+  insert into public.hw_chat (ch, user_id, nick, title, to_id, to_nick, to_ids, grp, body)
+    values (p_ch, auth.uid(), me.nick, me.title,
+            case when p_ch = 'whisper' then p_to end, case when p_ch = 'whisper' then tn end,
+            case when p_ch = 'party' then p_tos end, case when p_ch = 'group' then p_grp end, b)
+    returning id into nid;
+  return json_build_object('ok', true, 'id', nid);
+end; $$;
+grant execute on function public.hw_chat_send(text, text, uuid, uuid[], bigint) to authenticated;
+grant execute on function public.hw_group_create(text, uuid[]) to authenticated;
+grant execute on function public.hw_group_add(bigint, uuid) to authenticated;
+grant execute on function public.hw_group_leave(bigint) to authenticated;
+grant execute on function public.hw_in_group(bigint) to authenticated;
+grant execute on function public.hw_is_friend(uuid) to authenticated;
+drop policy if exists "chat read" on public.hw_chat;
+create policy "chat read" on public.hw_chat for select to authenticated using (
+  (ch = 'world' and public.hw_can_play()) or user_id = auth.uid() or to_id = auth.uid()
+  or auth.uid() = any(to_ids) or (ch = 'group' and public.hw_in_group(grp)) or public.hw_is_admin());
+alter table public.hw_groups enable row level security;
+alter table public.hw_group_members enable row level security;
+drop policy if exists "groups read" on public.hw_groups;
+drop policy if exists "group members read" on public.hw_group_members;
+create policy "groups read" on public.hw_groups for select to authenticated using (public.hw_in_group(id));
+create policy "group members read" on public.hw_group_members for select to authenticated using (public.hw_in_group(grp) or user_id = auth.uid());
+grant select on public.hw_groups, public.hw_group_members to authenticated;
+alter table public.hw_group_members replica identity full;
+do $$ begin
+  alter publication supabase_realtime add table public.hw_group_members;
+exception when duplicate_object then null; end $$;
+
 -- =====================================================
 -- 6) 관리자 등록 — Authentication → Users → [Add user] 로 계정을 만든 뒤,
 --    아래 이메일을 그 계정 이메일로 바꿔서 이 한 줄만 다시 실행하세요.

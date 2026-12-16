@@ -89,6 +89,44 @@ const golem=svg(200,200,`<defs><radialGradient id='c' cx='.5' cy='.5' r='.5'><st
   <circle cx='100' cy='100' r='56' fill='url(#bd)' stroke='#cddbff' stroke-width='2'/>
   <polygon points='100,62 133,81 133,119 100,138 67,119 67,81' fill='url(#hx)' stroke='#fff' stroke-width='1.5'/>
   <circle cx='100' cy='100' r='22' fill='url(#c)'><animate attributeName='r' values='20;25;20' dur='2.4s' repeatCount='indefinite'/></circle>`,'xMidYMid meet');
+/* 전투 적 — 오르비스-7의 토착 생물 (백화에 물든 크리처) · 전투마다 다른 그림 */
+const CR_DEFS=`<defs><radialGradient id='cc' cx='.5' cy='.5' r='.5'><stop offset='0' stop-color='#ffffff'/><stop offset='.4' stop-color='#9fdcff'/><stop offset='1' stop-color='${B}'/></radialGradient><radialGradient id='cs' cx='.45' cy='.3' r='.8'><stop offset='0' stop-color='#3d5cff'/><stop offset='.7' stop-color='${B2}'/><stop offset='1' stop-color='${B3}'/></radialGradient></defs>`;
+const crLeg=(x,y,dx,dy,k)=>`<path d='M${x} ${y} q ${dx*.5} ${-dy*.6} ${dx} ${dy*.1} l ${dx*.35} ${dy}' fill='none' stroke='#9fb2ff' stroke-width='${k}' stroke-linecap='round' stroke-linejoin='round'/>`;
+/* 0 · 수호종 아르케 — 엔진 코어를 등에 품은 거대 갑각 생물 */
+const crArke=svg(200,200,`${CR_DEFS}
+ <g fill='none' stroke='#9fb2ff'><circle cx='100' cy='104' r='96' stroke-width='.8'/>
+  <g stroke-width='1.1'>${Array.from({length:24},(_,i)=>{const a=i*Math.PI/12;return `<line x1='${(100+84*Math.cos(a)).toFixed(1)}' y1='${(104+84*Math.sin(a)).toFixed(1)}' x2='${(100+90*Math.cos(a)).toFixed(1)}' y2='${(104+90*Math.sin(a)).toFixed(1)}'/>`}).join('')}
+   <animateTransform attributeName='transform' type='rotate' from='0 100 104' to='360 100 104' dur='16s' repeatCount='indefinite'/></g></g>
+ ${[[-1,0],[1,0]].map(([s])=>[0,1,2].map(i=>crLeg(100+s*44,92+i*22,s*(34-i*3),18+i*4,3.2-i*.4)).join('')).join('')}
+ <path d='M78 52 q -14 -22 -34 -26 M122 52 q 14 -22 34 -26' fill='none' stroke='#cddbff' stroke-width='2' stroke-linecap='round'/>
+ <path d='M86 50 l -8 -12 M114 50 l 8 -12' stroke='#fff' stroke-width='3' stroke-linecap='round'/>
+ <ellipse cx='100' cy='112' rx='52' ry='60' fill='url(#cs)' stroke='#cddbff' stroke-width='2'/>
+ ${[78,96,114,132,150].map((y,i)=>`<path d='M${100-48+Math.abs(i-2)*4} ${y} Q 100 ${y+10} ${100+48-Math.abs(i-2)*4} ${y}' fill='none' stroke='#9fb2ff' stroke-width='1.2' opacity='.8'/>`).join('')}
+ <path d='M100 54 V 170' stroke='#9fb2ff' stroke-width='1' opacity='.6'/>
+ <ellipse cx='100' cy='58' rx='26' ry='14' fill='${B2}' stroke='#cddbff' stroke-width='1.6'/>
+ ${[-14,-5,5,14].map((x,i)=>`<circle cx='${100+x}' cy='${56+(i%3?0:2)}' r='${i%3?3:2.2}' fill='#fff'/>`).join('')}
+ <polygon points='100,96 122,108 122,132 100,144 78,132 78,108' fill='none' stroke='#fff' stroke-width='1.5'/>
+ <circle cx='100' cy='120' r='16' fill='url(#cc)'><animate attributeName='r' values='14;19;14' dur='2.4s' repeatCount='indefinite'/></circle>`,'xMidYMid meet');
+/* 1 · 백화 갑각충 떼 — 갱도 벽을 타고 몰려오는 쥐며느리 닮은 벌레들 */
+const crBug=(x,y,s,r)=>`<g transform='translate(${x} ${y}) rotate(${r}) scale(${s})'>
+  ${[-1,1].map(k=>[0,1,2,3].map(i=>`<line x1='${k*15}' y1='${-12+i*8}' x2='${k*25}' y2='${-8+i*9}' stroke='#9fb2ff' stroke-width='1.6' stroke-linecap='round'/>`).join('')).join('')}
+  <path d='M-8 -26 q -6 -10 -14 -12 M8 -26 q 6 -10 14 -12' fill='none' stroke='#cddbff' stroke-width='1.4' stroke-linecap='round'/>
+  <ellipse cx='0' cy='0' rx='17' ry='28' fill='url(#cs)' stroke='#cddbff' stroke-width='1.4'/>
+  ${[-16,-8,0,8,16].map(yy=>`<path d='M-15 ${yy} Q 0 ${yy+5} 15 ${yy}' fill='none' stroke='#9fb2ff' stroke-width='.9'/>`).join('')}
+  <circle cx='-5' cy='-21' r='2.2' fill='#fff'/><circle cx='5' cy='-21' r='2.2' fill='#fff'/></g>`;
+const crSwarm=svg(200,200,`${CR_DEFS}<circle cx='100' cy='100' r='96' fill='none' stroke='#9fb2ff' stroke-width='.8'/>
+ ${crBug(58,70,.8,-25)}${crBug(146,78,.7,30)}${crBug(66,140,.65,-140)}${crBug(140,146,.75,160)}
+ <g>${crBug(100,104,1.25,0)}<animateTransform attributeName='transform' type='translate' values='0 0;0 -4;0 0' dur='1.6s' repeatCount='indefinite'/></g>`,'xMidYMid meet');
+/* 2 · 백화 유충 떼 — 온실 흙을 갉아먹는 마디 많은 애벌레들 */
+const crWorm=(pts,s)=>pts.map(([x,y],i)=>`<circle cx='${x}' cy='${y}' r='${(s*(1-i*.11)).toFixed(1)}' fill='${i?'url(#cs)':B2}' stroke='#cddbff' stroke-width='1.3'/>`).reverse().join('')+(()=>{const [x,y]=pts[0];return `<circle cx='${x-s*.35}' cy='${y-s*.2}' r='${s*.18}' fill='#fff'/><circle cx='${x+s*.35}' cy='${y-s*.2}' r='${s*.18}' fill='#fff'/><path d='M${x-s*.5} ${y-s*.8} l -6 -8 M${x+s*.5} ${y-s*.8} l 6 -8' stroke='#cddbff' stroke-width='1.4' stroke-linecap='round'/>`})();
+const crLarva=svg(200,200,`${CR_DEFS}<circle cx='100' cy='100' r='96' fill='none' stroke='#9fb2ff' stroke-width='.8'/>
+ <path d='M20 158 Q 100 140 180 158' fill='none' stroke='#9fb2ff' stroke-width='1' opacity='.7'/>
+ ${crWorm([[52,86],[44,104],[46,122],[56,138],[70,150],[86,156]],12)}
+ ${crWorm([[150,92],[160,108],[158,126],[148,140],[134,150]],11)}
+ <g>${crWorm([[100,70],[100,92],[96,114],[100,136],[108,154],[120,166],[134,172]],17)}<animateTransform attributeName='transform' type='translate' values='0 0;0 -5;0 0' dur='2s' repeatCount='indefinite'/></g>
+ ${[[40,52],[160,48],[132,40],[70,38],[178,120]].map(([x,y],i)=>`<circle cx='${x}' cy='${y}' r='${i%2?2.4:1.8}' fill='#fff' opacity='.85'><animate attributeName='cy' values='${y};${y-10};${y}' dur='${3+i*.4}s' repeatCount='indefinite'/></circle>`).join('')}`,'xMidYMid meet');
+const CREATURE=[crArke,crSwarm,crLarva];
+
 window.HW_AVATAR={avatarSVG,OPT,get look(){return myLook}};
 
 const flower=svg(200,200,`<rect width='200' height='200' fill='${B}'/>${Array.from({length:18},(_,i)=>`<ellipse cx='100' cy='46' rx='11' ry='38' fill='#fff' stroke='${L}' transform='rotate(${i*20} 100 100)'/>`).join('')}<circle cx='100' cy='100' r='34' fill='${B2}'/>${dots('d','#fff',1.3,6)}<circle cx='100' cy='100' r='34' fill='url(#d)' opacity='.4'/>`.replace(dots('d','#fff',1.3,6),`<defs>${dots('d','#fff',1.3,6)}</defs>`));
@@ -107,7 +145,7 @@ const AR_ICON={'인물':'fig','사건 기록':'scroll','물고기':'fish','광�
 const COOP_ICON=['shield','crystal','sprout'];
 function artFor(ph){
   const t=(ph.querySelector('span')?.textContent||'').trim(), cl=ph.classList, P=ph.parentElement||ph;
-  const ctx=t+'|'+(P.textContent||'').slice(0,40)+'|'+LOOKV;
+  const ctx=t+'|'+(P.textContent||'').slice(0,40)+'|'+LOOKV+(t==='BOSS'||t==='BATTLE ARENA'?'|co'+(window.HW_API&&window.HW_API.coSel):'');
   if(ph.dataset.art===ctx) return;
   ph.dataset.art=ctx; cl.remove('keep','empty-art'); ph.style.backgroundImage='';
   let bg;
@@ -119,8 +157,8 @@ function artFor(ph){
   else if(t==='EMBLEM') bg=HWU('emblem');
   else if(t==='OBJECT') bg=popsicle;
   else if(t.startsWith('BACKGROUND SCENE')) bg="linear-gradient(rgba(243,242,238,.3),rgba(243,242,238,.3)),"+HWU('lobby');
-  else if(t==='BATTLE ARENA') bg="linear-gradient(rgba(5,10,44,.6),rgba(5,10,44,.6)),"+HWU('arena');
-  else if(t==='BOSS') bg=golem;
+  else if(t==='BATTLE ARENA'){ const co=+(window.HW_API&&window.HW_API.coSel)||0; bg="linear-gradient(rgba(5,10,44,.6),rgba(5,10,44,.6)),"+HWU(['arena','mine','farm'][co]||'arena') }
+  else if(t==='BOSS'){ const co=ph.closest('#reader')?0:(+(window.HW_API&&window.HW_API.coSel)||0); bg=CREATURE[co]||golem }
   else if(t==='ME'&&ph.id==='bMe') bg=meMarker(myLook);
   else if(t==='공지 배너') bg=HWU('banner');
   else if(t==='AUTO'||t==='SCREEN') bg=t==='AUTO'?HWU('save1'):HWU('save2');

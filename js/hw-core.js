@@ -203,9 +203,9 @@ window.HW_applyImgs=()=>applyImgs();
 HW.applyImgs=applyImgs;
 
 /* 기본 이미지(img/*.jpg) — 관리자가 교체/삭제 가능. 원본이 없는 스토리 배경은 비슷한 사진으로 대체 */
-HW.BUILTIN={key:'타이틀 키 비주얼',sub:'서브 비주얼',emblem:'엠블럼',moon:'밤하늘 텍스처',lobby:'로비 배경',arena:'전투 아레나',banner:'공지 배너',save1:'저장 슬롯 1',save2:'저장 슬롯 2',
-  house:'스토리 배경 · 광장',explore:'스토리 배경 · 숲',mine:'스토리 배경 · 폐광',farm:'스토리 배경 · 농장',fish:'스토리 배경 · 호수'};
-HW.BUILTIN_FALLBACK={house:'lobby',explore:'key',mine:'save2',farm:'save1',fish:'banner'};
+HW.BUILTIN={key:'타이틀 키 비주얼 · 붉은 사막',sub:'서브 비주얼',emblem:'엠블럼',moon:'밤하늘 텍스처',lobby:'로비 배경',arena:'전투 아레나 · 엔진 홀',banner:'공지 배너',save1:'저장 슬롯 1',save2:'저장 슬롯 2',
+  house:'스토리 배경 · 공용 돔',explore:'스토리 배경 · 조림지',mine:'스토리 배경 · 지하 갱도',farm:'스토리 배경 · 온실 구역',fish:'스토리 배경 · 호수'};
+HW.BUILTIN_FALLBACK={fish:'banner'};   /* 사진이 없는 배경만 비슷한 사진으로 대체 */
 window.HW_imgUrl=n=>{
   const c=C(), id=c&&c.builtin[n];
   if(id==='none') return 'none';

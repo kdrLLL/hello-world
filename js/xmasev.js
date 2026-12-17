@@ -170,10 +170,8 @@ document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&V.open&&!(window.H
 const ICON='<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2L13.2 4.6 16 5 14 7 14.5 9.8 12 8.5 9.5 9.8 10 7 8 5 10.8 4.6Z" fill="currentColor"/><path d="M12 9L6.5 15H9L5 20H19L15 15H17.5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M11 20V22.5H13V20" stroke="currentColor" stroke-width="1.6"/></svg>';
 function mount(){
   if(!active()) return;
-  document.querySelectorAll('.hdr').forEach(h=>{ if(h.querySelector('[data-xmev]')) return; const help=h.querySelector('[data-hwhelp]'); if(!help) return;
-    help.insertAdjacentHTML('beforebegin',`<button class="icon-btn xe-hbtn" data-xmev aria-label="크리스마스 이벤트" title="크리스마스 이벤트">${ICON}${rec().ci[kday()]?'':'<span class="badge">!</span>'}</button>`) });
+  /* 헤더(오른쪽 위 바)에는 넣지 않음 — 로비 카드 · ☰ 메뉴에서 열어요 */
   const lb=$('#lobby .lb-right'); if(lb&&!lb.querySelector('.xe-lobby')) lb.insertAdjacentHTML('beforeend',`<button class="xe-lobby" data-xmev><small>CHRISTMAS EVENT · ~12.31</small><b>Merry Christmas</b><span>출석 · 크리스마스 상점 · 보스 · 비밀 산타</span></button>`);
-  document.querySelectorAll('.xe-hbtn .badge').forEach(b=>{ if(rec().ci[kday()]) b.remove() });
   const dr=$('#drawer'); if(dr&&!dr.querySelector('[data-xmev]')&&dr.childElementCount) dr.insertAdjacentHTML('beforeend','<button data-xmev>크리스마스 이벤트</button>');
 }
 let mq=false; new MutationObserver(()=>{ if(mq) return; mq=true; requestAnimationFrame(()=>{ mq=false; mount() }) }).observe(document.body,{childList:true,subtree:true});

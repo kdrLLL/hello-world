@@ -1645,3 +1645,14 @@ html.th-xmas .co-item .ph:has(.co-cr){filter:none}
 /* v20b · 지도 탭 지표 관측소: 성도 미리보기 */
 .hwmap-chart{background:#0a0f24;border:1px solid #1d2a55;padding:6px;margin:8px 0}
 .hwmap-chart .sc-svg{max-width:100%}
+/* v20d · 전투 기록 창: 보스 정보 아래 ~ 파티 카드 위에 붙이고(위치는 JS가 계산), 접기 버튼 */
+.tb .tb-side{display:flex!important;flex-direction:column;gap:6px;overflow:hidden;background:rgba(5,10,30,.5);border:1px solid rgba(159,220,255,.18);padding:6px;backdrop-filter:blur(2px)}
+.tb .tb-side .tb-log{max-height:none;flex:1 1 auto;min-height:40px}
+.tb-side-tg{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;padding:5px 8px;background:rgba(5,10,30,.85);border:1px solid rgba(159,220,255,.3);color:#e9ecf7;font:inherit;font-size:12px;cursor:pointer}
+.tb-side-tg b{font:700 10.5px/1 ui-monospace,monospace;letter-spacing:.16em;color:#9fdcff}.tb-side-tg span{font-size:11px;color:#cddbff}
+.tb-side-tg:hover,.tb-side-tg:focus-visible{border-color:#ffd54a;outline:none}
+.tb .tb-side.min{background:transparent;border-color:transparent;padding:0;max-height:none!important}
+.tb .tb-side.min .tb-order,.tb .tb-side.min .tb-dmg,.tb .tb-side.min .tb-log{display:none}
+.tb-sel,.tb-mid{position:relative;z-index:5}
+@media (max-width:820px){ .tb .tb-side{max-height:150px} .tb .tb-side .tb-log{max-height:70px} .tb .tb-side .tb-order{display:none} }
+.tb .tb-side{align-items:stretch;grid-template-columns:none}.tb .tb-side>*{width:auto;max-width:none}

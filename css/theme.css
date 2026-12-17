@@ -246,6 +246,10 @@ html.th-xmas .xp-mem.me{border-color:var(--blue,#ae2128)}
 html.th-xmas .dm-top li em{background:var(--blue,#ae2128)}
 html.th-xmas .duo-exmap i.done{background:#dcc9a2;border-color:#dcc9a2}
 html.th-xmas .hwmap-chart{background:#22110e;border:1px solid #46181a}
+html.th-xmas .tb .tb-side{background:rgba(26,13,11,.5);border:1px solid rgba(229,214,185,.18)}
+html.th-xmas .tb-side-tg{background:rgba(26,13,11,.85);border:1px solid rgba(229,214,185,.3);color:#f5f2eb}
+html.th-xmas .tb-side-tg b{color:#e5d6b9}
+html.th-xmas .tb-side-tg span{color:#f1eadb}
 
 /* ---------------------------------------------------------------
    2부 — 손으로 만든 크리스마스 테마
@@ -734,6 +738,9 @@ html.th-dark .dm-top li.dm-empty{color:var(--mid,#a5a9b4)}
 html.th-dark .duo-exmap i.done{background:#2c3d46;border-color:#3d5a69}
 html.th-dark .duo-exmap i.on{border-color:#7a6e46;box-shadow:0 0 0 3px rgba(122,110,70,.3)}
 html.th-dark .hwpx-jlore{color:var(--mid,#a5a9b4)}
+html.th-dark .tb .tb-side{border:1px solid rgba(55,80,95,.18)}
+html.th-dark .tb-side-tg{border:1px solid rgba(55,80,95,.3)}
+html.th-dark .tb-side-tg:hover,html.th-dark .tb-side-tg:focus-visible{border-color:#7a6e46}
 
 /* ---------------------------------------------------------------
    다크 모드 — 손으로 정한 색 (짙은 남색 바탕 · 밝은 회청색 글자 · 밝은 울트라마린 포인트)

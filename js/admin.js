@@ -13,7 +13,7 @@ const C=()=>HW.content;
 
 const SCREEN_NAMES={map:'지도',sns:'피드',title:'타이틀',lobby:'로비',coop:'협동 전투',life:'생활',house:'하우징',rel:'관계',shop:'상점',archive:'아카이브',battle:'전투',custom:'캐릭터 꾸미기',skillwin:'스킬',char:'스탯·인벤',trade:'거래',social:'소셜',story:'스토리',mini:'미니게임',ach:'업적',plaza:'광장',cpage:'관리자 페이지'};
 const SCENES=[['town','마을 (로비·생활 등 대부분)'],['story','스토리 · 타이틀'],['battle','전투'],['mini','미니게임']];
-const TABS=[['home','홈'],['text','텍스트'],['menu','메뉴·페이지'],['shop','상점'],['archive','아카이브'],['notice','공지'],['story','스토리'],['image','이미지'],['sound','사운드'],['users','유저'],['codes','접속코드'],['reports','건의·제보'],['start','시작값'],['plaza','광장']];
+const TABS=[['home','홈'],['text','텍스트'],['menu','메뉴·페이지'],['shop','상점'],['archive','아카이브'],['notice','공지'],['story','스토리'],['duostory','2인 스토리'],['image','이미지'],['sound','사운드'],['users','유저'],['codes','접속코드'],['reports','건의·제보'],['start','시작값'],['plaza','광장']];
 const A=window.HWA={tab:'home',open:new Set(),shopCat:'',arTab:0,page:null,stCh:null,stSub:'ep',q:''};
 
 /* ---------------- 경로 유틸 (content.a.b.0.c) ---------------- */
@@ -21,6 +21,7 @@ const ROOT_PARTS={nav:['nav'],shop:['shop'],archive:['archive'],notices:['notice
 function ensureRoot(root){
   const c=C();
   if(c[root]==null&&['nav','shop','archive','notices','story','cast'].includes(root)) c[root]=API.snapshot(root);
+  if(c[root]==null&&root==='duoStory') c[root]=window.HW_DUO&&window.HW_DUO.builtinStories?window.HW_DUO.builtinStories():[];
   return c[root];
 }
 function splitPath(p){ return p.split('.').map(k=>/^\d+$/.test(k)?+k:k) }
@@ -187,6 +188,15 @@ function onPanelClick(e){
 }
 function listOf(path){ ensureRoot(splitPath(path)[0]); return getPath(path) }
 const ACT={
+  dsStart(){ ensureRoot('duoStory'); commitRoot('duoStory'); render() },
+  dsSel(b){ A.dsE=+b.dataset.i; A.dsPrev=null; render() },
+  dsAdd(){ const L=ensureRoot('duoStory'); L.push({t:'새 2인 이야기',nodes:[{id:'s',w:'',t:'첫 장면을 적어 주세요.',ch:[{t:'선택지 1',to:'e1'},{t:'선택지 2',to:'e2'}],end:''},{id:'e1',w:'',t:'',ch:[],end:'결말 1'},{id:'e2',w:'',t:'',ch:[],end:'결말 2'}]}); A.dsE=L.length-1; commitRoot('duoStory'); render() },
+  dsNodeAdd(b){ const E=ensureRoot('duoStory')[+b.dataset.e]; if(!E) return; let n=E.nodes.length+1, id='n'+n; while(E.nodes.some(x=>x.id===id)) id='n'+(++n); E.nodes.push({id,w:'',t:'',ch:[],end:''}); A.open.add(`ds-${b.dataset.e}-${id}`); commitRoot('duoStory'); render() },
+  dsChAdd(b){ const N=ensureRoot('duoStory')[+b.dataset.e].nodes[+b.dataset.n]; if(!N) return; (N.ch=N.ch||[]).push({t:'새 선택지',to:''}); commitRoot('duoStory'); render() },
+  async dsReset(){ if(!await aconfirm('2인 스토리를 기본 2편으로 되돌릴까요? 지금 편집한 내용은 사라져요.','되돌리기',true)) return; C().duoStory=window.HW_DUO.builtinStories(); A.dsE=0; commitRoot('duoStory'); render() },
+  dsPrev(b){ const E=ensureRoot('duoStory')[+b.dataset.e]; if(!E||!E.nodes.length) return; A.dsPrev={e:+b.dataset.e,id:E.nodes[0].id,path:[]}; render() },
+  dsPrevGo(b){ const P=A.dsPrev; if(!P) return; P.path.push(b.dataset.label); P.id=b.dataset.to; render() },
+  dsPrevX(){ A.dsPrev=null; render() },
   repFilter(b){ RP[b.dataset.k]=b.dataset.v; render() },
   repRefresh(){ loadReports(true) },
   async repStatus(b){ const id=+b.dataset.id, st=b.dataset.v; const {error}=await HW.sb.from('hw_reports').update({status:st}).eq('id',id); if(error) return toast('실패: '+error.message); const r=RP.rows.find(x=>x.id===id); if(r) r.status=st; render() },
@@ -508,6 +518,35 @@ R.reports=()=>{
       <div class="hwa-line">${Object.entries(RP_ST).map(([k,l])=>`<button class="hwa-btn sm ${r.status===k?'pri':''}" data-a="repStatus" data-id="${r.id}" data-v="${k}">${l}</button>`).join('')}</div>
       <textarea class="hwa-in" id="hwaRep${r.id}" rows="3" maxlength="1000" placeholder="유저에게 보일 답변 (비우고 저장하면 답변 삭제)">${esc(r.reply||'')}</textarea>
       <div class="hwa-line end"><button class="hwa-btn pri sm" data-a="repReply" data-id="${r.id}">답변 저장</button><button class="hwa-btn danger sm" data-a="repDel" data-id="${r.id}">삭제</button></div>`)).join(''):'<p class="hwa-p">해당하는 제보가 없어요.</p>'}</div>`);
+};
+/* ---------------- 2인 스토리 (같이 하기 › 2인 스토리) ---------------- */
+R.duostory=()=>{
+  const edited=Array.isArray(C().duoStory), L=edited?C().duoStory:(window.HW_DUO?window.HW_DUO.builtinStories():[]);
+  if(A.dsE==null||A.dsE>=L.length) A.dsE=0; const ei=A.dsE, E=L[ei];
+  const list=sec('2인 이야기 목록',`<p class="hwa-p">친구와 「같이 하기 › 2인 스토리」를 시작하면 이 목록에서 하나가 무작위로 골라져요. 두 사람이 번갈아 선택지를 고르고, 결말이 적힌 장면에 닿으면 끝나요.${edited?'':' 지금은 기본 2편이에요 — 「편집 시작」을 누르면 그때부터 저장돼요.'}</p>
+    <div class="hwa-list">${L.map((x,i)=>`<div class="hwa-li ${i===ei?'on':''}" data-row><button class="hwa-ib" data-a="dsSel" data-i="${i}">${i===ei?'●':'○'}</button><button class="hwa-lnk" data-a="dsSel" data-i="${i}">${esc(x.t)}</button><span class="hwa-mut">장면 ${(x.nodes||[]).length}</span>${edited?moveBtns('duoStory',i,L.length)+delBtn('duoStory',i,'2인 이야기'):''}</div>`).join('')}</div>
+    <div class="hwa-acts">${edited?'<button class="hwa-btn pri" data-a="dsAdd">+ 2인 이야기 추가</button><button class="hwa-btn" data-a="dsReset">기본 2편으로 되돌리기</button>':'<button class="hwa-btn pri" data-a="dsStart">편집 시작</button>'}</div>`);
+  if(!E||!edited) return list;
+  const P=`duoStory.${ei}`; E.nodes=E.nodes||[]; const ids=E.nodes.map(n=>n.id).filter(Boolean);
+  const warn=[], seen=new Set(); const reach=id=>{ if(!id||seen.has(id)) return; seen.add(id); const n=E.nodes.find(x=>x.id===id); if(n&&!n.end) (n.ch||[]).forEach(c=>reach(c.to)) }; reach(E.nodes[0]&&E.nodes[0].id);
+  E.nodes.forEach(n=>{ if(!n.end&&!(n.ch||[]).length) warn.push(`「${n.id}」: 결말도 선택지도 없어요`); if(!n.end) (n.ch||[]).forEach(c=>{ if(!ids.includes(c.to)) warn.push(`「${n.id}」의 「${c.t}」 → 없는 장면 「${c.to||'비어 있음'}」`) }); if(!seen.has(n.id)) warn.push(`「${n.id}」: 어떤 선택지로도 갈 수 없는 장면`) });
+  if(new Set(ids).size!==ids.length) warn.push('같은 장면 이름(ID)이 두 번 이상 있어요');
+  if(!E.nodes.some(n=>n.end)) warn.push('결말이 있는 장면이 하나도 없어요');
+  const idOpts=[['','— 장면 고르기 —'],...ids.map(id=>{ const n=E.nodes.find(x=>x.id===id); return [id,`${id}${n.end?' (결말)':''} · ${(n.end||n.t||'').slice(0,18)}`] })];
+  let pv=''; if(A.dsPrev&&A.dsPrev.e===ei){ const n=E.nodes.find(x=>x.id===A.dsPrev.id);
+    pv=`<div class="hwa-dsprev"><div class="hwa-line"><b>미리보기</b><button class="hwa-ib" data-a="dsPrevX" aria-label="닫기">✕</button></div>${A.dsPrev.path.length?`<ol class="hwa-mut">${A.dsPrev.path.map(t=>`<li>${esc(t)}</li>`).join('')}</ol>`:''}${!n?`<p class="hwa-err">장면 「${esc(A.dsPrev.id)}」이(가) 없어요</p>`:`${n.t?`<p>${n.w?`<b>${esc(n.w)}</b> `:''}${esc(n.t)}</p>`:''}${n.end?`<p><b>결말 · ${esc(n.end)}</b></p>`:`<div class="hwa-line">${(n.ch||[]).map(c=>`<button class="hwa-btn sm" data-a="dsPrevGo" data-to="${esc(c.to||'')}" data-label="${esc(c.t)}">${esc(c.t)}</button>`).join('')}</div>`}`}</div>` }
+  return list+sec(`「${esc(E.t)}」 편집`,row('제목',fIn(`${P}.t`,E.t))+`<div class="hwa-line"><button class="hwa-btn" data-a="dsPrev" data-e="${ei}">처음부터 미리보기</button></div>${pv}
+    ${warn.length?`<div class="hwa-warn"><b>확인할 것 ${warn.length}</b><ul>${warn.map(w=>`<li>${esc(w)}</li>`).join('')}</ul></div>`:'<p class="hwa-p">연결 확인 완료 — 모든 장면이 이어져 있어요.</p>'}`)
+   +sec(`장면 <em>${E.nodes.length}</em>`,`<p class="hwa-p">맨 위 장면에서 시작해요. 「결말」을 적은 장면에 닿으면 이야기가 끝나고 둘 다 보상을 받아요. 선택지를 고르는 사람은 번갈아 바뀌어요.</p>`
+    +E.nodes.map((n,j)=>{ const NP=`${P}.nodes.${j}`;
+      return det(`ds-${ei}-${n.id}`,`<span class="hwa-badge ${j===0?'pg':''}">${j===0?'시작':esc(n.id)}</span><b>${esc(((n.end?'결말 · '+n.end:n.t)||'(비어 있음)').slice(0,40))}</b>`,
+        row('장면 이름(ID)',fIn(`${NP}.id`,n.id),'선택지가 이 이름으로 이 장면을 가리켜요. 바꾸면 그 선택지도 다시 골라 주세요')
+        +row('말하는 사람',fIn(`${NP}.w`,n.w,'비우면 지문'))
+        +row('내용',fTa(`${NP}.t`,n.t,'',3))
+        +row('결말',fIn(`${NP}.end`,n.end,'적으면 여기서 이야기가 끝나요'))
+        +(n.end?'':`<div class="hwa-sub">선택지</div>${(n.ch||[]).map((c,k)=>`<div class="hwa-li" data-row>${fIn(`${NP}.ch.${k}.t`,c.t,'선택지 글')}<span class="hwa-mut">→</span>${fSel(`${NP}.ch.${k}.to`,c.to,idOpts)}${delBtn(`${NP}.ch`,k,'선택지')}</div>`).join('')}<button class="hwa-btn sm" data-a="dsChAdd" data-e="${ei}" data-n="${j}">+ 선택지</button>`)
+        +`<div class="hwa-line end">${moveBtns(`${P}.nodes`,j,E.nodes.length)}${delBtn(`${P}.nodes`,j,'장면')}</div>`) }).join('')
+    +`<div class="hwa-acts"><button class="hwa-btn pri" data-a="dsNodeAdd" data-e="${ei}">+ 장면 추가</button></div>`);
 };
 R.users=()=>{
   if(HW.localAdmin||!HW.online||!HW.sb) return sec('유저 관리',`<p class="hwa-p">유저 목록·추방은 Supabase를 연결해야 쓸 수 있어요. README의 「Supabase 연결」을 따라 config.js에 주소와 키를 넣은 뒤, Supabase 관리자 계정으로 로그인하세요.</p>`);

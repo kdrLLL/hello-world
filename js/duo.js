@@ -116,7 +116,7 @@ function init(){
     fishco:()=>({cast:1,cur:{},res:[]}),
     jewel:()=>({phase:'polish',p:[],f:[],item:['은 반지','금 반지','홍옥 반지','자수정 귀걸이','비취 팔찌','청옥 브로치','금 목걸이'][rnd(0,6)]}),
     farm:()=>({left:60,plots:Array.from({length:6},()=>({s:0,c:null,t:0})),got:{}}),
-    story:()=>({ep:rnd(0,STORY.length-1),node:'s',chooser:h,path:[]})
+    story:()=>{ const L=stories().filter(e=>e.nodes&&Object.keys(e.nodes).length), E=L[rnd(0,Math.max(0,L.length-1))]||toMap(BUILTIN[0]); return {E,node:E.start,chooser:h,path:[]} }
   };
   S.st={...base,...mk[S.kind]()};
   push();
@@ -156,8 +156,8 @@ function apply(from,a){
     else if(a.a==='water'&&from===st.g&&P.s===1){ P.s=2; P.t=6 }
     else if(a.a==='harvest'&&P.s===3){ st.got[P.c]=(st.got[P.c]||0)+1; L(st,`${nm} · ${P.c} 수확`); P.s=0; P.c=null }
     return push() }
-  if(st.k==='story'){ if(a.a!=='pick'||from!==st.chooser) return; const N=STORY[st.ep].nodes[st.node], ch=N&&N.ch&&N.ch[+a.i]; if(!ch) return;
-    st.path.push(`${nm}: ${ch[0]}`); st.node=ch[1]; st.chooser=other; const NN=STORY[st.ep].nodes[st.node]; if(NN&&NN.end){ st.over=true; st.ending=NN.end } return push() }
+  if(st.k==='story'){ if(a.a!=='pick'||from!==st.chooser) return; const N=st.E.nodes[st.node], ch=N&&N.ch&&N.ch[+a.i]; if(!ch) return;
+    st.path.push(`${nm}: ${ch[0]}`); st.node=ch[1]; st.chooser=other; const NN=st.E.nodes[st.node]; if(!NN){ st.over=true; st.ending='— 이야기가 여기서 끝났어요 (연결된 장면이 없음)' } else if(NN.end){ st.over=true; st.ending=NN.end } return push() }
 }
 function hostTick(){
   const st=D.sess.st; if(!st||st.over) return;
@@ -204,7 +204,9 @@ document.addEventListener('keydown',e=>{ if(e.code==='Space'&&TM.on&&$('#hwDuo')
 /* ---------------- 데이터 ---------------- */
 const FISH_C=['붕어','송어','유리피라미','이끼붕어'], FISH_R=['은어','백화송사리'];
 const FARM_C=['감자','당근','밀','토마토','양배추'];
-const STORY=[
+/* 2인 스토리: 관리자 패널 「2인 스토리」 탭에서 수정한 내용(HW.content.duoStory)이 있으면 그걸 씀 · 없으면 아래 기본 2편
+   편집용 형식: [{t, nodes:[{id, w, t, ch:[{t, to}], end}]}] — 첫 장면부터 시작 */
+const BUILTIN_OLD=[
  {t:'두 개의 시드',nodes:{
    s:{w:'엘리',t:'관리 구역 경보. 백색 바다 가장자리에서 정체불명의 신호가 잡혔어요. 둘이서 확인해 줄 수 있나요?',ch:[['신호를 따라 바닷가로 간다','a'],['먼저 기록 보관소에서 신호를 조회한다','b']]},
    a:{w:'',t:'하얀 모래 위에 반쯤 지워진 문장이 떠 있다. 「…세계의 첫 출력은…」 다음 글자가 깜박인다.',ch:[['손을 뻗어 문장을 이어 쓴다','c'],['문장을 건드리지 않고 사진처럼 기록한다','d']]},
@@ -222,6 +224,10 @@ const STORY=[
    e1:{end:'「꺼지지 않는 불」 — 등대는 오늘 밤 두 사람의 이름으로 빛났다.'},
    e2:{end:'「빛의 길 너머」 — 아직 아무도 가 보지 않은 섬이 기다린다.'}}}
 ];
+const BUILTIN=BUILTIN_OLD.map(E=>({t:E.t,nodes:Object.entries(E.nodes).map(([id,n])=>({id,w:n.w||'',t:n.t||'',ch:(n.ch||[]).map(c=>({t:c[0],to:c[1]})),end:n.end||''}))}));
+function toMap(E){ const nodes={}; (E.nodes||[]).forEach(n=>{ if(n&&n.id) nodes[n.id]={w:n.w||'',t:n.t||'',end:n.end||'',ch:(n.ch||[]).filter(c=>c&&c.t).map(c=>[c.t,c.to])} }); return {t:E.t||'이야기',start:(E.nodes&&E.nodes[0]&&E.nodes[0].id)||'s',nodes} }
+function stories(){ const C=HW.content&&HW.content.duoStory; return (Array.isArray(C)&&C.length?C:BUILTIN).map(toMap) }
+
 
 /* ---------------- 화면 ---------------- */
 function box(){ let el=$('#hwDuo'); if(!el){ el=document.createElement('div'); el.id='hwDuo'; el.className='hwduo'; el.hidden=true; el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true'); document.body.appendChild(el) } return el }
@@ -262,7 +268,7 @@ function sessHTML(){
     body=`<p class="duo-note">내 역할 <b>${role}</b> · 다 자란 작물은 누구나 수확 · <b>${st.left}초</b></p>
       <div class="duo-farm">${st.plots.map((P,i)=>`<button class="duo-plot s${P.s}" data-duoplot="${i}" ${st.over?'disabled':''}><b>${P.s===0?'빈 밭':P.s===1?`${esc(P.c)} 씨앗`:P.s===2?`자라는 중 ${P.t}`:`${esc(P.c)} 수확!`}</b><small>${P.s===0?(u===st.h?'눌러서 심기':'상대가 심어요'):P.s===1?(u===st.g?'눌러서 물 주기':'상대가 물을 줘요'):P.s===3?'눌러서 수확':''}</small></button>`).join('')}</div>
       <p class="duo-note">수확 ${Object.entries(st.got).map(([k,v])=>`${esc(k)}×${v}`).join(' · ')||'없음'}</p>`; }
-  if(st.k==='story'){ const E=STORY[st.ep], Nd=E.nodes[st.node];
+  if(st.k==='story'){ const E=st.E, Nd=E.nodes[st.node]||{t:'',ch:[]};
     body=`<div class="duo-story"><small class="eyebrow">EPISODE · ${esc(E.t)}</small>${st.path.length?`<ol>${st.path.map(p=>`<li>${esc(p)}</li>`).join('')}</ol>`:''}
       ${st.over?`<p class="duo-end">${esc(st.ending)}</p>`:`<p>${Nd.w?`<b>${esc(Nd.w)}</b> `:''}${esc(Nd.t)}</p>
       ${st.chooser===u?`<div class="duo-acts">${Nd.ch.map((c,i)=>`<button class="btn ${i?'':'solid'}" data-duopick="${i}">${esc(c[0])}</button>`).join('')}</div>`:`<p class="duo-note">${esc(N[st.chooser])}님이 고르는 중…</p>`}`}</div>`; }
@@ -389,5 +395,5 @@ function openDungeon(){ const idx=(()=>{ try{ for(let i=0;i<20;i++){ API.setCo(i
 if(window.HW_ev){ const prev=window.HW_ev; window.HW_ev=function(name,n,x){ try{ if(name==='battle_win'&&online()){ (API.party()||[]).filter(p=>p&&!p.me&&p.uid).forEach(p=>quest(p.uid,'raid')) } }catch(e){} return prev.apply(this,arguments) } }
 if(HW.on){ HW.on('playerLoaded',()=>setTimeout(global,1500)) }
 setTimeout(global,4000);
-window.HW_DUO={open:openHub,invite,get session(){return D.sess},kinds:KINDS};
+window.HW_DUO={open:openHub,invite,get session(){return D.sess},kinds:KINDS,builtinStories:()=>JSON.parse(JSON.stringify(BUILTIN))};
 })();

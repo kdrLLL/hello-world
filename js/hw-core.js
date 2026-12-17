@@ -388,7 +388,7 @@ document.addEventListener('click',e=>{ const b=e.target.closest('[data-maint]');
 /* =====================================================
    게임 스크립트 로드
 ===================================================== */
-const HW_VER='12172059';   /* 새 버전을 올리면 이 값이 바뀌어 브라우저가 예전 파일을 쓰지 않음 */
+const HW_VER='12172241';   /* 새 버전을 올리면 이 값이 바뀌어 브라우저가 예전 파일을 쓰지 않음 */
 function loadScript(src){ return new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=src+(src.includes('?')?'&':'?')+'v='+HW_VER; s.onload=res; s.onerror=()=>rej(new Error(src+' 로드 실패')); document.body.appendChild(s) }) }
 function loadCss(href){ if($(`link[href="${href}"]`)) return; const l=document.createElement('link'); l.rel='stylesheet'; l.href=href; document.head.appendChild(l) }
 /* 새 버전 알림 — 3분마다(그리고 탭으로 돌아올 때) index.html을 다시 받아 hw-core.js?v= 버전이 바뀌었으면 새로고침 안내를 띄움 */
@@ -680,11 +680,16 @@ function showBan(b){
   if(until){ const tick=()=>{ const left=until-new Date(), L=$('#hwBanLeft'), B=$('#hwBanRetry'); if(!L) return; if(left<=0){ L.textContent='제한 시간이 끝났습니다.'; B.disabled=false; clearInterval(t) } else L.textContent=`남은 시간 ${Math.floor(left/60000)}분 ${Math.floor(left/1000)%60}초` };
     const t=setInterval(tick,1000); tick(); el.querySelector('#hwBanRetry').onclick=()=>location.reload() }
 }
-let presT=null;
+/* 접속 표시(Presence) 갱신: Supabase가 짧은 시간에 너무 자주 바꾸면 연결을 막아서(ClientPresenceRateLimitReached) 실시간 기능 전체가 끊김
+   → 최소 12초 간격으로만 보내고, 내용이 같으면 보내지 않음 */
+let presT=null, presAt=0, presLast='';
 function presenceTrack(now){
   if(!HW.presCh) return;
   clearTimeout(presT);
-  presT=setTimeout(()=>{ HW.presCh.track({nick:HW.isAdmin?'관리자':HW.nick(),screen:document.body.dataset.screen||'',admin:!!HW.isAdmin,guest:!HW.user,at:new Date().toISOString()}).catch(()=>{}) },now?0:800);
+  const fire=()=>{ const st={nick:HW.isAdmin?'관리자':HW.nick(),screen:document.body.dataset.screen||'',admin:!!HW.isAdmin,guest:!HW.user}; const k=JSON.stringify(st);
+    if(k===presLast&&!now) return; presLast=k; presAt=Date.now(); HW.presCh.track({...st,at:new Date().toISOString()}).catch(()=>{}) };
+  const wait=Math.max(now?0:1500,12000-(Date.now()-presAt));
+  presT=setTimeout(fire,wait);
 }
 /* 실제 접속자 수 (Supabase Presence) · 로컬 모드는 나 혼자 */
 HW.onlineN=()=>HW.sb&&HW.presence?Math.max(1,Object.keys(HW.presence).length):1;

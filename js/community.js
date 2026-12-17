@@ -432,8 +432,19 @@ if(HW&&HW.on) HW.on('presence',()=>{ if(document.body.dataset.screen==='plaza'&&
 /* ---------------- 광장 화면 ---------------- */
 const TABS=[['attend','출석 체크'],['quest','퀘스트'],['boss','주간 보스'],['lounge','라운지'],['people','시드 명단'],['rank','랭킹'],['coupon','쿠폰']];
 function needLogin(what){ return `<div class="pl-card pl-need"><b>${esc(what)}은(는) 로그인한 계정에서 쓸 수 있어요</b><p class="pl-mut">${HW.sb?'로그인하거나 가입하면 다른 시드들과 함께할 수 있어요.':'서버(Supabase)를 연결하면 열리는 기능이에요. (관리자: README의 「Supabase 연결」)'}</p>${HW.sb&&!HW.user?'<button class="btn solid" data-acc="login">로그인 · 가입하기</button>':''}</div>` }
+/* 피드 퀘스트는 서버 기록으로도 한 번 더 셈 — 다른 기기 · 다른 탭에서 올렸거나, 저장 전에 창을 닫아 기록이 빠진 경우에도 깨지게 */
+let fqAt=0;
+async function syncFeedQ(){
+  if(!online()||!ready||Date.now()-fqAt<8000) return; fqAt=Date.now();
+  try{ const since=new Date(); since.setHours(0,0,0,0); const iso=since.toISOString(), uid=HW.user.id;
+    const [a,b]=await Promise.all([HW.sb.from('hw_posts').select('id',{count:'exact',head:true}).eq('user_id',uid).gte('created_at',iso),HW.sb.from('hw_comments').select('id',{count:'exact',head:true}).eq('user_id',uid).gte('created_at',iso)]);
+    rollover(); let ch=false;
+    [['sns_post',a&&a.count],['sns_cmt',b&&b.count]].forEach(([k,n])=>{ n=+n||0; if(n>(S.q.d[k]||0)){ S.q.w[k]=(S.q.w[k]||0)+(n-(S.q.d[k]||0)); S.q.d[k]=n; ch=true } });
+    if(ch){ badge(); save(); if(document.body.dataset.screen==='plaza'&&tab==='quest') render() } }catch(e){}
+}
+if(HW.on){ HW.on('screen',id=>{ if(id==='plaza') syncFeedQ() }); HW.on('playerLoaded',()=>setTimeout(syncFeedQ,4000)) }
 function render(){
-  const box=$('#plMain'); if(!box) return; if(ready) rollover();
+  const box=$('#plMain'); if(!box) return; if(ready) rollover(); if(tab==='quest') syncFeedQ();
   const n=claimableCount(), ds=todays(), qd=ds.filter(q=>S.q.dc[q.id]).length;
   const body=tab==='attend'?attendHTML():tab==='quest'?questHTML():tab==='boss'?bossHTML():tab==='lounge'?loungeHTML():tab==='rank'?rankHTML():tab==='people'?peopleHTML():couponHTML();
   box.innerHTML=`<div class="pl-wrap"><header class="pl-head"><div><small class="eyebrow">PLAZA</small><h1 class="serif">광장</h1><p class="pl-mut">매일 들러 출석하고, 퀘스트와 주간 보스로 보상을 받고, 다른 시드들과 이야기 나누는 곳</p></div>

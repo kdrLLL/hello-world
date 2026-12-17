@@ -16,12 +16,14 @@ if(!API||!HW) return;
 const online=()=>!!(HW.sb&&HW.user&&!HW.localAdmin);
 const me=()=>HW.user&&HW.user.id;
 const say=m=>API.toast(m);
-const N={leader:null,ch:null,joined:false,pend:0,lastBoss:null,lastSync:0,inFight:false,joinedAt:0,off:{},seen:{}};
+const N={heard:{},lOff:0,leader:null,ch:null,joined:false,pend:0,lastBoss:null,lastSync:0,inFight:false,joinedAt:0,off:{},seen:{}};
 const mine=()=>{ const p=(API.party()||[])[0]||{}; return {uid:me(),name:(p.name||'').replace(/ \(나\)$/,'')||API.name||'시드',role:p.role,lv:window.HW_PX?window.HW_PX.lv:p.lv,job:window.HW_PX&&window.HW_PX.jobs?window.HW_PX.jobs().c:null,ready:!!p.ready,look:window.HW_LOOK&&window.HW_LOOK.get?window.HW_LOOK.get():null} };
 const members=()=>(API.party()||[]).filter(p=>p&&!p.me&&p.uid);
 const isLeader=()=>N.leader===me();
 const live=()=>!!(N.ch&&N.joined&&members().length);
 
+const hear=p=>{ if(p&&p.from) N.heard[p.from]=Date.now() };
+const quiet=(uid,ms)=>!N.heard[uid]||Date.now()-N.heard[uid]>ms;
 function send(event,payload){ if(!N.ch) return; try{ N.ch.send({type:'broadcast',event,payload:{...payload,from:me()}}) }catch(e){} }
 function join(leader){
   if(!online()) return;
@@ -29,15 +31,16 @@ function join(leader){
   part(true);
   N.leader=leader; N.joinedAt=Date.now(); N.off={};
   N.ch=HW.sb.channel('hw-party-'+leader,{config:{broadcast:{self:false}}});
-  N.ch.on('broadcast',{event:'roster'},({payload:p})=>onRoster(p))
-      .on('broadcast',{event:'hello'},({payload:p})=>{ if(isLeader()) roster() })
+  N.ch.on('broadcast',{event:'roster'},({payload:p})=>{ hear(p); onRoster(p) })
+      .on('broadcast',{event:'hello'},({payload:p})=>{ hear(p); if(isLeader()) roster() })
       .on('broadcast',{event:'ready'},({payload:p})=>API.partyReady(p.from,p.ready))
       .on('broadcast',{event:'role'},({payload:p})=>{ const m=(API.party()||[]).find(x=>x&&x.uid===p.from); if(m&&['탱커','딜러','서포터'].includes(p.role)){ m.role=p.role; if(p.job) m.job=String(p.job).slice(0,8); API.setMyRole&&API.setMyRole((API.party()[0]||{}).role); if(isLeader()) roster() } })
       .on('broadcast',{event:'start'},({payload:p})=>onStart(p))
       .on('broadcast',{event:'dmg'},({payload:p})=>onDmg(p))
-      .on('broadcast',{event:'state'},({payload:p})=>onState(p))
+      .on('broadcast',{event:'state'},({payload:p})=>{ hear(p); onState(p) })
       .on('broadcast',{event:'end'},({payload:p})=>onEnd(p))
-      .on('broadcast',{event:'tb'},({payload:p})=>{ if(N.inFight&&window.HW_TB) window.HW_TB.onNet(p) })
+      .on('broadcast',{event:'tb'},({payload:p})=>{ hear(p); if(N.inFight&&window.HW_TB) window.HW_TB.onNet(p) })
+      .on('broadcast',{event:'ping'},({payload:p})=>hear(p))
       .on('broadcast',{event:'look'},({payload:p})=>{ const m=(API.party()||[]).find(x=>x&&x.uid===p.from); if(m) m.look=p.look })
       .on('broadcast',{event:'down'},({payload:p})=>{ API.allyHp(p.from,0); say(`${nameOf(p.from)}님이 쓰러졌어요`) })
       .on('broadcast',{event:'leave'},({payload:p})=>onLeave(p))
@@ -120,14 +123,22 @@ if(HW.on){
   HW.on('presence',()=>{
     if(!N.ch||!HW.presence) return;
     if(isLeader()) dropOffline();
-    else if(N.leader&&!HW.isOnline(N.leader)){ say('파티장의 접속이 끊겨 파티가 해산됐어요'); API.partySet([]); part(true) }
+    else if(N.leader){ if(HW.isOnline(N.leader)){ N.lOff=0; return } N.lOff=N.lOff||Date.now(); }
   });
 }
 /* 접속 상태가 늦게 맞춰지는 경우가 있어서, 10초 이상 계속 오프라인이고 들어온 지 20초가 지난 파티원만 뺌 */
+function leaderGone(){
+  if(!N.ch||isLeader()||!N.leader||!N.lOff) return;
+  if(HW.isOnline(N.leader)){ N.lOff=0; return }
+  if(Date.now()-N.lOff>20000&&quiet(N.leader,25000)){ N.lOff=0; say('파티장의 접속이 끊겨 파티가 해산됐어요'); API.partySet([]); part(true) }
+}
+setInterval(leaderGone,4000);
+/* 파티 채널 심장박동 (전투 밖에서도) — 접속 표시가 흔들려도 서로 살아 있는 걸 알 수 있게 */
+setInterval(()=>{ if(N.ch&&N.joined) send('ping',{}) },10000);
 function dropOffline(){
   if(!N.ch||!isLeader()||!HW.presence) return; let ch=false; const now=Date.now();
-  members().forEach(p=>{ if(HW.isOnline(p.uid)){ delete N.off[p.uid]; return } if(!N.seen[p.uid]) N.seen[p.uid]=now; N.off[p.uid]=N.off[p.uid]||now;
-    if(now-N.off[p.uid]>10000&&now-N.seen[p.uid]>20000){ API.partyRemove(p.uid); delete N.off[p.uid]; delete N.seen[p.uid]; ch=true; say(`${p.name}님의 접속이 끊겨 파티에서 빠졌어요`) } });
+  members().forEach(p=>{ if(HW.isOnline(p.uid)||!quiet(p.uid,25000)){ delete N.off[p.uid]; return } if(!N.seen[p.uid]) N.seen[p.uid]=now; N.off[p.uid]=N.off[p.uid]||now;
+    if(now-N.off[p.uid]>20000&&now-N.seen[p.uid]>20000){ API.partyRemove(p.uid); delete N.off[p.uid]; delete N.seen[p.uid]; ch=true; say(`${p.name}님의 접속이 끊겨 파티에서 빠졌어요`) } });
   if(ch) roster();
 }
 setInterval(dropOffline,4000);

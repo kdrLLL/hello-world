@@ -126,10 +126,11 @@ function start(co){
   if(S.n>1) log(`파티 ${S.n}인 보정 — 보스 체력 ×${([1,1,1.7,2.35,3][S.n]||3)} · 보스 피해 +${(S.n-1)*10}%${S.n>=4?' · 매 라운드 추가 행동':S.n===3?' · 짝수 라운드 추가 행동':''}`,'sys');
   if(coop){ sendHp(); if(window.HW_API.chatTab) window.HW_API.chatTab('party'); log('파티 채팅: Enter를 눌러 대화해요','sys');
     window.HW_IMGNET&&window.HW_IMGNET.imgsOf(Object.keys(S.ally)).then(m=>{ if(!S) return; Object.entries(m).forEach(([u,v])=>{ if(S.ally[u]) S.ally[u].img=v }); render() }) }
+  if(coop){ clearInterval(S.hbT); const me0=S; S.hbT=setInterval(()=>{ if(S!==me0||!S.active){ clearInterval(me0.hbT); return } if(S.coop) net({t:'hb',dt:Math.round(S.dmgBy[meId()]||0),bhp:S.lead?S.boss:null}) },6000) }   /* 심장박동: 상대가 오래 고민해도 끊김으로 오해하지 않게 · 빠진 피해 맞추기 */
   if(S.lead){ S.tele=pickPat(); setTele(S.tele); setTimeout(()=>{ if(S&&S.active) beginRound() },900) }
   else { setTele(null); banner('WAITING','파티장의 진행을 기다리는 중'); watchdog() }
 }
-function stop(silent){ if(!S) return; S.active=false; clearTimeout(S.timer); clearTimeout(S.wd); if(!silent){} }
+function stop(silent){ if(!S) return; S.active=false; clearTimeout(S.timer); clearTimeout(S.wd); clearInterval(S.hbT); clearTimeout(S.dqt); if(!silent){} }
 function close(){ stop(true); const el=$('#hwTB'); if(el) el.remove(); document.body.classList.remove('hw-tb-on'); S=null }
 if(HW.on) HW.on('screen',id=>{ if(id!=='battle') close() });
 
@@ -175,7 +176,7 @@ function myTurnStart(){
 function endMyTurn(){
   if(!S||!S.active) return;
   if(S.extra){ S.extra=false; S.busy=false; banner('HASTE','가속 — 한 번 더 행동해요'); render(); return }
-  S.cur=null; S.busy=false; render();
+  S.cur=null; S.busy=false; render(); flushDmg(); if(S.coop) sendHp();
   if(!S.coop||S.lead) setTimeout(nextTurn,500); else net({t:'done'});
 }
 
@@ -419,10 +420,13 @@ function dealBoss(d,tag,silentHit){
   S.boss=Math.max(0,S.boss-d); S.total+=d; if(!silentHit) S.hit++; S.dmgBy[meId()]=(S.dmgBy[meId()]||0)+d;
   float('boss',`-${fmt(d)}${tag?' '+tag:''}`,tag==='치명타!'?'crit':'');
   shake('boss'); SFX(tag==='치명타!'?'crit':'hit');
-  if(S.coop) net({t:'dmg',d,hit:silentHit?0:1});
+  if(S.coop){ S.dq=(S.dq||0)+d; S.dqh=(S.dqh||0)+(silentHit?0:1); clearTimeout(S.dqt); S.dqt=setTimeout(flushDmg,140) }
   render();
-  if(S.boss<=0) bossDead();
+  if(S.boss<=0){ flushDmg(); bossDead() }
 }
+function flushDmg(){ if(!S||!S.dq) return; clearTimeout(S.dqt); net({t:'dmg',d:S.dq,hit:S.dqh||0,dt:Math.round(S.dmgBy[meId()]||0)}); S.dq=0; S.dqh=0 }
+/* 받은 누적 피해(dt)가 내가 아는 것보다 크면, 중간에 빠진 피해 메시지만큼 보스 체력에 반영 */
+function reconcile(from,dt){ if(!S||!(dt>0)) return; const had=S.dmgBy[from]||0; if(dt<=had+1) return; const miss=dt-had; S.dmgBy[from]=dt; if(S.active&&S.boss>0){ S.boss=Math.max(0,S.boss-miss); S.total+=miss; render(); if(S.boss<=0) bossDead() } }
 function bossDead(){
   if(!S.coop) return setTimeout(()=>win(),700);
   if(S.lead){ net({t:'end',win:1}); setTimeout(()=>win(),700) }
@@ -453,7 +457,7 @@ function dailyReward(){
 
 /* ---------------- 네트워크 (협동) ---------------- */
 function net(p){ if(S&&S.coop&&NET()&&NET().tbSend) NET().tbSend(p) }
-function sendHp(){ if(!S) return; const M=S.me; net({t:'hp',hp:M.hp,mhp:M.mhp,sp:M.sp,msp:M.msp,down:M.down,look:CTX.look,lv:CTX.lv,jail:M.buff.jail?1:0,stun:M.buff.stun||0}) }
+function sendHp(){ if(!S) return; const M=S.me; net({t:'hp',hp:M.hp,mhp:M.mhp,sp:M.sp,msp:M.msp,down:M.down,look:CTX.look,lv:CTX.lv,jail:M.buff.jail?1:0,stun:M.buff.stun||0,dt:Math.round(S.dmgBy[meId()]||0)}) }
 function nameOf(u){ return u===meId()?CTX.name:(S.ally[u]&&S.ally[u].name)||'파티원' }
 function onNet(p){
   if(!S||!S.coop) return;
@@ -465,9 +469,10 @@ function onNet(p){
     case 'turn': if(from!==S.order[0]&&!S.lead) break; S.round=p.round; S.cancel=!!p.cancel; S.tele=p.tele?{k:p.tele,...PAT[p.tele]}:null; setTele(S.tele); onTurn(p.who); break;
     case 'done': if(S.lead&&from===S.cur){ clearTimeout(S.timer); nextTurn() } break;
     case 'act': if(S.lead&&p.cat) (S.rc=S.rc||{})[from]=p.cat; banner(p.n&&p.faces?'ALLY':'ALLY ITEM',`${nameOf(from)} · ${p.n}`); if(p.faces) showDice(p.faces,null,null,nameOf(from)); { const f=$(`.tb-fig[data-u="${CSS.escape(from)}"]`); f&&f.classList.remove('lunge'); void (f&&f.offsetWidth); f&&f.classList.add('lunge') } break;
-    case 'dmg': if(S.active&&S.boss>0){ S.boss=Math.max(0,S.boss-p.d); S.total+=p.d; S.dmgBy[from]=(S.dmgBy[from]||0)+p.d; if(p.hit) S.hit++; float('boss',`-${fmt(p.d)}`,''); shake('boss'); render(); if(S.boss<=0) bossDead() } break;
+    case 'dmg': if(p.dt>0&&(S.dmgBy[from]||0)+p.d>p.dt+1){ reconcile(from,p.dt); break } if(S.active&&S.boss>0){ S.boss=Math.max(0,S.boss-p.d); S.total+=p.d; S.dmgBy[from]=(S.dmgBy[from]||0)+p.d; if(p.hit) S.hit++; float('boss',`-${fmt(p.d)}`,''); shake('boss'); render(); if(S.boss<=0) bossDead() } break;
     case 'bhp': if(from===S.order[0]&&!S.lead){ S.boss=p.v; render() } break;
-    case 'hp': { const was=!!(A.jail||A.stun); Object.assign(A,{hp:p.hp,mhp:p.mhp,sp:p.sp,msp:p.msp,down:!!p.down,jail:!!p.jail,stun:+p.stun||0}); if(!was&&(A.jail||A.stun)) log(`${nameOf(from)}님이 ${A.jail?'감금':'행동 불능'}! 회복 · 버프 스킬을 ${nameOf(from)}님에게 써서 구해 주세요`,'bad') } if(p.look) A.look=p.look; if(p.lv) A.clv=p.lv; render(); if(S.lead&&S.order.every(u=>!alive(u))) setTimeout(()=>lose(true),900); break;
+    case 'hb': if(p.dt) reconcile(from,p.dt); if(p.bhp!=null&&from===S.order[0]&&!S.lead&&S.active&&p.bhp<S.boss){ S.boss=p.bhp; render(); if(S.boss<=0) bossDead() } break;
+    case 'hp': if(p.dt) reconcile(from,p.dt); { const was=!!(A.jail||A.stun); Object.assign(A,{hp:p.hp,mhp:p.mhp,sp:p.sp,msp:p.msp,down:!!p.down,jail:!!p.jail,stun:+p.stun||0}); if(!was&&(A.jail||A.stun)) log(`${nameOf(from)}님이 ${A.jail?'감금':'행동 불능'}! 회복 · 버프 스킬을 ${nameOf(from)}님에게 써서 구해 주세요`,'bad') } if(p.look) A.look=p.look; if(p.lv) A.clv=p.lv; render(); if(S.lead&&S.order.every(u=>!alive(u))) setTimeout(()=>lose(true),900); break;
     case 'fx':
       if(p.to==='*'&&p.k==='buff'){ if(!S.me.down){ bond(); selfBuff(p.b,p.v,p.mul); toast(`${nameOf(from)}님이 파티 전체에 ${BUFF_N[p.b]||'버프'}`) } sendHp(); render(); break }
       if(p.to&&p.to!==meId()){ break }
@@ -494,7 +499,7 @@ function onNet(p){
   }
 }
 function watchdog(){
-  clearTimeout(S.wd);
+  clearTimeout(S.wd); 
   S.wd=setTimeout(function chk(){
     if(!S||!S.active) return;
     const N=NET(); const gone=!(N&&N.live&&N.live());
@@ -552,6 +557,25 @@ function impact(U){
 
 /* ---------------- 화면 ---------------- */
 function toast(m){ try{ API.toast(m) }catch(e){} }
+/* 전투 기록 창: 접기 상태는 이 브라우저에 기억 · 위치는 보스 정보 아래 ~ 파티 카드 위 빈 곳에 맞춤 (스킬 창 · 카드와 안 겹치게) */
+const logMin=()=>{ try{ return localStorage.getItem('hw-tblog-min')==='1' }catch(e){ return false } };
+function toggleLog(){ const m=!logMin(); try{ localStorage.setItem('hw-tblog-min',m?'1':'0') }catch(e){} const sd=$('#tbSide'); if(!sd) return; sd.classList.toggle('min',m); const b=sd.querySelector('[data-tblog]'); b.setAttribute('aria-expanded',String(!m)); b.querySelector('span').textContent=m?'펼치기 ▴':'접기 ▾'; placeSide(); const L=$('#tbLog'); if(L) L.scrollTop=L.scrollHeight }
+function placeSide(){
+  const host=$('#hwTB'), sd=$('#tbSide'); if(!host||!sd) return;
+  const H=host.getBoundingClientRect(), cards=$('#tbCards'), C=cards&&cards.getBoundingClientRect(), bottomLimit=(C&&C.height?C.top:H.bottom-70)-H.top-10;
+  if(innerWidth<=820){ sd.style.cssText=`left:8px;right:8px;top:auto;bottom:${Math.max(8,H.bottom-(C&&C.height?C.top:H.bottom-190)+8)}px;transform:none;width:auto`;
+    /* 휴대폰: 스킬 고르는 창이 열려 있으면 그동안만 기록 창을 숨김 (좁아서 겹침) */
+    const sel=$('#tbSel'), sr=sel&&sel.firstElementChild&&sel.firstElementChild.getBoundingClientRect(), dr=sd.getBoundingClientRect();
+    if(sr&&sr.height&&!(sr.bottom<=dr.top||dr.bottom<=sr.top)){
+      const te=$('#tbTele'), hd=host.querySelector('.tb-bhead'); let up=H.top+60; [hd,te].forEach(e=>{ if(e&&!e.hidden&&e.offsetParent) up=Math.max(up,e.getBoundingClientRect().bottom+6) });
+      const room=sr.top-6-up; if(room<70) sd.style.visibility='hidden'; else { sd.style.bottom=Math.round(H.bottom-sr.top+6)+'px'; sd.style.maxHeight=Math.round(Math.min(150,room))+'px' } }
+    return }
+  const hd=host.querySelector('.tb-bhead'), te=$('#tbTele'); let top=0; [hd,te].forEach(e=>{ if(e&&!e.hidden&&e.offsetParent){ const r=e.getBoundingClientRect(); top=Math.max(top,r.bottom-H.top) } });
+  top=Math.max(top+10,90); const room=bottomLimit-top;
+  sd.style.cssText=`left:auto;right:clamp(14px,2.5vw,32px);top:${Math.round(top)}px;bottom:auto;transform:none;width:min(330px,30vw);max-height:${Math.max(120,Math.round(room))}px`;
+}
+addEventListener('resize',()=>{ if(S) placeSide() });
+document.addEventListener('click',e=>{ if(e.target.closest('[data-tblog]')) toggleLog() });
 function build(){
   let el=$('#hwTB'); if(el) el.remove();
   el=document.createElement('div'); el.id='hwTB'; el.className='tb'; el.setAttribute('role','region'); el.setAttribute('aria-label','턴제 다이스 전투');
@@ -568,7 +592,7 @@ function build(){
         <div class="tb-tele" id="tbTele" hidden></div>
         <div class="tb-bossfig" id="tbBossFig" data-u="boss"><span class="tb-target" aria-hidden="true"></span></div></div>
     </div>
-    <div class="tb-side"><div class="tb-order" id="tbOrder"></div><div class="tb-dmg" id="tbDmg"></div><div class="tb-log" id="tbLog" aria-live="polite"></div></div><div class="tb-bottom"><div class="tb-cards" id="tbCards"></div></div>`;
+    <div class="tb-side ${logMin()?'min':''}" id="tbSide"><button type="button" class="tb-side-tg" data-tblog aria-expanded="${!logMin()}"><b>전투 기록</b><span>${logMin()?'펼치기 ▴':'접기 ▾'}</span></button><div class="tb-order" id="tbOrder"></div><div class="tb-dmg" id="tbDmg"></div><div class="tb-log" id="tbLog" aria-live="polite"></div></div><div class="tb-bottom"><div class="tb-cards" id="tbCards"></div></div>`;
   ($('#battle')||document.body).appendChild(el); document.body.classList.add('hw-tb-on');
   const C9=CTX.coop||{}; el.querySelector('.tb-bg').classList.add('c'+(S.co===5&&window.HW_DAILY?window.HW_DAILY.base:(C9.base!=null?C9.base:C9.art!=null?C9.art:S.co)));
   if(C9.extreme) el.querySelector('.tb-bg').classList.add('cx'); if(C9.event==='xmas') el.querySelector('.tb-bg').classList.add('cxm');
@@ -665,6 +689,7 @@ function render(){
   $('#tbBossFig').classList.toggle('turn',S.cur==='boss');
   { const D=$('#tbDmg'); if(D){ const rows=ids.map(u=>({u,n:nameOf(u),d:S.dmgBy[u]||0})).sort((a,b)=>b.d-a.d), tot=rows.reduce((x,y)=>x+y.d,0)||1;
     D.innerHTML=`<small>DAMAGE · 피해 기여</small>${rows.map(r=>`<div class="${r.u===me?'me':''}"><b>${esc(r.n)}</b><i><em style="width:${Math.round(r.d/tot*100)}%"></em></i><span>${fmt(r.d)}</span></div>`).join('')}` } }
+  placeSide();
   ids.forEach(u=>{ const f=document.querySelector(`.tb-fig[data-u="${CSS.escape(u)}"]`); if(!f) return; const A=u===me?S.me.buff:(S.ally[u]||{}); f.classList.toggle('jailed',!!A.jail); f.classList.toggle('stunned',!A.jail&&(A.stun||0)>0) });
   const tg=$('#tbBossFig .tb-target'); if(tg) tg.hidden=!(S.sel&&skDef(S.sel)&&skDef(S.sel).dmg);
 }

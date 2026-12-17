@@ -106,6 +106,8 @@ function start(co){
   build(); render();
   log(`${CTX.coop.n} 전투 시작${coop?' — 협동: 각자 차례대로 턴을 진행해요':''}`,'sys');
   if(job.c) log(`직업 · ${job.c} Lv.${job.clv}`,'sys');
+  if(CTX.coop.duo) log('듀오 던전 — 상대에게 스킬·수액을 쓰면 「유대」: 그 사람이 받는 다음 피해 50% 감소','sys');
+  if(coop) log('같은 라운드에 한 명은 공격, 다른 한 명은 지원 스킬을 쓰면 「합동 기술」 발동','sys');
   if(S.mod) log(`오늘의 변이 · ${MODS[S.mod].n}: ${MODS[S.mod].d}`,'sys');
   if(S.n>1) log(`파티 ${S.n}인 보정 — 보스 체력 ×${([1,1,1.7,2.35,3][S.n]||3)} · 보스 피해 +${(S.n-1)*10}%${S.n>=4?' · 매 라운드 추가 행동':S.n===3?' · 짝수 라운드 추가 행동':''}`,'sys');
   if(coop){ sendHp(); if(window.HW_API.chatTab) window.HW_API.chatTab('party'); log('파티 채팅: Enter를 눌러 대화해요','sys');
@@ -122,7 +124,7 @@ const alive=u=>u===meId()?!S.me.down:(S.ally[u]&&!S.ally[u].down&&inParty(u));
 const inParty=u=>!S.coop||u===meId()||(API.party()||[]).some(p=>p&&p.uid===u);
 function beginRound(){
   if(!S||!S.active) return;
-  S.idx=-1; nextTurn();
+  S.idx=-1; S.rc={}; nextTurn();
 }
 function nextTurn(){            /* 파티장(또는 솔로)만 호출 */
   if(!S||!S.active) return;
@@ -168,6 +170,7 @@ function pickPat(){
 }
 async function bossTurn(){       /* 파티장(또는 솔로)만 */
   if(!S||!S.active) return;
+  await comboCheck(); if(!S||!S.active||S.boss<=0) return;
   S.cur='boss'; render();
   const P=S.tele||pickPat();
   const ups=S.order.filter(alive);
@@ -210,6 +213,14 @@ async function applyBoss(m){
   await sleep(500);
   return afterBoss(m);
 }
+/* 합동 기술: 같은 라운드에 한 명은 공격, 다른 한 명은 지원(방어 · 회복 · 버프)을 쓰면 추가 일격 */
+async function comboCheck(){
+  if(!S.coop||!S.rc) return; const v=Object.values(S.rc); S.rc={};
+  if(v.length<2||!v.includes('atk')||!v.includes('sup')) return;
+  const nm=S.n===2?'합동 기술 · Duet':'연계 기술 · Ensemble', d=Math.round(1500+S.bossMax*.04);
+  banner('COMBO',nm); net({t:'fx',k:'combo',nm}); log(`${nm} — 공격과 지원이 맞물려 추가 피해`,'sys'); await sleep(600);
+  dealBoss(d,'합동'); await sleep(500);
+}
 function afterBoss(m){
   if(m&&m.weak){ render(); return }
   if(S.mark>0) S.mark--; if(S.bweak>0) S.bweak--;
@@ -228,6 +239,7 @@ function hurtMe(P,face){
   d*=(S.dmgMul||1)*(weakHit?.7:1)*(S.bweak>0?.7:1);
   if(!P.nod&&b.dodge){ b.dodge=0; float('me','회피!','gold'); SFX('ok'); return }
   if(b.iron){ b.iron=0; float('me','철벽!','gold'); return }
+  if(b.bond){ b.bond=0; d*=.5; float('me','유대!','gold') }
   if(b.shield){ b.shield=0; float('me','보호막!','gold'); return }
   if(!P.nod&&b.counter){ b.counter=0; float('me','반격!','gold'); const r=range('counter'); dealBoss(Math.round(rnd(r.lo,r.hi)*2.5*lvMul('counter')*100),'반격'); return }
   if(b.guard){ b.guard=0; d*=isJob('수호기사')?.2:.3; float('me','방어','gold') }
@@ -339,7 +351,8 @@ async function act(k,itemName){
     case 'dodge': { const ok=face>=10; M.buff.dodge=ok?1:0; float('me',ok?'회피 준비 성공':'회피 준비 실패',ok?'gold':'bad'); break }
   }
   if(isJob('음유시인')&&(SUPPORT.has(k)||(s.job&&!s.dmg))){ partySp(.08); log('음유시인 — 파티 SP +8%','sys') }
-  net({t:'act',who:meId(),n:s.n,faces,dealt});
+  const cat=s.dmg?'atk':'sup'; if(S.lead) (S.rc=S.rc||{})[meId()]=cat;
+  net({t:'act',who:meId(),n:s.n,faces,dealt,cat});
   sendHp(); render();
   if(S.boss<=0) return;
   await sleep(700);
@@ -371,6 +384,7 @@ function jobFx(s,face,to){
   if(F.selfHeal) heal(Math.round(M.mhp*F.selfHeal),s.n);
   if(F.mark||F.weak){ bdeb(F.mark||0,F.weak||0); if(S.coop) net({t:'fx',k:'bdeb',mark:F.mark||0,weak:F.weak||0}) }
 }
+function bond(){ if(CTX&&CTX.coop&&CTX.coop.duo&&S&&!S.me.down){ S.me.buff.bond=1; float('me','유대','heal') } }
 function bdeb(mark,weak){ if(mark){ S.mark=Math.max(S.mark||0,mark); float('boss',`약점 노출 ${mark}R`,'bad') } if(weak){ S.bweak=Math.max(S.bweak||0,weak); float('boss',`약화 ${weak}R`,'bad') } render() }
 function partySp(pct){ const M=S.me; if(!M.down){ const v=Math.round(M.msp*pct); M.sp=Math.min(M.msp,M.sp+v); float('me',`SP +${v}`,'heal') } if(S.coop) net({t:'fx',k:'sp',pct}) }
 function heal(v,label){ const M=S.me; if(M.down) return; M.hp=Math.min(M.mhp,M.hp+v); float('me',`+${v}`,'heal'); render() }
@@ -425,14 +439,14 @@ function onNet(p){
   switch(p.t){
     case 'turn': if(from!==S.order[0]&&!S.lead) break; S.round=p.round; S.cancel=!!p.cancel; S.tele=p.tele?{k:p.tele,...PAT[p.tele]}:null; setTele(S.tele); onTurn(p.who); break;
     case 'done': if(S.lead&&from===S.cur){ clearTimeout(S.timer); nextTurn() } break;
-    case 'act': banner(p.n&&p.faces?'ALLY':'ALLY ITEM',`${nameOf(from)} · ${p.n}`); if(p.faces) showDice(p.faces,null,null,nameOf(from)); { const f=$(`.tb-fig[data-u="${CSS.escape(from)}"]`); f&&f.classList.remove('lunge'); void (f&&f.offsetWidth); f&&f.classList.add('lunge') } break;
+    case 'act': if(S.lead&&p.cat) (S.rc=S.rc||{})[from]=p.cat; banner(p.n&&p.faces?'ALLY':'ALLY ITEM',`${nameOf(from)} · ${p.n}`); if(p.faces) showDice(p.faces,null,null,nameOf(from)); { const f=$(`.tb-fig[data-u="${CSS.escape(from)}"]`); f&&f.classList.remove('lunge'); void (f&&f.offsetWidth); f&&f.classList.add('lunge') } break;
     case 'dmg': if(S.active&&S.boss>0){ S.boss=Math.max(0,S.boss-p.d); S.total+=p.d; if(p.hit) S.hit++; float('boss',`-${fmt(p.d)}`,''); shake('boss'); render(); if(S.boss<=0) bossDead() } break;
     case 'bhp': if(from===S.order[0]&&!S.lead){ S.boss=p.v; render() } break;
     case 'hp': Object.assign(A,{hp:p.hp,mhp:p.mhp,sp:p.sp,msp:p.msp,down:!!p.down}); if(p.look) A.look=p.look; if(p.lv) A.clv=p.lv; render(); if(S.lead&&S.order.every(u=>!alive(u))) setTimeout(()=>lose(true),900); break;
     case 'fx':
-      if(p.to==='*'&&p.k==='buff'){ if(!S.me.down){ selfBuff(p.b,p.v,p.mul); toast(`${nameOf(from)}님이 파티 전체에 ${BUFF_N[p.b]||'버프'}`) } sendHp(); render(); break }
+      if(p.to==='*'&&p.k==='buff'){ if(!S.me.down){ bond(); selfBuff(p.b,p.v,p.mul); toast(`${nameOf(from)}님이 파티 전체에 ${BUFF_N[p.b]||'버프'}`) } sendHp(); render(); break }
       if(p.to&&p.to!==meId()){ break }
-      if(p.to===meId()&&!S.me.down){
+      if(p.to===meId()&&!S.me.down){ bond();
         if(p.k==='heal') heal(Math.round(S.me.mhp*p.pct),'회복');
         if(p.k==='potion'){ if(p.hp) heal(Math.round(S.me.mhp*p.hp),'수액'); if(p.sp){ const v=Math.round(S.me.msp*p.sp); S.me.sp=Math.min(S.me.msp,S.me.sp+v); float('me',`SP +${v}`,'heal') } }
         if(p.k==='buff') selfBuff(p.b,p.v,p.mul);
@@ -444,6 +458,7 @@ function onNet(p){
       if(p.k==='cancel'){ S.cancel=true; setTele(S.tele) }
       if(p.k==='slow') S.slow=p.v||2;
       if(p.k==='bdeb') bdeb(p.mark||0,p.weak||0);
+      if(p.k==='combo'){ banner('COMBO',p.nm||'합동 기술'); log(`${p.nm||'합동 기술'} — 추가 피해`,'sys') }
       if(p.k==='sp'&&!S.me.down){ const v=Math.round(S.me.msp*(p.pct||0)); S.me.sp=Math.min(S.me.msp,S.me.sp+v); float('me',`SP +${v}`,'heal') }
       if(p.k==='taunt') S.taunt={uid:from,turns:2};
       sendHp(); render(); break;
@@ -529,7 +544,7 @@ function build(){
     </div>
     <div class="tb-side"><div class="tb-order" id="tbOrder"></div><div class="tb-log" id="tbLog"></div></div><div class="tb-bottom"><div class="tb-cards" id="tbCards"></div></div>`;
   ($('#battle')||document.body).appendChild(el); document.body.classList.add('hw-tb-on');
-  el.querySelector('.tb-bg').classList.add('c'+(S.co===5&&window.HW_DAILY?window.HW_DAILY.base:S.co)); el.querySelector('#tbBossFig').style.backgroundImage=cr;
+  el.querySelector('.tb-bg').classList.add('c'+(S.co===5&&window.HW_DAILY?window.HW_DAILY.base:(CTX.coop&&CTX.coop.base!=null?CTX.coop.base:S.co))); el.querySelector('#tbBossFig').style.backgroundImage=cr;
 }
 let LOG=[];
 function log(t,c){ LOG.push({t,c}); LOG=LOG.slice(-6); const l=$('#tbLog'); if(l) l.innerHTML=LOG.map(x=>`<div class="${x.c||''}">${esc(x.t)}</div>`).join('') }

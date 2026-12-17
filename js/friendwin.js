@@ -47,7 +47,7 @@ function render(){
     <div class="hwfw-body"><div class="hwfw-list">${rows}</div><div class="hwfw-det">${v?detail(v):'<p class="hwfw-note">친구를 고르면 여기에서 바로 대화·선물·초대를 할 수 있어요</p>'}</div></div>`,`${on}/${total}`);
 }
 function shell(inner,cnt){
-  return `<div class="hwfw-card"><div class="hwfw-hd"><small class="eyebrow">FRIENDS${cnt?` · 접속 ${cnt}`:''}</small><b>친구</b><button class="hwfw-x" data-fwx aria-label="닫기">✕</button></div>${inner}</div>`;
+  return `<div class="hwfw-card"><div class="hwfw-hd"><small class="eyebrow">FRIENDS${cnt?` · 접속 ${cnt}`:''}</small><b>친구</b><button class="btn sm" data-hwduo="" title="2인 콘텐츠">같이 하기</button><button class="hwfw-x" data-fwx aria-label="닫기">✕</button></div>${inner}</div>`;
 }
 function detail(v){
   const I=W.info[v.uid]||{}, P=API.party()||[], inP=P.some(p=>p&&p.uid===v.uid), CN=window.HW_COOPNET, lead=!(CN&&CN.leader&&!CN.isLeader());
@@ -64,6 +64,7 @@ function detail(v){
       <button class="btn" data-fwinv="${esc(v.uid)}" ${!v.on||inP||!lead?'disabled':''} title="${inP?'이미 파티에 있어요':!lead?'파티장만 초대할 수 있어요':v.on?'협동 전투 파티에 초대':'접속 중인 친구만 초대할 수 있어요'}">${inP?'파티에 있음':'협동 초대'}</button>
       <button class="btn" data-fwprof="${esc(v.uid)}">프로필 · 방명록</button>
       <button class="btn" data-fwrel="${esc(v.uid)}">관계${v.req&&!v.reqMine?' <i class="hwfr-new"></i>':''}</button>
+      <button class="btn solid" data-hwduo="${esc(v.uid)}">같이 하기 · 2인</button>
     </div>${v.req&&!v.reqMine?`<p class="hwfw-note">「${esc(v.req)}」 관계 신청을 받았어요 — 관계 버튼에서 답할 수 있어요</p>`:''}`;
 }
 function open(){

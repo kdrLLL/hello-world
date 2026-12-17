@@ -84,7 +84,8 @@ async function invite(uid){
   const v=friends().find(x=>x.uid===uid); if(!v) return;
   if(!v.on) return say(`${v.nick}님은 지금 접속 중이 아니에요`);
   const CN=window.HW_COOPNET; if(CN&&CN.leader&&!CN.isLeader()) return say('파티장만 초대할 수 있어요');
-  const P=API.party(); if(P.some(p=>p&&p.uid===uid)) return say('이미 파티에 있어요'); if(!P.includes(null)) return say('파티가 가득 찼어요');
+  const P=API.party(); if(P.some(p=>p&&p.uid===uid)) return say('이미 파티에 있어요');
+  try{ const C=API.tbCtx&&API.tbCtx().coop; if(C&&C.max&&P.filter(Boolean).length>=C.max) return say(`「${C.n}」은(는) ${C.max}인 전용이에요`) }catch(e){} if(!P.includes(null)) return say('파티가 가득 찼어요');
   try{ const r=await rpc('hw_coop_invite',{p_to:uid,p_co:API.coSel,p_role:myPM().role||null,p_lv:myPM().lv||null});
     if(!r||!r.ok) return say(MSG[r&&r.reason]||'초대할 수 없어요');
     F.inviting[uid]=Date.now(); say(`${v.nick}님에게 협동 전투 초대를 보냈어요`); refresh();

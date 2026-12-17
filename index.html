@@ -7,8 +7,8 @@
 <meta name="description" content="HELLO WORLD — 온라인 협동 생활 어드벤처 웹게임">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@400;700;900&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=12171848">
-<link rel="stylesheet" href="css/hw.css?v=12171848">
+<link rel="stylesheet" href="css/style.css?v=12171856">
+<link rel="stylesheet" href="css/hw.css?v=12171856">
 </head>
 <body class="gridbg">
 
@@ -20,7 +20,7 @@
 <!-- ===================== 01 TITLE ===================== -->
 <section class="screen" id="title" aria-label="타이틀">
   <div class="t-meta" data-anno="빌드/서버 메타 정보 (참고1 좌상단 3줄 텍스트 구조)">
-    HELLO WORLD — <b>ONLINE</b><br>Build 0.1.0 / Server KR-01<br><b>2026</b> edition.
+    HELLO WORLD — <b>ONLINE</b><br>Co-op life adventure<br><b>2026</b> edition.
   </div>
   <div class="t-top">
     <button class="icon-btn" data-open="notice" aria-label="공지">공지</button>
@@ -48,7 +48,7 @@
   </div>
   <div class="t-foot">
     <div style="display:flex;gap:18px;align-items:flex-end;flex-wrap:wrap">
-      <div><div class="barcode"></div><div class="mono" style="margin-top:4px">v0.1.0 / 2026</div></div>
+      <div><div class="barcode"></div><div class="mono" style="margin-top:4px">2026</div></div>
       <div class="links">
         
         
@@ -70,8 +70,8 @@
       <div class="lb-rail" aria-hidden="true"></div>
     </div>
     <nav class="lb-menu" aria-label="메인 메뉴" data-anno="번호형 메인 메뉴 5개. 대각선 지그재그 배치, 시선은 01→05">
-      <button class="mi m1" data-open="save" data-mode="load"><span class="lbl">CONT.</span><span class="n">01</span><span class="t"><b>이어하기</b>챕터 3-2 · 마지막 저장 2시간 전</span></button>
-      <button class="mi m2" data-open="save" data-mode="new"><span class="lbl">NEW</span><span class="n">02</span><span class="t"><b>새로운 기록</b>처음부터 시작합니다</span></button>
+      <button class="mi m1" data-go="story"><span class="lbl">CONT.</span><span class="n">01</span><span class="t"><b>이어하기</b>스토리 이어 보기</span></button>
+      <button class="mi m2" data-go="plaza"><span class="lbl">PLAZA</span><span class="n">02</span><span class="t"><b>광장</b>출석 · 퀘스트 · 주간 보스 · 라운지</span></button>
       <button class="mi m3" data-go="coop"><span class="lbl">CO-OP</span><span class="n">03</span><span class="t"><b>협동 전투</b>온라인 2~4인 · 빠른 매칭</span></button>
       <button class="mi m4" data-go="life"><span class="lbl">LIFE</span><span class="n">04</span><span class="t"><b>생활 활동</b>농사 · 낚시 · 탐사 · 채광 · 제작</span></button>
       <button class="mi m5" data-go="archive"><span class="lbl">DATA</span><span class="n">05</span><span class="t"><b>아카이브</b>인물 · 기록 · 도감</span></button>
@@ -82,9 +82,6 @@
       <div class="lb-sub">— 부제 한 줄은 여기<br>두 번째 줄로 여운을 남긴다.</div>
       <div class="ladder" aria-hidden="true"><span>NOW</span><span>ON</span><span>THE</span><span>WAY</span><span>TO</span><span>CH.04</span></div>
     </div>
-    <button class="fig f1" data-go="coop" data-anno="FIG 콜아웃(참고2). 주간 협동 보스 진행도 → 협동 전투">
-      <header><span>FIG.01</span><span>WEEKLY</span></header><b>주간 협동 보스 2 / 3</b><div class="meter"><i style="width:66%"></i></div>
-    </button>
     <button class="fig f2" data-go="life" data-act="farm" data-anno="FIG 콜아웃. 농장 수확 알림 → 생활-농사">
       <header><span>FIG.02</span><span>FARM</span></header><b id="figFarm" data-hwnotext>수확 가능한 작물 0</b><div id="figFarmSub" data-hwnotext style="color:var(--ink2)">밭을 확인하는 중…</div>
     </button>
@@ -563,6 +560,6 @@
 
 <!-- 설정(Supabase 키) → 코어(콘텐츠 로드 후 game.js · art.js를 순서대로 불러옴) -->
 <script src="js/config.js"></script>
-<script src="js/hw-core.js?v=12171848"></script>
+<script src="js/hw-core.js?v=12171856"></script>
 </body>
 </html>

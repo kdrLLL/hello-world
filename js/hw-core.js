@@ -388,7 +388,7 @@ document.addEventListener('click',e=>{ const b=e.target.closest('[data-maint]');
 /* =====================================================
    게임 스크립트 로드
 ===================================================== */
-const HW_VER='12172241';   /* 새 버전을 올리면 이 값이 바뀌어 브라우저가 예전 파일을 쓰지 않음 */
+const HW_VER='12172255';   /* 새 버전을 올리면 이 값이 바뀌어 브라우저가 예전 파일을 쓰지 않음 */
 function loadScript(src){ return new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=src+(src.includes('?')?'&':'?')+'v='+HW_VER; s.onload=res; s.onerror=()=>rej(new Error(src+' 로드 실패')); document.body.appendChild(s) }) }
 function loadCss(href){ if($(`link[href="${href}"]`)) return; const l=document.createElement('link'); l.rel='stylesheet'; l.href=href; document.head.appendChild(l) }
 /* 새 버전 알림 — 3분마다(그리고 탭으로 돌아올 때) index.html을 다시 받아 hw-core.js?v= 버전이 바뀌었으면 새로고침 안내를 띄움 */
@@ -424,6 +424,7 @@ function updWatch(){
     c=t!=='auto'?t:(m===12||(m===1&&d<=6))?'xmas':(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'base') }catch(e){}
   document.documentElement.classList.toggle('th-xmas',c==='xmas');
   document.documentElement.classList.toggle('th-dark',c==='dark');
+  document.documentElement.classList.toggle('th-soft',c==='soft');
   loadCss('css/theme.css?v='+HW_VER);
   loadScript('js/theme.js').catch(e=>console.warn('[HW] 테마 스크립트 로드 실패',e));
 })();

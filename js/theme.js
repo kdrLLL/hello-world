@@ -5,13 +5,13 @@
    ─ 설정은 이 브라우저(localStorage 'hw_theme_v1')에 저장
    ─ 자동 테마: 한국 시간 12월 1일 ~ 1월 6일에 크리스마스 테마
    ─ 눈은 캔버스 한 장으로 그림. 탭이 안 보이면 멈추고, '동작 줄이기' 설정이면 자동일 때 꺼짐
-   의존: css/theme.css (html.th-xmas · html.th-dark 일 때만 적용되는 규칙), js/hw-core.js가 먼저 테마 클래스를 붙임
+   의존: css/theme.css (html.th-xmas · html.th-dark · html.th-soft 일 때만 적용되는 규칙), js/hw-core.js가 먼저 테마 클래스를 붙임
 ===================================================== */
 (function(){
 'use strict';
 if(window.HW_XMAS) return;
 const KEY='hw_theme_v1';
-const THEMES=[['auto','자동'],['base','기본'],['dark','다크'],['xmas','크리스마스']];
+const THEMES=[['auto','자동'],['base','기본'],['soft','차분한 파랑'],['dark','다크'],['xmas','크리스마스']];   /* 차분한 파랑: 파란색 채도를 낮춘 기본 테마 (낚시 화면은 원래 색) */
 const SNOWS=[['auto','자동'],['off','끄기'],['low','조금'],['mid','보통'],['high','펑펑']];
 const COUNT={low:55,mid:120,high:240};
 const FONT_HREF='https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,400;1,700&family=Pinyon+Script&family=Mountains+of+Christmas:wght@700&display=swap';
@@ -102,6 +102,7 @@ function apply(){
   const c=cur(), on=c==='xmas';
   document.documentElement.classList.toggle('th-xmas',on);
   document.documentElement.classList.toggle('th-dark',c==='dark');
+  document.documentElement.classList.toggle('th-soft',c==='soft');
   if(on) loadFonts();
   startSnow();
 }

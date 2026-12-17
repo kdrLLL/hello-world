@@ -1479,3 +1479,14 @@ body.hw-maint-on{overflow:hidden}
 .hw-upd-card p{margin:2px 0 8px;font-size:13px;color:var(--ink2);line-height:1.5}
 .hw-upd-acts{display:flex;justify-content:flex-end;gap:8px}
 @keyframes updIn{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
+
+/* v19f — 채팅 · 라운지 · 방명록: 화면 전체가 길어지지 않고 대화 칸만 스크롤 */
+.sc-mid{min-height:0;overflow:hidden}
+.sc-log{min-height:0;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.sc-log::-webkit-scrollbar,.pl-feed::-webkit-scrollbar,.pl-gb::-webkit-scrollbar{width:8px}
+.sc-log::-webkit-scrollbar-thumb,.pl-feed::-webkit-scrollbar-thumb,.pl-gb::-webkit-scrollbar-thumb{background:var(--line);border-radius:4px}
+#plLounge.pl-feed{max-height:62vh;overflow-y:auto;overscroll-behavior:contain;padding:2px 6px 2px 2px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.pl-gb{max-height:46vh;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+@media (max-width:1000px){ .sc-mid{height:68vh;min-height:0} }
+@media (max-width:760px){ .sc-mid{height:calc(100dvh - 200px);min-height:360px} #plLounge.pl-feed{max-height:58vh} }
+@media (min-width:1001px){ #social.on{height:calc(100vh - var(--bar));overflow:hidden} #social .sc-body{flex:1 1 auto;height:auto;min-height:0;grid-template-rows:minmax(0,1fr)} .sc-left,.sc-right,.sc-mid{min-height:0} }

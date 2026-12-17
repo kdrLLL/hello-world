@@ -669,6 +669,8 @@ html.th-dark .xe-it-t .xe-lim{color:#cba8a9}
 html.th-dark .xe-letter{background:#242017;box-shadow:0 0 0 1px #6a5c3d}
 html.th-dark .xe-lobby{box-shadow:0 14px 34px -14px rgba(158,158,158,.6),0 0 0 1px #c9a24e}
 html.th-dark .xe-hbtn{color:#c59ea0}
+html.th-dark .co-drop-list li.rare .co-dp{color:#e9e3da}
+html.th-dark .co-drop-list li.rare b{color:#cdc3ac}
 
 /* ---------------------------------------------------------------
    다크 모드 — 손으로 정한 색 (짙은 남색 바탕 · 밝은 회청색 글자 · 밝은 울트라마린 포인트)

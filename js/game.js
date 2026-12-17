@@ -92,19 +92,13 @@ const AR=AR_TABS.map(([l,n])=>({name:l,items:Array.from({length:n},(_,i)=>({name
 HW_DEF.archive=hwc0(AR);
 if(Array.isArray(HWC.archive)) AR.splice(0,AR.length,...JSON.parse(JSON.stringify(HWC.archive)));
 const SETTINGS={
-  '화면':[['range','밝기',70],['seg','화질',['낮음','보통','높음'],1],['seg','프레임',['30','60'],1]],
-  '사운드':[['range','마스터 볼륨',80],['range','배경음',60],['range','효과음',70]],
-  '조작':[['range','텍스트 속도',50],['seg','진행 키',['클릭','Space','둘 다'],2]],
-  '온라인':[['seg','채팅 표시',['끄기','파티만','전체'],2],['seg','파티 초대 받기',['끄기','친구만','모두'],1],['range','채팅 투명도',30],['select','언어',['한국어','English','日本語']]]
+  '사운드':[['range','마스터 볼륨',80],['range','배경음',60],['range','효과음',70]]
 };
 SETTINGS['테마']=[];
 SETTINGS[window.HW&&window.HW.online?'계정':'캐릭터']=[]; /* 캐릭터 이름 · (온라인) 이메일 계정 관리 */
 const CH_TABS=[['all','전체'],['party','파티'],['whisper','귓속말']];
 const CHAT=[
-  {ch:'sys',w:'SYSTEM',t:'HELLO WORLD 서버 KR-01에 접속했습니다.'},
-  {ch:'all',w:'리아',t:'아르케 레이드 같이 가실 분 구해요 (2/4)'},
-  {ch:'all',w:'노아',t:'철광석 구리광석이랑 교환하실 분?'},
-  {ch:'whisper',w:'세라',t:'아까 낚시 대회 몇 등 하셨어요?'},
+  {ch:'sys',w:'SYSTEM',t:'HELLO WORLD에 접속했습니다.'}
 ];
 const REPLIES=['좋아요!','저도 갈게요','ㅋㅋ 반가워요','잠시만요, 곧 갑니다','오 좋네요'];
 let saves=[{ch:'CH.03-2',t:'챕터 3 · 마을 광장',play:'12:40:08',date:'2026.12.15 14:02',auto:true},{ch:'CH.02-5',t:'챕터 2 · 서쪽 폐광',play:'08:12:51',date:'2026.12.10 22:47'},null,null];
@@ -361,7 +355,7 @@ function renderSettings(){
 }
 
 /* ======================= NOTICE / OVERVIEW ======================= */
-const NT={cats:['이벤트','업데이트','점검'],posts:[{cat:'이벤트',t:'겨울 낚시 대회'},{cat:'업데이트',t:'신규 협동 던전'},{cat:'점검',t:'정기 점검 안내'},{cat:'이벤트',t:'주간 협동 보스'}]};
+const NT={cats:['이벤트','업데이트','점검'],posts:[]};   /* 기본 공지(예시)는 없앰 — 관리자가 올린 공지만 보임 */
 HW_DEF.notices=hwc0(NT);
 if(HWC.notices&&Array.isArray(HWC.notices.posts)) Object.assign(NT,JSON.parse(JSON.stringify(HWC.notices)));
 let ntCat='전체', ntSel=0;
@@ -417,10 +411,16 @@ function claim(i){
   toast(`${m.t} — 보상을 받았습니다`); refreshInvViews();
 }
 let ovPage=0;
+function hwOvPages(){
+  const P=(NT.posts||[]).filter(p=>p&&(p.t||p.body)).slice(0,6).map(p=>{ const L=String(p.body||'').split(/\n+/).map(s=>s.trim()).filter(Boolean).slice(0,2).map(s=>s.length>38?s.slice(0,38)+'…':s); return [`${p.cat||'공지'} · ${p.t||''}`,...(L.length?L:[p.d||''])] });
+  if(!P.length) return [{a:['공지','아직 올라온 공지가 없어요.'],b:['HELLO WORLD','오늘도 좋은 하루 보내세요.']}];
+  const out=[]; for(let i=0;i<P.length;i+=2) out.push({a:P[i],b:P[i+1]||['공지 전체 보기','위쪽 메뉴의 「공지」에서 볼 수 있어요.']}); return out;
+}
 function renderOverview(){
-  const n=NOTICES[ovPage],col=a=>`<b>${a[0]}</b>${a.slice(1).join('<br>')}`;
+  const OVP=hwOvPages(); if(ovPage>=OVP.length) ovPage=0;
+  const n=OVP[ovPage],col=a=>`<b>${esc(a[0])}</b>${a.slice(1).map(esc).join('<br>')}`;
   $('#ovA').innerHTML=col(n.a);$('#ovB').innerHTML=col(n.b);
-  $('.pager').innerHTML=NOTICES.map((_,i)=>`<button role="tab" aria-label="공지 ${i+1}" aria-current="${i===ovPage}" data-ov="${i}"></button>`).join('');
+  $('.pager').innerHTML=OVP.map((_,i)=>`<button role="tab" aria-label="공지 ${i+1}" aria-current="${i===ovPage}" data-ov="${i}"></button>`).join('');
 }
 
 /* ======================= INVENTORY / CRAFT ======================= */
@@ -2702,7 +2702,9 @@ function renderStLobby(){
   const q=$('.lb-quote'); if(q) q.textContent=ch.q;
   const sb=$('.lb-sub'); if(sb) sb.innerHTML=c?`— 다음 이야기 · EP ${c.id}<br>「${esc(c.t)}」`:'— 공개된 이야기를 모두 읽었습니다.<br>다음 장을 기다려 주세요.';
   const r=$('.lb-right'); if(r&&!$('#lbStory')) r.insertAdjacentHTML('beforeend',`<button class="lb-story" id="lbStory" data-go="story"><span class="mono">STORY</span><b>이야기 이어 보기</b><i aria-hidden="true">→</i></button>`);
-  const m1=$('.mi.m1 .t'); if(m1&&c) m1.innerHTML=`<b>이어하기</b>챕터 ${c.id} · 마지막 저장 2시간 전`;
+  const m1=$('.mi.m1 .t'); if(m1) m1.innerHTML=c?`<b>이어하기</b>EP ${esc(String(c.id))} 「${esc(c.t)}」`:'<b>이어하기</b>스토리 다시 보기';
+  const bn=$('.bignum'); if(bn&&bn.firstChild&&bn.firstChild.nodeType===3) bn.firstChild.textContent=pad(ch.id);
+  const ld=$('.ladder span:last-child'); if(ld) ld.textContent=STORY.some(x=>x.id===ch.id+1)?`CH.${pad(ch.id+1)}`:'NEXT';
 }
 document.addEventListener('click',e=>{
   const t=e.target.closest('button'); if(!t||!t.closest('#story,#reader')) { if(e.target.closest('#rdStage')&&RD&&!e.target.closest('#rdLog')) rdNext(); return }

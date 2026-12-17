@@ -128,7 +128,7 @@ function body(){
       return `<div class="xe-it ${out?'out':''}"><div class="ph"><span>${it.k==='furn'?'FURN:'+esc(it.v):'IT'}</span></div><div class="xe-it-t"><b>${esc(it.n)}</b><small>${esc(it.d)}</small><small class="xe-lim">${u} / ${it.lim}회</small></div>
         <button class="btn ${poor||out?'':'solid'} sm" data-xebuy="${it.id}" ${out||!active()?'disabled':''}>${out?'완료':`${FLAKE} ${it.c}`}</button></div>` }).join('')}</div>`;
   if(V.tab==='boss'){ const i=bossIdx(), c=i>=0?API.COOP[i]:null, today=!!r.boss[d];
-    return `<div class="xe-boss"><div class="xe-boss-fig" style="${window.HW_CREATURE&&i>=0?`background-image:${window.HW_CREATURE(i)};filter:hue-rotate(-15deg) saturate(.5)`:''}"></div>
+    return `<div class="xe-boss"><div class="xe-boss-fig" style='${window.HW_CREATURE&&i>=0?`background-image:${window.HW_CREATURE(i)}`:''}'></div>
       <div><small class="eyebrow">CHRISTMAS BOSS · ~12.31</small><h3>${esc(c?c.n:'크리스마스 보스')}</h3>
       <p>성야의 밤에만 나타나는 눈보라의 주인. 혼자서도, 친구와 함께(최대 4인)도 도전할 수 있어요.</p>
       <ul><li>전용 패턴: 「눈보라」(전체 · SP 감소) · 「뿔 돌진」(강력 · 회피/방어)</li><li>보상: ${CUR} 8~14 · 성야의 눈결정(50%) · 별가루</li><li>오늘 첫 처치 보너스 ${CUR} +20 ${today?'<b>· 오늘 받음</b>':''}</li><li>처치하면 숨은 칭호 「눈보라를 가른 자」</li></ul>

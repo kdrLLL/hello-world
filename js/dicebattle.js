@@ -557,7 +557,7 @@ function build(){
   ($('#battle')||document.body).appendChild(el); document.body.classList.add('hw-tb-on');
   const C9=CTX.coop||{}; el.querySelector('.tb-bg').classList.add('c'+(S.co===5&&window.HW_DAILY?window.HW_DAILY.base:(C9.base!=null?C9.base:C9.art!=null?C9.art:S.co)));
   if(C9.extreme) el.querySelector('.tb-bg').classList.add('cx'); if(C9.event==='xmas') el.querySelector('.tb-bg').classList.add('cxm');
-  const bf=el.querySelector('#tbBossFig'); bf.style.backgroundImage=cr; if(C9.tint||C9.sat!=null) bf.style.filter=`hue-rotate(${C9.tint||0}deg) saturate(${C9.sat!=null?C9.sat:1})${C9.extreme?' drop-shadow(0 0 28px rgba(255,90,140,.55))':''}`;
+  const bf=el.querySelector('#tbBossFig'); bf.style.backgroundImage=cr; const own=window.HW_BESTIARY&&window.HW_BESTIARY.has(S.co); if(own) bf.style.filter=C9.extreme?'drop-shadow(0 0 28px rgba(255,90,140,.55))':'drop-shadow(0 10px 24px rgba(0,0,0,.45))'; else if(C9.tint||C9.sat!=null) bf.style.filter=`hue-rotate(${C9.tint||0}deg) saturate(${C9.sat!=null?C9.sat:1})${C9.extreme?' drop-shadow(0 0 28px rgba(255,90,140,.55))':''}`;
 }
 let LOG=[];
 function log(t,c){ LOG.push({t,c}); LOG=LOG.slice(-6); const l=$('#tbLog'); if(l) l.innerHTML=LOG.map(x=>`<div class="${x.c||''}">${esc(x.t)}</div>`).join('') }

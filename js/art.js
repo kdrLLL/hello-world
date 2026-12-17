@@ -191,7 +191,7 @@ const ART={
 const AR_ICON={'인물':'fig','사건 기록':'scroll','물고기':'fish','광물':'ore','작물':'veg'};
 const COOP_ICON=['shield','bug','worm','claw','lure','star'];
 const coArt=co=>{ if(co===5&&window.HW_DAILY) return window.HW_DAILY.base; const c=window.HW_API&&window.HW_API.COOP&&window.HW_API.COOP[co]; return c&&c.art!=null?c.art:c&&c.base!=null?c.base:co };
-window.HW_CREATURE=co=>CREATURE[coArt(co)]||golem;
+window.HW_CREATURE=co=>{ const b=window.HW_BESTIARY&&window.HW_BESTIARY.img(co); return b||CREATURE[coArt(co)]||golem };
 window.HW_BATTLEBG=co=>HWU(['arena','mine','farm','explore','mine'][coArt(co)]||'arena');
 function artFor(ph){
   const t=(ph.querySelector('span')?.textContent||'').trim(), cl=ph.classList, P=ph.parentElement||ph;
@@ -208,7 +208,7 @@ function artFor(ph){
   else if(t==='OBJECT') bg=popsicle;
   else if(t.startsWith('BACKGROUND SCENE')) bg="linear-gradient(rgba(243,242,238,.3),rgba(243,242,238,.3)),"+HWU('lobby');
   else if(t==='BATTLE ARENA'){ const co=+(window.HW_API&&window.HW_API.coSel)||0; bg="linear-gradient(rgba(5,10,44,.6),rgba(5,10,44,.6)),"+HWU(['arena','mine','farm','explore','mine'][coArt(co)]||'arena') }
-  else if(t==='BOSS'){ const co=ph.closest('#reader')?0:(+(window.HW_API&&window.HW_API.coSel)||0); bg=CREATURE[coArt(co)]||golem }
+  else if(t==='BOSS'){ const co=ph.closest('#reader')?0:(+(window.HW_API&&window.HW_API.coSel)||0); bg=window.HW_CREATURE(co) }
   else if(t==='ME'&&ph.id==='bMe') bg=meMarker(myLook);
   else if(t==='공지 배너') bg=HWU('banner');
   else if(t==='AUTO'||t==='SCREEN') bg=t==='AUTO'?HWU('save1'):HWU('save2');

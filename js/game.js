@@ -2035,7 +2035,10 @@ Object.assign(FURN,{
 ['옷장','책장','괘종시계'].forEach(k=>Object.assign(FURN[k],{h:3,kind:'wall',stand:true})); Object.assign(FURN['장식장'],{h:2,kind:'wall',stand:true});
 window.HW_FURN=FURN;
 HOUSES.forEach(h=>{ if(!LAYOUTS[h.id]) LAYOUTS[h.id]=Object.fromEntries(h.rooms.map(r=>[r,[]])) });
-const H=()=>HOUSES.find(h=>h.id===curHouse);
+let HSV=null;   /* 동거 중인 집주인의 집을 보는 중이면 {house,layout,deco,nick} — 이때는 꾸미기 불가 */
+const H=()=>HOUSES.find(h=>h.id===(HSV?HSV.house:curHouse))||HOUSES.find(h=>h.id===curHouse);
+window.HW_HSVIEW=v=>{ HSV=v&&HOUSES.some(h=>h.id===v.house)?v:null; deco=false; palSel=null; fuSel=null; if(HSV&&!H().rooms.includes(room)) room=H().rooms[0]; try{ if(document.getElementById('house').classList.contains('on')) renderHouse() }catch(e){} };
+window.HW_HSPUB=()=>({house:mainHouse,layout:hwClone(LAYOUTS[mainHouse]||{}),deco:Object.fromEntries(Object.entries(ROOMDECO).filter(([k])=>k.startsWith(mainHouse+'|')))});
 let ROOMS=H().rooms, layout=LAYOUTS[curHouse];
 let room='거실',deco=false,palSel=null,fuSel=null,coDeco=true;
 let residents=[{name:'하루 (나)',role:'집주인',lv:12}];
@@ -2215,7 +2218,7 @@ const FLOORS=[
 const OWN_WALL=new Set(['timber','stone']), OWN_FLOOR=new Set(['wood','wood2','stone']);
 const ROOMDECO={};
 const isOutdoor=r=>/grass|deck/.test(floorKind(r));
-const decoOf=(r,h=curHouse)=>ROOMDECO[h+'|'+r]||(ROOMDECO[h+'|'+r]={wall:floorKind(r)==='stone'?'stone':'timber',floor:floorKind(r),style:'기본'});
+const decoOf=(r,h=HSV?HSV.house:curHouse)=>(HSV&&HSV.deco&&HSV.deco[h+'|'+r])||ROOMDECO[h+'|'+r]||(ROOMDECO[h+'|'+r]={wall:floorKind(r)==='stone'?'stone':'timber',floor:floorKind(r),style:'기본'});
 let newStyle='기본';
 function floorPattern(k){
   const plank=(cs,seam,hl,knot)=>[0,1,2,3].map(row=>{const y=row*4,base=cs[row],j=[11,37,23,51][row];return R(0,y,64,4,base)+R(0,y,64,.5,hl)+R(0,y+3.5,64,.5,seam)+R(j,y,1,4,seam)+R((j+29)%64,y+.5,.5,3,seam)+R((j+7)%64,y+1.5,3,.5,pxShade(base,-.08))+(row%2?R((j+44)%64,y+2,1.5,.5,knot):'')}).join('');
@@ -2355,16 +2358,18 @@ document.addEventListener('click',e=>{ const t=e.target.closest('#hs3d,#hsViewL,
 /* 예전에 1칸 높이로 놓인 키 큰 벽 가구를 새 크기로 맞춤 (아래쪽 끝은 그대로) */
 function hwFixTall(){ try{ const hs=H(); (layout[room]||[]).forEach(o=>{ const b=FURN[o.f]; if(!b||b.kind!=='wall'||(o.w===b.w&&o.h===b.h)||(o.r!=null&&+o.r%4!==0&&o.w===b.h&&o.h===b.w)) return;   /* 회전해 둔 것은 그대로 */ const bot=o.y+o.h; o.r=0; o.w=b.w; o.h=b.h; o.y=Math.max(-WR,bot-b.h); o.x=Math.max(0,Math.min(o.x,hs.w-b.w)) }) }catch(e){} }
 function renderHouse(){ hwFixTall();
-  const hs=H(); ROOMS=hs.rooms; layout=LAYOUTS[curHouse]; if(!ROOMS.includes(room)) room=ROOMS[0];
+  const hs=H(); ROOMS=hs.rooms; layout=HSV?(HSV.layout||{}):LAYOUTS[curHouse]; ROOMS.forEach(r=>{ if(!layout[r]) layout[r]=[] }); if(!ROOMS.includes(room)) room=ROOMS[0];
   $('#hsAddr').textContent=`HOUSE · ${hs.area}${curHouse===mainHouse?' · 대표 집':''}`; $('#hsName').textContent=hs.n;
   $('#hsOwned').innerHTML=HOUSES.filter(h=>OWNED.has(h.id)).map(h=>`<button class="hs-chip" data-hsgo="${h.id}" aria-pressed="${h.id===curHouse}">${houseExterior(h)}<span>${h.n}${h.id===mainHouse?' ★':''}</span></button>`).join('');
   $('#hsMain').hidden=curHouse===mainHouse;
   const avg=Math.round(ROOMS.reduce((a,r)=>a+comfort(r),0)/ROOMS.length);
   $('#hsComfort').textContent=avg; $('#hsComfortBar').style.width=avg+'%';
   $('#hsRooms').innerHTML=ROOMS.map(r=>`<button role="tab" aria-selected="${r===room}" data-room-tab="${r}">${r}<span>쾌적 ${comfort(r)} · ${layout[r].length}개</span></button>`).join('');
+  if(window.HW_COHAB&&window.HW_COHAB.live()){ window.HW_COHAB.paintHouse() } else {
   $('#hsResCount').textContent=`${residents.length} / 4`;
   $('#hsRes').innerHTML=residents.map((r,i)=>`<div class="rs ${r.pending?'pending':''}"><div class="ph"><span>${i+1}</span></div><div><b>${esc(r.name)}</b><small>${r.pending?'초대 응답 대기…':r.role}</small></div>
-    ${i&&!r.pending?`<button class="btn sm ghost" data-unres="${i}">해제</button>`:''}</div>`).join('');
+    ${i&&!r.pending?`<button class="btn sm ghost" data-unres="${i}">해제</button>`:''}</div>`).join(''); }
+  { const nm=$('#hsName'); if(HSV&&nm) nm.textContent=`${HSV.nick||'동거인'}님의 집 · ${hs.n}`; const a=$('#hsAddr'); if(HSV&&a) a.textContent=`HOUSE · 함께 사는 집 · 보기 전용`; }
   $('#coDeco').setAttribute('aria-checked',coDeco);
   $('#hWall').innerHTML=wallSVG(room);
   const el=$('#room'); el.classList.toggle('deco',deco);
@@ -2417,7 +2422,7 @@ function buyHouse(id){
 }
 document.addEventListener('click',e=>{
   const t=e.target.closest('button'); if(!t) return; const d=t.dataset;
-  if(d.hsgo){ curHouse=d.hsgo; deco=false; palSel=null; fuSel=null; room=H().rooms[0]; if($('#estate').classList.contains('on')) close(); if(!$('#house').classList.contains('on')) go('house'); else renderHouse(); }
+  if(d.hsgo){ HSV=null; curHouse=d.hsgo; deco=false; palSel=null; fuSel=null; room=H().rooms[0]; if($('#estate').classList.contains('on')) close(); if(!$('#house').classList.contains('on')) go('house'); else renderHouse(); }
   else if(d.hsbuy) buyHouse(d.hsbuy);
   else if(d.intab){ inTab=d.intab; renderInterior() }
   else if(d.inapply){ decoOf(room)[inTab==='wall'?'wall':'floor']=d.inapply; renderInterior(); renderHouse(); toast('적용했습니다') }
@@ -2435,6 +2440,7 @@ function inviteCohab(name){
   setTimeout(()=>{ r.pending=false; addChat({ch:'whisper',w:name,t:'초대 고마워요! 오늘부터 같이 살아요 :)'}); toast(`${name}이(가) 동거를 수락했습니다`); refreshSocial() },1600);
 }
 function renderCohab(){
+  if(window.HW_COHAB&&window.HW_COHAB.live()){ $('#chList').innerHTML=window.HW_COHAB.listHTML(); return }
   const ok=PEOPLE.filter(p=>COHAB_OK.includes(p.type));
   $('#chList').innerHTML=ok.map(p=>{const live=residents.some(r=>r.name===p.name);return `<div class="rs"><div class="ph"><span>${esc(p.name.slice(0,1))}</span></div><div><b>${esc(p.name)}</b><small>「${p.type}」 · ♡${p.alv}</small></div>
     <button class="btn sm ${live?'ghost':'solid'}" data-cohab="${esc(p.name)}" ${live?'disabled':''}>${live?'동거 중':'초대'}</button></div>`}).join('')||'<span class="mono">조건을 만족하는 캐릭터가 없습니다</span>';
@@ -3187,6 +3193,7 @@ document.addEventListener('click',e=>{
   if(d.confirm){ ask(d.confirm==='title'?'타이틀로 돌아갑니다. 진행 중인 전투는 포기 처리됩니다.':'전투를 포기하고 협동 전투 화면으로 돌아갑니다. 보상은 받을 수 없습니다.',()=>go(d.confirm)); return }
   if(t.id==='cfOk'){ const fn=pending; pending=null; close(); fn&&fn(); return }
   if(t.id==='byOk'){ doBuy(); return }
+  if(t.id==='decoBtn'&&HSV){ toast('함께 사는 집은 집주인만 꾸밀 수 있어요 — 내 집 버튼을 누르면 내 집으로 돌아가요'); return }
   if(t.id==='decoBtn'){ deco=!deco; palSel=null; fuSel=null; if(!deco) toast('배치를 저장했습니다 (동거인에게도 반영)'); renderHouse(); return }
   if(t.id==='rotBtn'){ const o=layout[room][fuSel], b=FURN[o.f], r0=o.r!=null?(+o.r%4):(o.w!==b.w?1:0), r=(r0+1)%4, nw=r%2?b.h:b.w, nh=r%2?b.w:b.h; if(fits(o,o.x,o.y,nw,nh,o)){ o.r=r; o.w=nw; o.h=nh; renderHouse(); toast(`${o.f} — ${['정면','오른쪽','뒤','왼쪽'][r]} 방향`) } else toast('공간이 부족해 회전할 수 없습니다'); return }
   if(t.id==='stashBtn'){ layout[room].splice(fuSel,1); fuSel=null; renderHouse(); return }

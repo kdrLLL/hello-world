@@ -273,7 +273,7 @@ function relBody(v,inPop){
     ${v.rel==='약혼'?`<div class="hwrel-wed"><div><b>약혼 중</b><small>별빛 예배당에서 결혼식 날짜를 정하고 청첩장을 보내요</small></div><button class="btn solid sm" data-go="chapel">결혼식 준비하기</button></div>`:''}
     ${v.rel==='부부'?`<div class="hwrel-wed"><div><b>부부</b><small>두 사람은 결혼한 사이예요</small></div><button class="btn sm" data-go="chapel">별빛 예배당</button></div>`:''}
     <div class="rl-acts"><button class="btn solid" data-hwrelgreet="${esc(v.uid)}" ${v.greeted?'disabled':''}>${v.greeted?'오늘 인사 완료':'인사하기 (+10)'}</button>
-      <button class="btn" data-hcdm="${esc(v.uid)}" data-n="${esc(v.nick)}">1:1 대화</button><button class="btn" data-plprof="${esc(v.uid)}">프로필 · 선물</button>
+      <button class="btn" data-hcdm="${esc(v.uid)}" data-n="${esc(v.nick)}">1:1 대화</button>${window.HW_COHAB?window.HW_COHAB.relBtn(v):''}<button class="btn" data-plprof="${esc(v.uid)}">프로필 · 선물</button>
       ${v.on&&window.HW_TRADENET?`<button class="btn" data-hwreltrade="${esc(v.uid)}" data-n="${esc(v.nick)}">거래 신청</button>`:''}
       ${v.rel?`<button class="btn ghost" data-hwreltype="친구" data-u="${esc(v.uid)}">관계 해제</button>`:''}${inPop?`<button class="btn ghost" data-go="rel" data-hwrelsel="${esc(v.uid)}">관계 화면</button>`:''}</div>`;
 }

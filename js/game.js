@@ -445,9 +445,9 @@ function recipesHTML(kind=cfTab){
   const L=CF_LIST(kind), P=PROF[kind];
   const catBar=kind==='craft'?`<div class="cf-cats" role="group" aria-label="제작 분류">${CF_CATS.map(c=>{ const n=c==='전체'?L.length:L.filter(r=>cfCatOf(r)===c).length; return n?`<button class="${c===cfCat?'on':''}" data-cfcat="${c}">${c}<small>${n}</small></button>`:'' }).join('')}</div>`:'';
   return `${catBar}<div class="recipes">${L.map((r,i)=>{ if(kind==='craft'&&cfCat!=='전체'&&cfCatOf(r)!==cfCat) return ''; const [name,req]=r, need=P?r[2]:0, lk=P&&P.lv<need, ok=!lk&&canCraft(req);
-    const it=ITEM[name], have=INV[name]||0;
+    const it=ITEM[name], have=kind==='craft'&&r[2]&&FURN[r[2]]?FURN[r[2]].n:(INV[name]||0);
     const info=kind==='cook'&&it?` <span class="tag">${it.use}</span>`:kind==='jewel'&&it?.st?` <span class="tag">${Object.entries(it.st).map(([k,v])=>`${{atk:'공격',def:'방어',str:'근력',agi:'민첩',int:'지능',vit:'체력',luk:'행운'}[k]} +${v}`).join(' ')}</span>`:kind==='jewel'&&!it?` <span class="tag">${name==='상급 원석 감정'?'홍옥·비취':'자수정·청옥'} 원석 1개 (무작위)</span>`:(kind==='craft'&&r[2]?' <span class="tag">가구</span>':'');
-    return `<div class="rc ${lk?'lk':''}"><div class="ph"><span>IT</span></div>
+    return `<div class="rc ${lk?'lk':''} ${kind==='craft'&&r[2]&&FURN[r[2]]?'rc-furn':''}"><div class="ph"><span>${kind==='craft'&&r[2]&&FURN[r[2]]?'FURN:'+r[2]:'IT'}</span></div>
     <div><b>${name}${info}</b><small>${lk?`숙련도 Lv.${need} 필요`:reqHTML(req)}${P&&have?` · 보유 ${have}`:''}</small><small class="rc-desc">${esc(hwRcDesc(kind,name,r))}</small></div>
     <div class="rc-acts">${kind==='cook'&&have?`<button class="btn sm ghost" data-eat="${esc(name)}">먹기</button>`:''}<button class="btn sm ${ok?'solid':''}" data-craft="${kind}:${i}" ${ok?'':'disabled'}>${lk?'잠김':kind==='cook'?'요리':kind==='jewel'?(it?'세공':'감정'):'제작'}</button></div></div>`}).join('')}</div>`;
 }
@@ -482,7 +482,7 @@ function craft(kind,i){
   const r=CF_LIST(kind)[i]; if(!r) return; const [name,req]=r; const P=PROF[kind];
   if(P&&P.lv<r[2]) return; if(!canCraft(req)) return;
   Object.entries(req).forEach(([k,v])=>INV[k]-=v);
-  if(kind==='craft'){ let made=name; if(r[2]) FURN[r[2]].n++; else if(hwQable(name)){ ACTS.craft.exp+=12; levelCheck('craft'); hwCraftDice(name); window.HW_ev&&window.HW_ev('craft_craft',1,{item:name,gear:1}); return } else { const ex=/수액$/.test(made)&&window.HW_PX&&window.HW_PX.job&&window.HW_PX.job('연금술사')?1:0; INV[made]=(INV[made]||0)+1+ex; if(ex) toast('연금술사 — 하나 더 만들었어요'); window.HW_PX&&window.HW_PX.gotItems&&window.HW_PX.gotItems({[made]:1}) } ACTS.craft.exp+=12; levelCheck('craft'); toast(`${made} 제작 완료 (+1)`) }
+  if(kind==='craft'){ let made=name; if(r[2]) FURN[r[2]].n++; else if(hwQable(name)){ ACTS.craft.exp+=12; levelCheck('craft'); hwCraftDice(name); window.HW_ev&&window.HW_ev('craft_craft',1,{item:name,gear:1}); return } else { const ex=/수액$/.test(made)&&window.HW_PX&&window.HW_PX.job&&window.HW_PX.job('연금술사')?1:0; INV[made]=(INV[made]||0)+1+ex; if(ex) toast('연금술사 — 하나 더 만들었어요'); window.HW_PX&&window.HW_PX.gotItems&&window.HW_PX.gotItems({[made]:1}) } ACTS.craft.exp+=12; levelCheck('craft'); toast(r[2]&&FURN[r[2]]?`${made} 제작 완료 — 하우징 › 꾸미기 보관함에 1개 (보유 ${FURN[r[2]].n})`:`${made} 제작 완료 (+1)`) }
   else{
     let got=name;
     if(kind==='jewel'&&!ITEM[name]) got=name==='상급 원석 감정'?(Math.random()<.5?'홍옥 원석':'비취 원석'):(Math.random()<.55?'자수정 원석':'청옥 원석');
@@ -3337,6 +3337,18 @@ Object.assign(ITEM,{
  '따뜻한 코코아':{cat:'요리',eat:45,use:'스태미나 +45',d:'마시멜로를 띄운 진한 코코아. 크리스마스 한정.',price:90},
  '눈꽃 머리핀':{cat:'장비',slot:'acc',st:{luk:3,int:3},d:'녹지 않는 눈꽃 모양 머리핀. 크리스마스 한정.',price:1200}
 });
+/* ---------- v19 가구 제작: [이름, 재료, 가구 키] — 제작 › 「가구」 분류에 나오고, 만들면 하우징 보관함에 1개 추가 ---------- */
+RECIPES.push(
+ ['의자',{'목재':2},'의자'],['방석',{'밀':3,'밧줄':1},'방석'],['협탁',{'목재':3},'협탁'],['고양이 침대',{'목재':2,'밀':2},'고양이 침대'],
+ ['화분',{'목재':1,'약초':1},'화분'],['조명',{'구리광석':2,'석탄':1},'조명'],['식탁',{'목재':6,'철광석':1},'식탁'],['책상',{'목재':5,'철광석':1},'책상'],
+ ['벤치',{'목재':4,'철광석':2},'벤치'],['화단',{'목재':3,'약초':2},'화단'],['책장',{'목재':6},'책장'],['옷장',{'목재':7,'철광석':1},'옷장'],
+ ['장식장',{'목재':6,'은광석':1},'장식장'],['침대',{'목재':6,'밀':4,'밧줄':1},'침대'],['소파',{'목재':5,'밀':5,'밧줄':2},'소파'],
+ ['러그',{'밀':6,'밧줄':2},'러그'],['원형 러그',{'밀':5,'밧줄':2},'원형 러그'],['액자',{'목재':2,'구리광석':1},'액자'],['벽시계',{'목재':2,'구리광석':2,'철광석':1},'벽시계'],
+ ['벽 선반',{'목재':3,'철광석':1},'벽 선반'],['커튼 창',{'목재':3,'밀':4},'커튼 창'],['거울',{'은광석':2,'목재':2},'거울'],['벽걸이 화분',{'목재':1,'약초':1,'밧줄':1},'벽걸이 화분'],
+ ['깃발 장식',{'밀':3,'밧줄':1},'깃발 장식'],['괘종시계',{'목재':5,'금광석':1,'구리광석':2},'괘종시계'],['어항',{'은광석':2,'구리광석':2},'어항'],
+ ['나무',{'목재':3,'비료':2},'나무'],['우물',{'철광석':4,'목재':4,'밧줄':2},'우물'],['벽난로',{'철광석':6,'석탄':4},'벽난로'],
+ ['TV',{'철광석':4,'구리광석':4,'석탄':2},'TV'],['피아노',{'목재':10,'금광석':2,'은광석':2},'피아노']
+);
 /* ---------- v19 보스 희귀 광석 · 보스 재료 장비 ---------- */
 Object.assign(ITEM,{
  '아르케 핵석':{cat:'재료',d:'수호종 아르케의 등껍질 안쪽에서 자란 광석. 아직 천천히 맥박이 뛰어요.',price:780},

@@ -86,21 +86,33 @@ function cancelInvite(){ const I=D.inv; if(!I) return; clearTimeout(I.t); gsend(
 function openSession(s){
   D.sess={...s,st:null}; D.rw=false;
   D.ch=HW.sb.channel('hw-duo-s-'+s.sid,{config:{broadcast:{self:false}}});
-  D.ch.on('broadcast',{event:'st'},({payload:p})=>{ if(!isHost()&&p.from===D.sess.host){ D.sess.st=p.st; onState() } })
-      .on('broadcast',{event:'act'},({payload:p})=>{ if(isHost()&&p.from===D.sess.peer.uid) apply(p.from,p.a||{}) })
-      .on('broadcast',{event:'hi'},({payload:p})=>{ if(isHost()&&p.from===D.sess.peer.uid){ D.sess.peerInfo=p.info||{}; if(!D.sess.st) init(); else push() } })
+  /* 연동 안정화: 상태에 순번(seq)을 붙여 늦게 온 옛 상태는 버림 · 방장은 2초마다 현재 상태를 다시 보냄 ·
+     게스트는 6초 넘게 상태를 못 받으면 다시 요청 · 같은 판정이 다시 와도 방장이 현재 상태로 답함 */
+  D.ch.on('broadcast',{event:'st'},({payload:p})=>{ if(!D.sess||isHost()||p.from!==D.sess.host||!p.st) return; D.sess.seen=Date.now(); D.sess.gotAt=Date.now();
+        if(D.sess.st&&p.st.gid===D.sess.st.gid&&(p.st.seq||0)<(D.sess.st.seq||0)) return;
+        if(D.sess.st&&p.st.gid!==D.sess.st.gid){ D.rw=false; resetTiming() }     /* 「한 번 더」로 새 판 — 게스트도 보상을 다시 받을 수 있게 */
+        const same=D.sess.st&&JSON.stringify(D.sess.st)===JSON.stringify(p.st); D.sess.st=p.st; if(!same) onState() })
+      .on('broadcast',{event:'act'},({payload:p})=>{ if(!D.sess||!isHost()||p.from!==D.sess.peer.uid) return; D.sess.seen=Date.now(); const n0=D.sess.pushN||0; apply(p.from,p.a||{}); if((D.sess.pushN||0)===n0) beat() })
+      .on('broadcast',{event:'hi'},({payload:p})=>{ if(!D.sess||!isHost()||p.from!==D.sess.peer.uid) return; D.sess.seen=Date.now(); D.sess.peerInfo=p.info||{}; if(!D.sess.st) init(); else beat() })
+      .on('broadcast',{event:'ping'},({payload:p})=>{ if(D.sess&&p.from===D.sess.peer.uid) D.sess.seen=Date.now() })
       .on('broadcast',{event:'bye'},({payload:p})=>{ if(p.from===D.sess.peer.uid){ say(`${D.sess.peer.nick}님이 나갔어요`); endSession(true) } })
       .subscribe(st=>{ if(st==='SUBSCRIBED'&&!isHost()) ssend('hi',{info:myInfo()}) });
+  D.sess.seen=Date.now(); D.sess.hb=0;
   clearInterval(D.tick); D.tick=setInterval(()=>{ if(!D.sess) return;
-    if(!HW.isOnline(D.sess.peer.uid)){ D.sess.lost=(D.sess.lost||0)+1; if(D.sess.lost>4){ say(`${D.sess.peer.nick}님의 접속이 끊겼어요`); endSession(true) } } else D.sess.lost=0;
-    if(isHost()&&D.sess.st){ hostTick(); } if(!isHost()&&!D.sess.st) ssend('hi',{info:myInfo()}) },1000);
+    /* 접속 확인: 접속 표시(presence)도 없고 20초 동안 상대 메시지도 없을 때만 끝냄 (잠깐 끊기는 것으로는 안 끝남) */
+    const quiet=Date.now()-(D.sess.seen||0);
+    if(!HW.isOnline(D.sess.peer.uid)&&quiet>20000){ say(`${D.sess.peer.nick}님의 접속이 끊겼어요`); endSession(true); return }
+    if(isHost()&&D.sess.st){ const n0=D.sess.pushN||0; hostTick(); if(++D.sess.hb%2===0&&(D.sess.pushN||0)===n0) beat() }
+    if(!isHost()){ if(!D.sess.st) ssend('hi',{info:myInfo()}); else if(!D.sess.st.over&&Date.now()-(D.sess.gotAt||0)>6000){ D.sess.gotAt=Date.now(); ssend('hi',{info:myInfo()}) } }
+    if(!isHost()&&D.sess.st) ssend('ping',{}) },1000);
   render();
 }
 function endSession(remote){
   if(!D.sess) return; if(!remote) ssend('bye',{});
   try{ HW.sb.removeChannel(D.ch) }catch(e){} D.ch=null; D.sess=null; clearInterval(D.tick); stopTiming(); render();
 }
-function push(){ if(isHost()&&D.sess&&D.sess.st){ ssend('st',{st:D.sess.st}); onState() } }
+function push(){ if(isHost()&&D.sess&&D.sess.st){ D.sess.st.seq=(D.sess.st.seq||0)+1; D.sess.pushN=(D.sess.pushN||0)+1; ssend('st',{st:D.sess.st}); onState() } }
+function beat(){ if(isHost()&&D.sess&&D.sess.st) ssend('st',{st:D.sess.st}) }      /* 화면은 그대로 두고 상대에게 현재 상태만 다시 보냄 */
 function act(a){ if(!D.sess) return; if(isHost()) apply(me(),a); else ssend('act',{a}) }
 function myInfo(){ let bon=0; try{ const c=API.tbCtx(), v=k=>(c.stat[k]||0)+(c.eq[k]||0); bon=Math.min(5,Math.floor(Math.max(v('str'),v('int'),v('agi'))/5)) }catch(e){} return {bon,nick:myNick()} }
 function onState(){ const st=D.sess&&D.sess.st; if(!st) return; if(st.over&&!D.rw){ D.rw=true; reward(st) } render() }
@@ -108,7 +120,7 @@ function onState(){ const st=D.sess&&D.sess.st; if(!st) return; if(st.over&&!D.r
 /* ---------------- 방장: 초기화 · 적용 ---------------- */
 function init(){
   const S=D.sess, h=me(), g=S.peer.uid, both=[h,g];
-  const base={k:S.kind,h,g,names:{[h]:myNick(),[g]:(S.peerInfo&&S.peerInfo.nick)||S.peer.nick},over:false,log:[]};
+  const base={gid:Date.now().toString(36)+Math.random().toString(36).slice(2,6),seq:0,k:S.kind,h,g,names:{[h]:myNick(),[g]:(S.peerInfo&&S.peerInfo.nick)||S.peer.nick},over:false,log:[]};
   const mk={
     duel:()=>({hp:{[h]:100,[g]:100},turn:Math.random()<.5?h:g,b:{[h]:{},[g]:{}},cd:{[h]:0,[g]:0},bon:{[h]:myInfo().bon,[g]:(S.peerInfo||{}).bon||0},last:null}),
     cook:()=>({sc:{[h]:[],[g]:[]}}),

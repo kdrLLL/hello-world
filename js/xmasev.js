@@ -178,8 +178,9 @@ let mq=false; new MutationObserver(()=>{ if(mq) return; mq=true; requestAnimatio
 mount();
 /* 이벤트 기간 첫 접속 때 하루 한 번 창을 띄워 출석을 알림 (로그인 화면 · 튜토리얼 중엔 띄우지 않음) */
 (function pop(n){ setTimeout(()=>{ try{ if(!active()||rec().ci[kday()]) return; const k='hw-xmev26-pop-'+kday(); if(localStorage.getItem(k)) return;
-  const busy=document.body.dataset.screen!=='lobby'||document.querySelector('#hwGate:not([hidden]),#hwTut:not([hidden]),.hw-loot:not([hidden]),#hwInvPick:not([hidden])')||(window.HW_INVPICK&&window.HW_INVPICK.open)||!(HW&&HW.user);
-  if(busy){ if(n<40) pop(n+1); return }      /* 로비에 있을 때만 (전투 · 다른 창이 떠 있으면 기다림) */
+  const tut=window.HW_TUT&&!window.HW_TUT.get().done, ntp=document.querySelector('#hwNtPop:not([hidden])');
+  const busy=tut||ntp||document.body.classList.contains('hw-tut-on')||document.body.dataset.screen!=='lobby'||document.querySelector('#hwGate:not([hidden]),.hw-tut:not([hidden]),.hw-loot:not([hidden]),#hwInvPick:not([hidden])')||(window.HW_INVPICK&&window.HW_INVPICK.open)||!(HW&&HW.user);
+  if(busy){ if(n<600) pop(n+1); return }      /* 튜토리얼이 끝나고 로비에 있을 때만 (튜토리얼 · 공지 · 전투 · 다른 창이 떠 있으면 기다림) */
   localStorage.setItem(k,'1'); open('home') }catch(e){} },n?3000:4000) })(0);
 
 window.HW_XMEV={open,close,active,shop:SHOP,get currency(){ return have() }};

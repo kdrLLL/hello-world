@@ -54,9 +54,9 @@ function check(force){
   const el=$('#hwNtPop');
   if(el&&!el.hidden){ if(el.dataset.k===k) show(p); return }   /* 열려 있으면 내용만 갱신 */
   if(!force&&seenSet().has(k)) return;
-  /* 튜토리얼·전투 중에는 끝날 때까지 미룸 */
+  /* 튜토리얼(아직 안 끝낸 신규 유저 포함)·전투 중에는 끝날 때까지 미룸 */
   const scr=document.body.dataset.screen;
-  if(scr==='battle'||document.querySelector('.hw-tut:not([hidden]),#hwTut:not([hidden])')){ clearTimeout(T); T=setTimeout(()=>check(force),5000); return }
+  if(scr==='battle'||document.body.classList.contains('hw-tut-on')||(window.HW_TUT&&!window.HW_TUT.get().done)||document.querySelector('.hw-tut:not([hidden]),#hwTut:not([hidden]),#hwXmEv:not([hidden])')){ clearTimeout(T); T=setTimeout(()=>check(force),5000); return }
   show(p);
 }
 

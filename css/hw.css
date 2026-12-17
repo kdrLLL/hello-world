@@ -1642,3 +1642,6 @@ html.th-xmas .co-item .ph:has(.co-cr){filter:none}
   .tb-side .tb-log{max-height:84px}
   .tb-dmg div:nth-of-type(n+3){display:none}
 }
+/* v20b · 지도 탭 지표 관측소: 성도 미리보기 */
+.hwmap-chart{background:#0a0f24;border:1px solid #1d2a55;padding:6px;margin:8px 0}
+.hwmap-chart .sc-svg{max-width:100%}

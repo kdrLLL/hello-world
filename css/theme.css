@@ -245,6 +245,7 @@ html.th-xmas .ex-radio{border-left:3px solid #dcc9a2;background:rgba(220,201,162
 html.th-xmas .xp-mem.me{border-color:var(--blue,#ae2128)}
 html.th-xmas .dm-top li em{background:var(--blue,#ae2128)}
 html.th-xmas .duo-exmap i.done{background:#dcc9a2;border-color:#dcc9a2}
+html.th-xmas .hwmap-chart{background:#22110e;border:1px solid #46181a}
 
 /* ---------------------------------------------------------------
    2부 — 손으로 만든 크리스마스 테마

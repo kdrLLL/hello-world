@@ -388,7 +388,7 @@ document.addEventListener('click',e=>{ const b=e.target.closest('[data-maint]');
 /* =====================================================
    게임 스크립트 로드
 ===================================================== */
-const HW_VER='12171424';   /* 새 버전을 올리면 이 값이 바뀌어 브라우저가 예전 파일을 쓰지 않음 */
+const HW_VER='12171427';   /* 새 버전을 올리면 이 값이 바뀌어 브라우저가 예전 파일을 쓰지 않음 */
 function loadScript(src){ return new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=src+(src.includes('?')?'&':'?')+'v='+HW_VER; s.onload=res; s.onerror=()=>rej(new Error(src+' 로드 실패')); document.body.appendChild(s) }) }
 function loadCss(href){ if($(`link[href="${href}"]`)) return; const l=document.createElement('link'); l.rel='stylesheet'; l.href=href; document.head.appendChild(l) }
 

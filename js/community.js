@@ -336,7 +336,7 @@ async function sendGift(f){
   API.addItems(neg); if(g) API.addGold(-g);                         /* 먼저 빼 두고, 실패하면 돌려줌 */
   try{ const r=await rpc('hw_gift_send',{p_to:uid,p_gold:g,p_items:items,p_msg:f.m.value.trim()||null});
     if(!r||!r.ok){ API.addItems(items); if(g) API.addGold(g); btn.disabled=false; return say(GIFT_MSG[r&&r.reason]||'보낼 수 없어요') }
-    window.HW_ev('gift',1); say('선물을 보냈어요!'); window.SFX&&window.SFX('ok'); save(); $('#plGiftBox').innerHTML='<p class="pl-mut">선물을 보냈어요. 상대의 우편함에 도착했습니다.</p>' }
+    window.HW_ev('gift',1); say(window.HW_FRIENDS&&window.HW_FRIENDS.rel&&window.HW_FRIENDS.rel(uid)==='friend'?'선물을 보냈어요! 친밀도가 올랐어요 (+20~30 · 같은 친구에게 하루 3번까지)':'선물을 보냈어요!'); setTimeout(()=>window.HW_FRIENDS&&window.HW_FRIENDS.reload&&window.HW_FRIENDS.reload(),800); window.SFX&&window.SFX('ok'); save(); $('#plGiftBox').innerHTML='<p class="pl-mut">선물을 보냈어요. 상대의 우편함에 도착했습니다.</p>' }
   catch(e){ API.addItems(items); if(g) API.addGold(g); btn.disabled=false; say('실패: '+(e.message||e)) }
 }
 /* 받은 선물 → 게임 우편함 (받기를 누르면 서버에서 한 번만 지급) */

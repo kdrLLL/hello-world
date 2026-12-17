@@ -498,7 +498,7 @@ async function syncImg(){
   try{
     const {data,error}=await HW.sb.from('hw_profiles').select('img').eq('user_id',HW.user.id).maybeSingle(); if(error) throw error;
     const srv=data&&data.img||null, loc=window.HW_CHARIMG||null;
-    if(!loc){ IMGST.st=srv?'ok':'none'; paintShare(); return }
+    if(!loc){ if(srv&&API.setCharImg){ API.setCharImg(srv) } IMGST.st=srv?'ok':'none'; paintShare(); return }   /* 다른 기기에서 올린 이미지를 이 브라우저로 */
     const small=await shrink(loc);
     if(srv&&srv===small){ IMGST.st='ok'; paintShare(); return }
     await uploadImg(loc,true);

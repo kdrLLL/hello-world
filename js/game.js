@@ -3029,6 +3029,7 @@ window.HW_API={
   mails:MAILS, refreshMail(){ renderMailBadge(); if($('#mail').classList.contains('on')) renderMail() },
   addGold(n){ WALLET.gold=Math.max(0,WALLET.gold+(+n||0)); renderWallet() }, stories:()=>ST_ALL.map(e=>({id:e.id,type:e.type,ch:e.ch,lock:e.chLock,t:e.t})), coopNames:()=>COOP.map(c=>c.n),
   farmFig:()=>hwFarmFig(), closeAll:()=>closeAll(), get coSel(){ return coSel }, qName:(b,q)=>hwQName(b,q),
+  setCharImg:u=>{ CHARIMG=u||null; window.HW_CHARIMG=CHARIMG; try{ if(u) localStorage.setItem('hw-charimg',u) }catch(e){} try{ renderCiSlot() }catch(e){} window.HW_refreshArt&&window.HW_refreshArt() },
   setMyRole:r=>{ if(!['탱커','딜러','서포터'].includes(r)) return; party[0].role=r; hwChLv(); try{ renderLobbyParty() }catch(e){} try{ if(document.getElementById('coop').classList.contains('on')) renderCoop() }catch(e){} },
   tbCtx:()=>({co:coSel,coop:COOP[coSel],loadout:[...LOADOUT],db:SKILL_DB,dodge:DODGE,sklv:{...SKLV},tree:TREE,stat:{...STAT},eq:eqBonus(),name:(party[0].name||'').replace(/ \(나\)$/,''),role:party[0].role,lv:window.HW_PX?window.HW_PX.lv:party[0].lv,look:window.HW_LOOK&&window.HW_LOOK.get?window.HW_LOOK.get():null,party:party.slice(1).filter(Boolean)}),
   tbWin:()=>{ inBattle=true; boss=.5; hitBoss(1,false,true) },

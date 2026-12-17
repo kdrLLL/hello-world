@@ -388,7 +388,7 @@ document.addEventListener('click',e=>{ const b=e.target.closest('[data-maint]');
 /* =====================================================
    게임 스크립트 로드
 ===================================================== */
-const HW_VER='12171907';   /* 새 버전을 올리면 이 값이 바뀌어 브라우저가 예전 파일을 쓰지 않음 */
+const HW_VER='12172040';   /* 새 버전을 올리면 이 값이 바뀌어 브라우저가 예전 파일을 쓰지 않음 */
 function loadScript(src){ return new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=src+(src.includes('?')?'&':'?')+'v='+HW_VER; s.onload=res; s.onerror=()=>rej(new Error(src+' 로드 실패')); document.body.appendChild(s) }) }
 function loadCss(href){ if($(`link[href="${href}"]`)) return; const l=document.createElement('link'); l.rel='stylesheet'; l.href=href; document.head.appendChild(l) }
 /* 새 버전 알림 — 3분마다(그리고 탭으로 돌아올 때) index.html을 다시 받아 hw-core.js?v= 버전이 바뀌었으면 새로고침 안내를 띄움 */
@@ -837,6 +837,7 @@ async function boot(){
     await loadScript('js/noticepop.js').catch(e=>console.warn('[HW] 공지 알림 스크립트 로드 실패',e));
     await loadScript('js/invpick.js').catch(e=>console.warn('[HW] 작은 인벤토리 창 로드 실패',e));
     await loadScript('js/xmasev.js').catch(e=>console.warn('[HW] 크리스마스 이벤트 로드 실패',e));
+    await loadScript('js/expedition.js').catch(e=>console.warn('[HW] 원정 · 구조 · 누적 데미지 로드 실패',e));
     updWatch();
     await loadScript('js/tutorial.js').catch(e=>console.warn('[HW] 튜토리얼 스크립트 로드 실패',e));
     HW.text.setAll(HW.content.texts);

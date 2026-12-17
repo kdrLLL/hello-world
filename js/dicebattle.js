@@ -56,10 +56,14 @@ const PAT={
   thorn:{n:'가시 덩굴',d:[16,22],hits:3,ex:1,h:'단일 3연타 · 회피 가능'},
   doom:{n:'종말의 개화',d:[50,64],all:1,nod:1,p2:1,ex:1,h:'전체 · 회피 불가 · 치명적! — 시전 차단하거나 방어'},
   blizzard:{n:'눈보라',d:[8,12],all:1,sp:15,xm:1,h:'전체 · SP 감소'},
-  antler:{n:'뿔 돌진',d:[30,40],xm:1,h:'강력! 회피 · 방어 · 시전 차단'}
+  antler:{n:'뿔 돌진',d:[30,40],xm:1,h:'강력! 회피 · 방어 · 시전 차단'},
+  /* 폭주 패턴 (rescue 보스 · 2명 이상일 때) — 감금 · 행동 불능은 동료가 회복 · 버프를 걸어 줘야 풀림 */
+  jail:{n:'백화 감옥',d:[6,10],jail:1,rx:1,h:'단일 · 감금 — 동료의 회복 · 버프로만 풀려요'},
+  stun:{n:'폭주 충격파',d:[12,18],stun:2,rx:1,h:'단일 · 행동 불능 2턴 — 동료가 회복하면 바로 풀려요'},
+  rampage:{n:'폭주',d:[18,26],all:1,nod:1,rx:1,p2:1,h:'전체 · 회피 불가 — 폭주 중에는 감금이 잦아져요'}
 };
 /* 이 보스가 쓰는 패턴: pats가 있으면 그것만 · 극한 보스는 전용 패턴 추가 · 크리스마스 보스는 전용 패턴 추가 */
-const patOk=(k,c)=>{ const p=PAT[k]; c=c||{}; if(Array.isArray(c.pats)&&c.pats.length) return c.pats.includes(k); if(p.ex) return !!c.extreme; if(p.xm) return c.event==='xmas'; return true };
+const patOk=(k,c)=>{ const p=PAT[k]; c=c||{}; if(p.rx) return !!c.rescue&&!!S&&(S.n||1)>1; if(Array.isArray(c.pats)&&c.pats.length) return c.pats.includes(k); if(p.ex) return !!c.extreme; if(p.xm) return c.event==='xmas'; return true };
 const MODS={rage:{n:'광폭',d:'보스 피해 +20%'},regen:{n:'재생',d:'보스가 매 라운드 체력 2% 회복'},shell:{n:'강철 껍질',d:'보스가 받는 피해 -15%'},spore:{n:'포자 폭풍',d:'백화 포자를 자주 쓰고 중독이 4턴'}};
 
 let S=null, CTX=null;
@@ -100,7 +104,7 @@ function start(co){
   const mhp=Math.round((80+stat('vit')*10)*(role==='탱커'?1.15:1)), msp=Math.round(60+stat('int')*6);
   const others=coop?(CTX.party||[]).filter(p=>p&&p.uid):[];
   const order=coop?[N.leader,...[me,...others.map(p=>p.uid)].filter(u=>u!==N.leader)].filter((u,i,a)=>a.indexOf(u)===i):[me];
-  S={active:true,co,coop,lead,order,idx:0,round:1,cur:null,
+  S={active:true,co,coop,lead,order,idx:0,round:1,cur:null,dmgBy:{},
      me:{hp:mhp,mhp,sp:msp,msp,ult:Math.min(100,plv('p_start')*10),cd:{},buff:{},down:false,role},
      ally:Object.fromEntries(others.map(p=>[p.uid,{name:p.name,lv:p.lv,role:p.role||'딜러',look:p.look,hp:100,mhp:100,sp:100,msp:100,down:false}])),
      bossMax:Math.round((CTX.coop.hp||100)*100),boss:0,tele:null,cancel:false,slow:0,taunt:null,hit:0,total:0,
@@ -113,7 +117,7 @@ function start(co){
   if(co===5&&window.HW_PX&&window.HW_PX.dailyTry) window.HW_PX.dailyTry();
   build(); render();
   log(`${CTX.coop.n} 전투 시작${coop?' — 협동: 각자 차례대로 턴을 진행해요':''}`,'sys');
-  if(job.c) log(`직업 · ${job.c} Lv.${job.clv}`,'sys');
+  if(job.c) log(`직업 · ${window.HW_JOBNAME?window.HW_JOBNAME(job.c):job.c} Lv.${job.clv}`,'sys');
   if(CTX.coop.duo) log('듀오 던전 — 상대에게 스킬·수액을 쓰면 「유대」: 그 사람이 받는 다음 피해 50% 감소','sys');
   if(coop) log('같은 라운드에 한 명은 공격, 다른 한 명은 지원 스킬을 쓰면 「합동 기술」 발동','sys');
   if(S.mod) log(`오늘의 변이 · ${MODS[S.mod].n}: ${MODS[S.mod].d}`,'sys');
@@ -149,11 +153,16 @@ function nextTurn(){            /* 파티장(또는 솔로)만 호출 */
 }
 function onTurn(who){
   S.cur=who; S.sel=null; S.extra=false;
+  if(S.coop&&who!==meId()&&who!=='boss'&&window.HW_SCRIPT&&Math.random()<.35){ const l=window.HW_SCRIPT.battle(who,nameOf(who)); if(l) log(l,'talk') }
   if(who===meId()) myTurnStart();
   render();
 }
 function myTurnStart(){
   const M=S.me, b=M.buff;
+  if(b.jail||b.stun>0){                                   /* 감금 · 행동 불능: 이번 턴은 버티기 */
+    const j=!!b.jail; if(!j) b.stun--; else if(Math.random()<.15){ b.jail=0; float('me','탈출!','gold'); log('스스로 감옥을 부쉈어요!','sys') }
+    if(j?b.jail:true){ S.locked=true; banner(j?'JAILED':'STUNNED',j?'감금 — 동료를 기다려요':'행동 불능 — 이번 턴은 움직일 수 없어요'); sendHp(); render(); setTimeout(()=>{ S.locked=false; endMyTurn() },1500); return }
+  }
   for(const k in M.cd) M.cd[k]=Math.max(0,M.cd[k]-1);
   M.sp=Math.min(M.msp,M.sp+Math.round(M.msp*(.1+plv('p_breath')*.03+(M.role==='서포터'?.05:0))));
   if(b.regen>0){ const v=Math.round(M.mhp*.06*(b.regenMul||1)); heal(v,'재생'); b.regen-- }
@@ -175,7 +184,7 @@ function pickPat(){
   const p2=S.boss<=S.bossMax*.5;
   const pool=Object.entries(PAT).filter(([k,p])=>(p2||!p.p2)&&patOk(k,CTX&&CTX.coop)); if(!pool.length) pool.push(['slam',PAT.slam]);
   const w=pool.map(([k,p])=>(k==='spore'&&S.mod==='spore'?4:k==='regen'?.6:k==='charge'?.9:1)*(p.all?1+.3*((S.n||1)-1):1));
-  w.forEach((x,i)=>{ if(pool[i][0]==='doom') w[i]=1.4 }); let r=Math.random()*w.reduce((a,b)=>a+b,0); for(let i=0;i<pool.length;i++){ if((r-=w[i])<0) return {k:pool[i][0],...pool[i][1]} }
+  w.forEach((x,i)=>{ if(pool[i][0]==='doom') w[i]=1.4; if(PAT[pool[i][0]].rx) w[i]=S.boss<=S.bossMax*.4?2.2:.7 });   /* 체력 40% 아래 = 폭주: 감금 · 행동 불능이 잦아짐 */ let r=Math.random()*w.reduce((a,b)=>a+b,0); for(let i=0;i<pool.length;i++){ if((r-=w[i])<0) return {k:pool[i][0],...pool[i][1]} }
   return {k:'slam',...PAT.slam};
 }
 async function bossTurn(){       /* 파티장(또는 솔로)만 */
@@ -218,6 +227,8 @@ async function applyBoss(m){
     weakHit=!!m.weak; for(let h=0;h<hits;h++){ hurtMe(P,m.face); await sleep(320) } weakHit=false;
     if(P.sp){ S.me.sp=Math.max(0,S.me.sp-P.sp); float('me',`SP -${P.sp}`,'bad') }
     if(P.pois&&!S.me.down){ S.me.buff.pois=S.mod==='spore'?4:P.pois; float('me','중독!','bad') }
+    if(P.jail&&!S.me.down&&S.n>1){ S.me.buff.jail=1; float('me','감금!','bad'); log('백화 감옥에 갇혔어요 — 동료가 회복 · 버프를 걸어 줘야 풀려요','bad') }
+    if(P.stun&&!S.me.down&&S.n>1){ S.me.buff.stun=P.stun; float('me','행동 불능!','bad'); log(`행동 불능 ${P.stun}턴 — 동료가 회복해 주면 바로 풀려요`,'bad') }
     sendHp();
   }
   await sleep(500);
@@ -289,6 +300,7 @@ function select(k){
   S.sel=S.sel===k&&k!=='item'?null:k; S.itemOpen=k==='item'; if(!S.target||!alive(S.target)) S.target=meId(); SFX('tap'); render();
 }
 async function act(k,itemName){
+  if(S&&S.locked) return;
   const why=canUse(k); if(why){ toast(why); return }
   const s=skDef(k), M=S.me; S.busy=true; S.sel=null; S.itemOpen=false;
   const toAll=isAllOk(k)&&S.coop&&S.target==='*';
@@ -404,7 +416,7 @@ function setSlow(v){ S.slow=v; if(S.coop&&!S.lead) net({t:'fx',k:'slow',v}) }
 function setTaunt(){ S.taunt={uid:meId(),turns:2}; if(S.coop) net({t:'fx',k:'taunt'}) }
 function dealBoss(d,tag,silentHit){
   if(!S||!S.active||S.boss<=0) return;
-  S.boss=Math.max(0,S.boss-d); S.total+=d; if(!silentHit) S.hit++;
+  S.boss=Math.max(0,S.boss-d); S.total+=d; if(!silentHit) S.hit++; S.dmgBy[meId()]=(S.dmgBy[meId()]||0)+d;
   float('boss',`-${fmt(d)}${tag?' '+tag:''}`,tag==='치명타!'?'crit':'');
   shake('boss'); SFX(tag==='치명타!'?'crit':'hit');
   if(S.coop) net({t:'dmg',d,hit:silentHit?0:1});
@@ -421,6 +433,8 @@ function bossDead(){
 function win(){
   if(!S||!S.active) return; S.active=false; render();
   banner('VICTORY',`${CTX.coop.n} 처치! · TOTAL ${fmt(S.total)}`);
+  { const ids=S.coop?S.order:[meId()]; window.HW_TBDMG={co:S.co,list:ids.map(u=>({n:nameOf(u),d:Math.round(S.dmgBy[u]||0),me:u===meId()})).sort((a,b)=>b.d-a.d)};
+    window.HW_DMGNET&&window.HW_DMGNET.add(Math.round(S.dmgBy[meId()]||0),CTX.coop.n) }
   if(S.co===5) dailyReward();
   setTimeout(()=>{ try{ API.tbWin() }catch(e){ console.error(e) } },600);
 }
@@ -439,7 +453,7 @@ function dailyReward(){
 
 /* ---------------- 네트워크 (협동) ---------------- */
 function net(p){ if(S&&S.coop&&NET()&&NET().tbSend) NET().tbSend(p) }
-function sendHp(){ if(!S) return; const M=S.me; net({t:'hp',hp:M.hp,mhp:M.mhp,sp:M.sp,msp:M.msp,down:M.down,look:CTX.look,lv:CTX.lv}) }
+function sendHp(){ if(!S) return; const M=S.me; net({t:'hp',hp:M.hp,mhp:M.mhp,sp:M.sp,msp:M.msp,down:M.down,look:CTX.look,lv:CTX.lv,jail:M.buff.jail?1:0,stun:M.buff.stun||0}) }
 function nameOf(u){ return u===meId()?CTX.name:(S.ally[u]&&S.ally[u].name)||'파티원' }
 function onNet(p){
   if(!S||!S.coop) return;
@@ -451,12 +465,13 @@ function onNet(p){
     case 'turn': if(from!==S.order[0]&&!S.lead) break; S.round=p.round; S.cancel=!!p.cancel; S.tele=p.tele?{k:p.tele,...PAT[p.tele]}:null; setTele(S.tele); onTurn(p.who); break;
     case 'done': if(S.lead&&from===S.cur){ clearTimeout(S.timer); nextTurn() } break;
     case 'act': if(S.lead&&p.cat) (S.rc=S.rc||{})[from]=p.cat; banner(p.n&&p.faces?'ALLY':'ALLY ITEM',`${nameOf(from)} · ${p.n}`); if(p.faces) showDice(p.faces,null,null,nameOf(from)); { const f=$(`.tb-fig[data-u="${CSS.escape(from)}"]`); f&&f.classList.remove('lunge'); void (f&&f.offsetWidth); f&&f.classList.add('lunge') } break;
-    case 'dmg': if(S.active&&S.boss>0){ S.boss=Math.max(0,S.boss-p.d); S.total+=p.d; if(p.hit) S.hit++; float('boss',`-${fmt(p.d)}`,''); shake('boss'); render(); if(S.boss<=0) bossDead() } break;
+    case 'dmg': if(S.active&&S.boss>0){ S.boss=Math.max(0,S.boss-p.d); S.total+=p.d; S.dmgBy[from]=(S.dmgBy[from]||0)+p.d; if(p.hit) S.hit++; float('boss',`-${fmt(p.d)}`,''); shake('boss'); render(); if(S.boss<=0) bossDead() } break;
     case 'bhp': if(from===S.order[0]&&!S.lead){ S.boss=p.v; render() } break;
-    case 'hp': Object.assign(A,{hp:p.hp,mhp:p.mhp,sp:p.sp,msp:p.msp,down:!!p.down}); if(p.look) A.look=p.look; if(p.lv) A.clv=p.lv; render(); if(S.lead&&S.order.every(u=>!alive(u))) setTimeout(()=>lose(true),900); break;
+    case 'hp': { const was=!!(A.jail||A.stun); Object.assign(A,{hp:p.hp,mhp:p.mhp,sp:p.sp,msp:p.msp,down:!!p.down,jail:!!p.jail,stun:+p.stun||0}); if(!was&&(A.jail||A.stun)) log(`${nameOf(from)}님이 ${A.jail?'감금':'행동 불능'}! 회복 · 버프 스킬을 ${nameOf(from)}님에게 써서 구해 주세요`,'bad') } if(p.look) A.look=p.look; if(p.lv) A.clv=p.lv; render(); if(S.lead&&S.order.every(u=>!alive(u))) setTimeout(()=>lose(true),900); break;
     case 'fx':
       if(p.to==='*'&&p.k==='buff'){ if(!S.me.down){ bond(); selfBuff(p.b,p.v,p.mul); toast(`${nameOf(from)}님이 파티 전체에 ${BUFF_N[p.b]||'버프'}`) } sendHp(); render(); break }
       if(p.to&&p.to!==meId()){ break }
+      if((p.to===meId()||p.to==='*'||(!p.to&&(p.k==='heal'||p.k==='regen')))&&!S.me.down&&(S.me.buff.jail||S.me.buff.stun)){ S.me.buff.jail=0; S.me.buff.stun=0; S.locked=false; float('me','구출!','heal'); log(`${nameOf(from)}님이 구해 줬어요!`,'sys'); window.HW_ev&&window.HW_ev('rescued',1) }
       if(p.to===meId()&&!S.me.down){ bond();
         if(p.k==='heal') heal(Math.round(S.me.mhp*p.pct),'회복');
         if(p.k==='potion'){ if(p.hp) heal(Math.round(S.me.mhp*p.hp),'수액'); if(p.sp){ const v=Math.round(S.me.msp*p.sp); S.me.sp=Math.min(S.me.msp,S.me.sp+v); float('me',`SP +${v}`,'heal') } }
@@ -553,14 +568,14 @@ function build(){
         <div class="tb-tele" id="tbTele" hidden></div>
         <div class="tb-bossfig" id="tbBossFig" data-u="boss"><span class="tb-target" aria-hidden="true"></span></div></div>
     </div>
-    <div class="tb-side"><div class="tb-order" id="tbOrder"></div><div class="tb-log" id="tbLog"></div></div><div class="tb-bottom"><div class="tb-cards" id="tbCards"></div></div>`;
+    <div class="tb-side"><div class="tb-order" id="tbOrder"></div><div class="tb-dmg" id="tbDmg"></div><div class="tb-log" id="tbLog" aria-live="polite"></div></div><div class="tb-bottom"><div class="tb-cards" id="tbCards"></div></div>`;
   ($('#battle')||document.body).appendChild(el); document.body.classList.add('hw-tb-on');
   const C9=CTX.coop||{}; el.querySelector('.tb-bg').classList.add('c'+(S.co===5&&window.HW_DAILY?window.HW_DAILY.base:(C9.base!=null?C9.base:C9.art!=null?C9.art:S.co)));
   if(C9.extreme) el.querySelector('.tb-bg').classList.add('cx'); if(C9.event==='xmas') el.querySelector('.tb-bg').classList.add('cxm');
   const bf=el.querySelector('#tbBossFig'); bf.style.backgroundImage=cr; const own=window.HW_BESTIARY&&window.HW_BESTIARY.has(S.co); if(own) bf.style.filter=C9.extreme?'drop-shadow(0 0 28px rgba(255,90,140,.55))':'drop-shadow(0 10px 24px rgba(0,0,0,.45))'; else if(C9.tint||C9.sat!=null) bf.style.filter=`hue-rotate(${C9.tint||0}deg) saturate(${C9.sat!=null?C9.sat:1})${C9.extreme?' drop-shadow(0 0 28px rgba(255,90,140,.55))':''}`;
 }
 let LOG=[];
-function log(t,c){ LOG.push({t,c}); LOG=LOG.slice(-6); const l=$('#tbLog'); if(l) l.innerHTML=LOG.map(x=>`<div class="${x.c||''}">${esc(x.t)}</div>`).join('') }
+function log(t,c){ LOG.push({t,c}); LOG=LOG.slice(-14); const l=$('#tbLog'); if(l) l.innerHTML=LOG.map(x=>`<div class="${x.c||''}">${esc(x.t)}</div>`).join('') }
 function banner(k,t){ const b=$('#tbBanner'); if(!b) return; b.innerHTML=`<small>${esc(k)}</small><b>${esc(t)}</b>`; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); if(k!=='YOUR TURN'&&k!=='WAITING') log(t) }
 function setTele(P){
   const el=$('#tbTele'); if(!el) return;
@@ -648,6 +663,9 @@ function render(){
   $('#tbSel').innerHTML=selPanel();
   $('#tbOrder').innerHTML=`<small>TURN ORDER</small>${ids.map(u=>`<span class="${S.cur===u?'on':''} ${alive(u)?'':'ko'}">${esc(nameOf(u))}</span>`).join('')}<span class="boss ${S.cur==='boss'?'on':''}">보스</span>`;
   $('#tbBossFig').classList.toggle('turn',S.cur==='boss');
+  { const D=$('#tbDmg'); if(D){ const rows=ids.map(u=>({u,n:nameOf(u),d:S.dmgBy[u]||0})).sort((a,b)=>b.d-a.d), tot=rows.reduce((x,y)=>x+y.d,0)||1;
+    D.innerHTML=`<small>DAMAGE · 피해 기여</small>${rows.map(r=>`<div class="${r.u===me?'me':''}"><b>${esc(r.n)}</b><i><em style="width:${Math.round(r.d/tot*100)}%"></em></i><span>${fmt(r.d)}</span></div>`).join('')}` } }
+  ids.forEach(u=>{ const f=document.querySelector(`.tb-fig[data-u="${CSS.escape(u)}"]`); if(!f) return; const A=u===me?S.me.buff:(S.ally[u]||{}); f.classList.toggle('jailed',!!A.jail); f.classList.toggle('stunned',!A.jail&&(A.stun||0)>0) });
   const tg=$('#tbBossFig .tb-target'); if(tg) tg.hidden=!(S.sel&&skDef(S.sel)&&skDef(S.sel).dmg);
 }
 

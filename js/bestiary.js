@@ -212,6 +212,32 @@ const ART={
  ${dot(80,84,3,CRIM)}${dot(120,84,3,CRIM)}${dot(84,112,2.6,CRIM)}${dot(116,112,2.6,CRIM)}
  <ellipse cx='100' cy='96' rx='74' ry='74' fill='none' stroke='${BONE}' stroke-width='1.5' stroke-dasharray='3 7' opacity='.6'/>
 `),
+/* 하얀 바다의 군주 — 물결 위로 솟은 거대한 바다뱀, 등지느러미가 왕관처럼 */
+'하얀 바다의 군주 「레비아탄」':svg(`
+ <path d='M10 170 Q30 160 50 170 T90 170 T130 170 T170 170 T200 168' stroke='${TEAL2}' stroke-width='4' fill='none' opacity='.7'/>
+ <path d='M0 182 Q24 172 48 182 T96 182 T144 182 T192 182' stroke='${TEAL}' stroke-width='3' fill='none' opacity='.6'/>
+ <path d='M24 168 C20 140 40 126 58 136 C70 142 72 158 86 160 C100 162 104 140 100 118 C96 92 104 62 126 46 C142 34 166 38 176 54 C184 68 178 86 164 90 L150 92 C138 96 132 108 136 124 C140 142 132 164 112 170 Z' fill='${INK}'/>
+ <path d='M104 112 L92 98 L108 100 L100 84 L114 88 L110 70 L124 76 L124 58' fill='none' stroke='${BONE}' stroke-width='3' stroke-linejoin='round'/>
+ <path d='M128 46 L122 24 L136 40 L142 18 L148 40 L160 24 L158 44' fill='${BONE}'/>
+ <path d='M164 90 L180 96 L170 100 L182 108 L166 104' fill='${BONE}'/>
+ ${angry(152,62,18,11,1,CRIM)}
+ <path d='M60 150 C62 142 70 140 76 146 M44 156 C46 150 52 148 56 152' stroke='${TEAL2}' stroke-width='2.5' fill='none'/>
+ ${stars([[20,40,1.6],[60,20,1.2],[90,44,1],[186,140,1.4],[40,90,1]])}
+ <circle cx='150' cy='62' r='22' fill='${CRIM}' opacity='.18' filter='url(#g2)'/>
+`),
+/* 거울 쌍두룡 — 좌우가 거울처럼 대칭인 두 머리 용, 가운데 거울 결정 */
+'거울 쌍두룡 「디오스」':svg(`
+ <path d='M100 176 L100 120' stroke='${INK}' stroke-width='22' stroke-linecap='round'/>
+ ${[1,-1].map(d=>`<g transform='translate(100 0) scale(${d} 1) translate(-100 0)'>
+   <path d='M100 128 C92 96 72 80 60 60 C52 46 56 30 70 26 C86 22 98 34 96 50 C94 62 84 66 80 58' fill='none' stroke='${INK}' stroke-width='18' stroke-linecap='round'/>
+   <path d='M56 22 C48 18 40 22 36 30 C44 30 50 34 52 40 Z' fill='${INK}'/>
+   <path d='M62 22 L56 6 L68 18 M74 22 L76 6 L82 22' fill='${INK}' stroke='${INK}' stroke-width='3'/>
+   ${oval(62,34,4,5,0,d>0?'#7fe3ff':'#ffd37f')}
+   <path d='M100 150 C80 150 60 160 44 176 L70 176 C80 166 90 162 100 162Z' fill='${INK2}'/></g>`).join('')}
+ <path d='M100 92 L116 112 L100 132 L84 112Z' fill='url(#cos)'/><path d='M100 92 L100 132' stroke='#fff' stroke-width='1.5' opacity='.7'/>
+ <circle cx='100' cy='112' r='24' fill='#8c7bff' opacity='.3' filter='url(#g2)'/>${spark(100,112,6)}
+ <path d='M100 10 L100 190' stroke='${BONE}' stroke-width='1' stroke-dasharray='2 6' opacity='.45'/>
+`),
 '눈보라 순록왕 「노엘」':svg(`
  <path d='M78 48 C70 30 60 22 50 16 M70 36 L58 34 M74 42 C66 40 54 44 46 40 M122 48 C130 30 140 22 150 16 M130 36 L142 34 M126 42 C134 40 146 44 154 40' stroke='${INK}' stroke-width='6' fill='none' stroke-linecap='round'/>
  <path d='M50 16 L44 6 M50 16 L40 18 M150 16 L156 6 M150 16 L160 18' stroke='${INK}' stroke-width='5' stroke-linecap='round'/>

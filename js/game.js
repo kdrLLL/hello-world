@@ -80,6 +80,10 @@ COOP.push(
 );
 /* 극한 레이드 — 아주아주 강한 보스 (캐릭터 Lv.30부터 · 보스 피해 ×1.7 · 매 라운드 추가 행동 · 전용 패턴) */
 COOP.push({n:'원초의 백화 「에덴」',type:'극한 레이드',lv:40,size:'1~4인',min:1,diff:'★★★★★★',hp:700,art:1,tint:290,sat:1.5,atk:1.7,extreme:true,minLv:30});
+/* 군단 레이드 — 4명이 모여야만 출발 (보스 피해 ×1.9 · 매 라운드 추가 행동 · 폭주하면 감금 · 행동 불능: 동료가 구해야 함) */
+COOP.push({n:'하얀 바다의 군주 「레비아탄」',type:'군단 레이드',lv:30,size:'4인 전용',min:4,max:4,diff:'★★★★★★★',hp:900,atk:1.9,extreme:true,rescue:true,minLv:20});
+/* 2인 전투 — 둘이서만 (폭주하면 감금 · 행동 불능: 서로 구해야 함) */
+COOP.push({n:'거울 쌍두룡 「디오스」',type:'듀오 레이드',lv:16,size:'2인 전용',min:2,max:2,diff:'★★★★',hp:300,atk:1.2,duo:true,rescue:true});
 /* 크리스마스 보스 — 이벤트 기간(한국 날짜)에만 목록에 보여요 */
 COOP.push({n:'눈보라 순록왕 「노엘」',type:'크리스마스 보스',lv:12,size:'1~4인',min:1,diff:'★★★',hp:300,art:3,tint:-15,sat:.5,atk:1,event:'xmas',from:'2026-12-01',until:'2026-12-31'});
 const hwKday=()=>{ const k=new Date(Date.now()+9*3600e3); return k.toISOString().slice(0,10) };
@@ -718,11 +722,40 @@ const ROUTES=[
 const exMs=r=>r.m*60000*(has('탐사용 랜턴')?.8:1)*(window.HW_PX&&window.HW_PX.job&&window.HW_PX.job('탐험가')?.8:1)*(1-Math.min(20,(window.HW_PX&&window.HW_PX.ls?window.HW_PX.ls('sense'):0))/100);
 const exSlots=()=>Math.min(4,1+Math.floor(ACTS.explore.lv/5));
 function exList(){ if(LGS.ex){ LGS.exs=(LGS.exs||[]).concat([LGS.ex]); LGS.ex=null } if(!Array.isArray(LGS.exs)) LGS.exs=[]; return LGS.exs }
+/* v20 탐사 중 무전 선택지 — 탐사가 30% 진행되면 한 번 나옴. risk: 조난 확률 (조난되면 친구 구조를 기다리거나 30분 뒤 혼자 탈출 · 전리품 절반) */
+const EX_EV=[
+ {id:'door',t:'무너진 문 너머에서 희미한 신호가 깜박여요. 탐사대가 어떻게 할지 물어요.',c:[['문을 비집고 들어간다',{loot:1,risk:.25,msg:'안쪽에서 쓸 만한 것들을 찾았어요!'}],['신호만 기록하고 지나간다',{item:{'지도 조각':1},msg:'신호 좌표를 지도 조각에 옮겨 적었어요.'}]]},
+ {id:'storm',t:'모래 폭풍이 다가와요. 무전 너머로 바람 소리가 거세요.',c:[['바위 뒤에서 기다린다',{time:.2,msg:'폭풍이 지나갈 때까지 기다렸어요. 조금 늦어져요.'}],['폭풍을 뚫고 전진한다',{time:-.25,risk:.3,msg:'폭풍을 뚫고 지름길로 빠져나왔어요!'}]]},
+ {id:'sprout',t:'백화에 물들지 않은 작은 싹을 발견했어요.',c:[['조심스럽게 캐어 온다',{item:{'약초':2},msg:'싹을 화분에 옮겨 담았어요.'}],['표식만 남기고 둔다',{gold:150,msg:'오르가 무전으로 고맙다고 해요. 연구 수당을 보내 준대요.'}]]},
+ {id:'shadow',t:'안개 속에서 무언가가 탐사대를 따라와요.',c:[['먹이를 두고 간다',{cost:{'당근':1},loot:1,msg:'그림자가 먹이를 물고 사라지더니, 반짝이는 걸 두고 갔어요.'}],['조용히 피해 간다',{time:.1,msg:'멀리 돌아서 피했어요.'}],['쫓아낸다',{risk:.35,item:{'고대 파편':1},msg:'그림자가 떨어뜨린 고대 파편을 주웠어요.'}]]},
+ {id:'cache',t:'옛 탐사대가 남긴 보급 상자가 보여요.',c:[['연다',{gold:300,msg:'여비가 두둑이 들어 있었어요.'}],['다음 탐사대를 위해 남겨 둔다',{item:{'응급 수액':1},msg:'엘리: 착하네요. 대신 수액 하나 챙겨 가요.'}]]},
+ {id:'cliff',t:'좁은 절벽길이에요. 밧줄을 쓰면 안전해요.',c:[['밧줄을 쓴다',{cost:{'밧줄':1},loot:1,msg:'안전하게 건너 절벽 아래 광맥까지 들렀어요.'}],['그냥 건넌다',{risk:.4,loot:1,msg:'아슬아슬했지만 건넜어요!'}]]},
+ {id:'star',t:'하늘에서 별똥이 떨어졌어요!',c:[['떨어진 곳으로 간다',{time:.15,item:{'별가루':1},msg:'뜨거운 별가루를 담아 왔어요.'}],['소원을 빈다',{gold:50,msg:'…아무 일도 없었지만 기분이 좋아요.'}]]},
+ {id:'echo',t:'「에코」라고 자신을 소개하는 목소리가 무전에 섞여 들어와요.',c:[['대답한다',{item:{'지도 조각':1},risk:.15,msg:'에코가 길 하나를 알려 주고 사라졌어요.'}],['무전을 끈다',{msg:'조용해졌어요.'}]]}
+];
+const exSeed=E=>Math.abs(Math.floor(E.at/1000)+E.r)%EX_EV.length;
+const exDone=E=>!!E&&!E.stuck&&NOW()>=E.at+E.dur;
+function hwExTick(E){ const now=NOW();
+  if(E.stuck&&E.selfAt&&now>=E.selfAt){ E.stuck=false; E.half=true; E.res='혼자 힘으로 빠져나왔어요 (이번 탐사 전리품 절반)'; E.dur=Math.max(E.dur,now-E.at); lgSave() }
+  if(!E.ev&&!E.stuck&&now>=E.at+E.dur*.3&&now<E.at+E.dur){ E.ev=EX_EV[exSeed(E)].id; lgSave() } }
+function hwExChoose(j,c){ const E=exList()[j]; if(!E||E.ch!=null||E.stuck) return; const ev=EX_EV.find(x=>x.id===E.ev), o=ev&&ev.c[c]; if(!o) return; const f=o[1];
+  if(f.cost){ for(const [k,v] of Object.entries(f.cost)) if((INV[k]||0)<v) return toast(`${k}이(가) 부족해요`); Object.entries(f.cost).forEach(([k,v])=>INV[k]-=v) }
+  E.ch=c; E.mod={loot:f.loot||0,item:f.item||null,gold:f.gold||0};
+  if(f.time) E.dur=Math.max(60000,Math.round(E.dur*(1+f.time)));
+  if(f.risk&&Math.random()<f.risk){ E.stuck=true; E.stuckAt=NOW(); E.selfAt=NOW()+30*60000; E.res='조난! 탐사대가 길을 잃었어요. 친구에게 구조를 요청하거나, 30분 뒤 혼자 빠져나올 수 있어요.'; SFX('hookMiss') }
+  else { E.res=f.msg||'계속 나아가요.'; SFX('ok') }
+  lgSave(); renderExplore(); window.HW_ev&&window.HW_ev('ex_choice',1) }
+function hwExRescued(sid,nick){ const E=exList().find(x=>x.sos===sid); if(!E||!E.stuck) return false; E.stuck=false; E.rescuedBy=nick||'친구'; E.res=`${E.rescuedBy}님이 구조하러 와 줬어요! 덕분에 무사히 탐사를 이어가요 (구조 보너스 +1회 전리품)`; E.mod=E.mod||{loot:0}; E.mod.loot=(E.mod.loot||0)+1; E.dur=Math.max(E.dur,NOW()-E.at); lgSave(); try{ if(lgOpen()&&lgMode==='explore') renderExplore() }catch(e){} return true }
 const exTag=n=>{ const s=/ 씨앗$/.test(n), known=!s||!window.HW_PX||window.HW_PX.seedKnown(n.replace(/ 씨앗$/,'')); return `<span class="tag ${s?'dash':''}">${known?n:'??? 씨앗'}</span>` };
 function renderExplore(){
-  const L=exList(), slots=exSlots(), now=NOW(), ready=L.filter(E=>now>=E.at+E.dur).length;
-  const runs=L.length?`<div class="ex-runs">${L.map((E,j)=>{ const r=ROUTES[E.r], left=E.at+E.dur-now, done=left<=0;
-    return `<div class="ex-now ${done?'done':''}"><div><small class="eyebrow">탐사대 ${j+1}</small><b>${r.n}</b><span class="mono" data-exleft="${j}">${done?'귀환 완료!':`남은 시간 ${mmss(left)}`}</span></div>
+  exList().forEach(hwExTick);
+  const L=exList(), slots=exSlots(), now=NOW(), ready=L.filter(exDone).length;
+  const runs=L.length?`<div class="ex-runs">${L.map((E,j)=>{ const r=ROUTES[E.r], left=E.at+E.dur-now, done=exDone(E), ev=E.ev&&E.ch==null&&!E.stuck?EX_EV.find(x=>x.id===E.ev):null;
+    return `<div class="ex-now ${done?'done':''} ${E.stuck?'stuck':''}"><div><small class="eyebrow">탐사대 ${j+1}</small><b>${r.n}</b><span class="mono" data-exleft="${j}">${E.stuck?'조난 중':done?'귀환 완료!':`남은 시간 ${mmss(left)}`}</span></div>
+      ${E.stuck?`<div class="ex-ev stuck"><small class="eyebrow">SOS · 조난</small><p>${esc(E.res||'')}</p><div class="ex-acts"><button class="btn solid sm" data-exsos="${j}" ${E.sos?'disabled':''}>${E.sos?'구조 요청 보냄 · 친구를 기다리는 중':'친구에게 구조 요청'}</button><span class="mono" data-exself="${j}">혼자 탈출까지 ${mmss(E.selfAt-now)}</span></div></div>`
+        :ev?`<div class="ex-ev"><small class="eyebrow">무전 · 선택</small><p>${esc(ev.t)}</p><div class="ex-acts">${ev.c.map((o,c)=>`<button class="btn sm ${c?'':'solid'}" data-exch="${j}:${c}">${esc(o[0])}${o[1].cost?` <small>(${Object.entries(o[1].cost).map(([k,v])=>esc(k)+' '+v).join(', ')})</small>`:''}${o[1].risk?' <small class="ex-risk">위험</small>':''}</button>`).join('')}</div></div>`
+        :E.res?`<p class="ex-res">${esc(E.res)}</p>`:''}
+      ${!done?`<p class="ex-radio mono" data-exradio="${j}">${esc(window.HW_SCRIPT?window.HW_SCRIPT.explore(r.n,j):'')}</p>`:''}
       <div class="meter"><i data-expr="${j}" style="width:${Math.min(100,(now-E.at)/E.dur*100)}%"></i></div>
       <div class="ex-acts">${done?`<button class="btn solid sm" data-exclaim="${j}">보상 받기</button>`:`<button class="btn ghost sm" data-excancel="${j}">취소</button>`}</div></div>` }).join('')}
     ${ready>1?`<button class="btn solid" data-exclaimall>귀환한 탐사대 모두 보상 받기 (${ready})</button>`:''}</div>`:'';
@@ -733,14 +766,16 @@ function renderExplore(){
       <div class="mats">${r.loot.map(([n])=>exTag(n)).join('')}${r.rope?'<span class="tag dash">밧줄 1 소모</span>':''}${[...FISH_SPOTS.filter(s=>s.from===i).map(s=>s.k),...VEINS.filter(v=>v.from===i).map(v=>v.zone)].some(k=>!zoneOn(k))?'<span class="tag dash">??? 장소</span>':''}</div>
       <button class="btn sm ${dis?'':'solid'}" data-exgo="${i}" ${dis?'disabled':''}>${busy?'탐사 중':full?'탐사대가 모두 나가 있어요':need?'밧줄 필요':'탐사 보내기 · ST 10'}</button></div>` }).join('')}</div>
     <p class="lg-note mono">같은 곳에는 한 팀만 보낼 수 있어요. 탐사에서 처음 발견한 씨앗은 그때부터 농장·보급창에서 살 수 있어요.${has('탐사용 랜턴')?' 탐사용 랜턴으로 시간 20% 단축 중.':''}${has('탐사 지도')?' 탐사 지도 덕분에 전리품 한 번 더 굴림.':''} 창을 닫아도 진행돼요.</p>`;
+  try{ window.HW_EXUI&&window.HW_EXUI.after($('#lgBody')) }catch(e){ console.warn(e) }
 }
 function exGo(i){ const r=ROUTES[i], L=exList(); if(L.length>=exSlots()||L.some(E=>E.r===i)) return; if(r.rope&&!has('밧줄')) return; if(!useSt(10)) return; if(r.rope) INV['밧줄']--;
   L.push({r:i,at:NOW(),dur:exMs(r)}); lgSave(); SFX('whoosh'); toast(`${r.n}(으)로 탐사대를 보냈습니다`); renderLg(); lgRefreshOuter() }
 function exClaim(idx){
-  const L=exList(), now=NOW(); const pickI=(idx||L.map((_,j)=>j)).filter(j=>L[j]&&now>=L[j].at+L[j].dur); if(!pickI.length) return;
+  const L=exList(), now=NOW(); L.forEach(hwExTick); const pickI=(idx||L.map((_,j)=>j)).filter(j=>exDone(L[j])); if(!pickI.length) return;
   const got={}; let g=0, names=[];
   const newZones=[];
-  pickI.forEach(j=>{ const r=ROUTES[L[j].r]; names.push(r.n); if(window.HW_PX&&window.HW_PX.findZones){ [...FISH_SPOTS.filter(s=>s.from===L[j].r).map(s=>({k:s.k,n:'낚시터 「'+s.n+'」'})),...VEINS.filter(v=>v.from===L[j].r).map(v=>({k:v.zone,n:'광맥 「'+v.n+'」'}))].forEach(z=>{ if(window.HW_PX.findZones(z.k,L[j].r)) newZones.push(z.n) }) } const roll=()=>r.loot.forEach(([n,a,b])=>{const q=a+Math.floor(Math.random()*(b-a+1)); if(q) got[n]=(got[n]||0)+q}); roll(); if(has('탐사 지도')) roll(); g+=r.m*8; gainExp('explore',r.m/2) });
+  pickI.forEach(j=>{ const r=ROUTES[L[j].r]; names.push(r.n); if(window.HW_PX&&window.HW_PX.findZones){ [...FISH_SPOTS.filter(s=>s.from===L[j].r).map(s=>({k:s.k,n:'낚시터 「'+s.n+'」'})),...VEINS.filter(v=>v.from===L[j].r).map(v=>({k:v.zone,n:'광맥 「'+v.n+'」'}))].forEach(z=>{ if(window.HW_PX.findZones(z.k,L[j].r)) newZones.push(z.n) }) } const E=L[j], gE={}, roll=()=>r.loot.forEach(([n,a,b])=>{const q=a+Math.floor(Math.random()*(b-a+1)); if(q) gE[n]=(gE[n]||0)+q}); roll(); if(has('탐사 지도')) roll(); const M=E.mod||{}; for(let x=0;x<(M.loot||0);x++) roll(); if(M.item) Object.entries(M.item).forEach(([k,v])=>gE[k]=(gE[k]||0)+v);
+    Object.entries(gE).forEach(([k,v])=>{ const q=E.half?Math.floor(v/2):v; if(q>0) got[k]=(got[k]||0)+q }); g+=Math.round((r.m*8+(M.gold||0))*(E.half?.5:1)); gainExp('explore',r.m/2) });
   pickI.sort((a,b)=>b-a).forEach(j=>L.splice(j,1));
   WALLET.gold+=g; renderWallet(); addItems(got); SFX('ok'); lgSave();
   const found=window.HW_PX?window.HW_PX.seedsFrom(got):[];
@@ -813,7 +848,7 @@ setInterval(()=>{
   if(lgMode==='farm'){ let re=false; LGS.plots.forEach((p,i)=>{ if(!p.c) return; const left=p.at+p.dur-NOW(), el=document.querySelector(`[data-fmleft="${i}"]`);
       if(left<=0&&el&&el.textContent!=='수확하기') re=true; else if(el&&left>0){ el.textContent=mmss(left); const pr=document.querySelector(`[data-fmpr="${i}"]`); if(pr) pr.style.width=Math.min(100,(NOW()-p.at)/p.dur*100)+'%' } });
     if(re) renderFarm() }
-  if(lgMode==='explore'){ let re=false; exList().forEach((E,j)=>{ const left=E.at+E.dur-NOW(), el=document.querySelector(`[data-exleft="${j}"]`); if(!el) return; if(left<=0){ if(!el.textContent.includes('완료')) re=true } else { el.textContent=`남은 시간 ${mmss(left)}`; const p=document.querySelector(`[data-expr="${j}"]`); if(p) p.style.width=Math.min(100,(NOW()-E.at)/E.dur*100)+'%' } }); if(re) renderExplore() }
+  if(lgMode==='explore'){ let re=false; exList().forEach((E,j)=>{ const was=E.stuck||!!E.ev; hwExTick(E); if((E.stuck||!!E.ev)!==was) re=true; const left=E.at+E.dur-NOW(), el=document.querySelector(`[data-exleft="${j}"]`); if(!el) return; if(E.stuck){ const s=document.querySelector(`[data-exself="${j}"]`); if(s) s.textContent=`혼자 탈출까지 ${mmss(E.selfAt-NOW())}`; return } if(exDone(E)){ if(!el.textContent.includes('완료')) re=true } else { el.textContent=`남은 시간 ${mmss(left)}`; const p=document.querySelector(`[data-expr="${j}"]`); if(p) p.style.width=Math.min(100,(NOW()-E.at)/E.dur*100)+'%' } }); if(re) renderExplore() }
 },1000);
 document.addEventListener('click',e=>{
   if(FS.phase==='game'&&e.target.closest('#fsLake')){ fishHook(); return }
@@ -824,6 +859,8 @@ document.addEventListener('click',e=>{
   else if('fmall' in d){ const r=LGS.plots.map((p,i)=>p.c&&NOW()>=p.at+p.dur?i:-1).filter(i=>i>=0); r.length?harvest(r):toast('아직 다 자란 작물이 없습니다') }
   else if(t.id==='fsCast'){ if(e.detail===0&&performance.now()-fsKeyT<500) return; fishCast() }
   else if(d.exgo!=null){ exGo(+d.exgo) }
+  else if(d.exch){ const [j,c]=d.exch.split(':').map(Number); hwExChoose(j,c) }
+  else if(d.exsos!=null){ window.HW_EXUI&&window.HW_EXUI.sos(+d.exsos) }
   else if(d.exclaim!=null){ exClaim([+d.exclaim]) }
   else if('exclaimall' in d){ exClaim(null) }
   else if(d.excancel!=null){ const j=+d.excancel; ask('탐사를 취소합니다. 사용한 스태미나와 밧줄은 돌아오지 않습니다.',()=>{exList().splice(j,1);lgSave();open('lfGame')}) }
@@ -850,12 +887,12 @@ function hwRaidLock(co){
 }
 function renderCoop(){
   if(hwCoHidden(coSel)&&!(()=>{ try{ return STORY_FIGHT }catch(e){ return null } })()) coSel=0;
-  let coN=0; $('#coList').innerHTML=COOP.map((c,i)=>hwCoHidden(i)?'':`<button class="co-item ${c.story?'is-story':''} ${c.extreme?'is-ex':''} ${c.event?'is-ev':''}" aria-pressed="${i===coSel}" data-co="${i}"><div class="ph"><span>${++coN}</span></div><div><b>${c.n}${hwRaidLock(i)?' <span class="hw-raid-tag">잠김</span>':''}${c.story?' <span class="hw-raid-tag st">스토리 전용</span>':''}${c.event?' <span class="hw-raid-tag ev">~'+c.until.slice(5).replace('-','.')+'</span>':''}</b><small>${c.type} · Lv.${c.lv}+ · ${c.size} · ${c.diff}</small></div></button>`).join('');
+  let coN=0; $('#coList').innerHTML=COOP.map((c,i)=>hwCoHidden(i)?'':`<button class="co-item ${c.story?'is-story':''} ${c.extreme?'is-ex':''} ${c.event?'is-ev':''}" aria-pressed="${i===coSel}" data-co="${i}"><div class="ph"><span>${++coN}</span></div><div><b>${c.n}${hwRaidLock(i)?' <span class="hw-raid-tag">잠김</span>':''}${c.story?' <span class="hw-raid-tag st">스토리 전용</span>':''}${c.min>=4?' <span class="hw-raid-tag ex">4인</span>':c.duo?' <span class="hw-raid-tag duo">2인</span>':''}${c.event?' <span class="hw-raid-tag ev">~'+c.until.slice(5).replace('-','.')+'</span>':''}</b><small>${c.type} · Lv.${c.lv}+ · ${c.size} · ${c.diff}</small></div></button>`).join('');
   const c=COOP[coSel];
   $('#coName').textContent=c.n;
   const rl=hwRaidLock(coSel);
   $('#coInfo').innerHTML=`${c.type}<br>권장 Lv.${c.lv}+ · ${c.size}<br>난이도 ${c.diff}`+(rl?`<br><b class="hw-raid-lock">입장 조건 · ${esc(rl)}</b>`:'');
-  hwDropsUI(coSel);
+  hwDropsUI(coSel); try{ window.HW_EXUI&&window.HW_EXUI.coop(COOP[coSel]) }catch(e){ console.warn(e) }
   renderParty(); renderRooms();
 }
 function hwDropsUI(co){
@@ -875,12 +912,13 @@ const hwPImg=p=>{ const v=p.me?window.HW_CHARIMG:(window.HW_IMGNET&&window.HW_IM
 function renderParty(){
   window.HW_PARTYINFO&&window.HW_PARTYINFO(party);
   $('#party').innerHTML=party.map((p,i)=>p?`<div class="pm" data-puid="${esc(p.uid||'')}"><span class="no">${pad(i+1)}</span><div class="ph ${hwPImg(p)?'pimg':''}">${hwPImg(p)?`<img src="${hwPImg(p)}" alt="">`:`<span>${p.me?'ME':'CHARACTER'}</span>`}</div>
-      <b>${esc(p.name)}</b><small>Lv.${p.me&&window.HW_PX?window.HW_PX.lv:(p.lv||1)} · ${p.job?esc(p.job):''}${p.job?' · ':''}${p.role}${p.me?` <button type="button" class="pm-job" data-go="char">직업 변경</button>`:''}</small><span class="tag ${p.ready?'inv':'dash'}">${p.ready?'준비 완료':'대기'}</span></div>`
+      <b>${esc(p.name)}</b><small>Lv.${p.me&&window.HW_PX?window.HW_PX.lv:(p.lv||1)} · ${p.job?esc(window.HW_JOBNAME?window.HW_JOBNAME(p.job):p.job):''}${p.job?' · ':''}${p.role}${p.me?` <button type="button" class="pm-job" data-go="char">직업 변경</button>`:''}</small><span class="tag ${p.ready?'inv':'dash'}">${p.ready?'준비 완료':'대기'}</span></div>`
     :`<div class="pm empty ${matchT?'searching':''}"><span class="no">${pad(i+1)}</span><div class="ph"><span>${matchT?'탐색 중…':'빈 슬롯'}</span></div><b>—</b><small>${matchT?'매칭 대기':'초대 가능'}</small><span class="tag dash">EMPTY</span></div>`).join('');
   { const lb=$('#coLeave'); if(lb){ const others=party.some(p=>p&&!p.me), lead=!window.HW_COOPNET||!window.HW_COOPNET.leader||window.HW_COOPNET.isLeader(); lb.hidden=!others; lb.textContent=lead?'파티 해산':'파티 나가기' } }
   renderLobbyParty();
   const n=party.filter(Boolean).length, allReady=party.filter(Boolean).every(p=>p.ready);
   $('#departBtn').disabled=!(n>=COOP[coSel].min&&allReady);
+  { const mn=COOP[coSel].min||1, db=$('#departBtn'); db.textContent=n<mn?`출발 → (${mn}명 필요 · 지금 ${n}명)`:'출발 →'; db.title=n<mn?`${COOP[coSel].n}은(는) ${mn}명이 모여야 출발할 수 있어요`:'' }
   $('#matchBtn').style.display='none'; /* 다른 플레이어 매칭은 서버 미연동 — 자동 동료 대신 혼자 출격 */
   $('#matchState').textContent=matchT?`매칭 중 · ${n}/4`:`파티 ${n}/4 · ${allReady?'전원 준비':'준비 대기'}`;
   $('#readyBtn').setAttribute('aria-pressed',party[0].ready);
@@ -1293,10 +1331,10 @@ function jobSkPanel(){
   const lab=rts.map(R=>{ const x=R.id==='A'?cx-330:cx+330; return `<div class="jsk-rl ${R.id}" style="left:${(x/W*100).toFixed(1)}%"><em>ROUTE ${R.id}</em><b>${R.n}</b></div>` }).join('');
   const s=L.find(x=>x.k===jskSel), ok=J.clv>=s.jlv, eq=LOADOUT.indexOf(s.k), STN={str:'근력',int:'지능',vit:'체력',agi:'민첩',luk:'행운'}, DV=Math.round((STAT[s.st]||0)+((eqBonus()[s.st])||0));
   const rows=[['주사위',`${STN[s.st]} ${DV} → ${1+DV} ~ ${6+DV}`],s.dmg?['위력',`주사위 × ${((s.dmg[0]+s.dmg[1])/2/4).toFixed(1)}${s.hits>1?` · ${s.hits}번`:''}`]:null,s.heal?['회복',`주사위 × ${(s.heal/10).toFixed(1)}%${s.tgt==='party'?' · 파티 전체':s.tgt==='ally'?' · 대상 1명':''}`]:null,
-    ['쿨타임',s.ult?'궁극기 게이지 100%':`${Math.ceil(s.cd/4)}턴`],['SP 소모',s.ult?'—':s.sp],['해금',`${J.c} Lv.${s.jlv}${ok?' ✓':''}`]].filter(Boolean);
-  el.innerHTML=`<div class="jsk-h"><small class="eyebrow">JOB SKILLS · ${J.c} Lv.${J.clv}</small><b>직업 전용 스킬</b><span class="mono">직업 레벨이 오르면 바깥 고리가 열려요 · ${J.c}일 때만 쓸 수 있어요</span></div>
+    ['쿨타임',s.ult?'궁극기 게이지 100%':`${Math.ceil(s.cd/4)}턴`],['SP 소모',s.ult?'—':s.sp],['해금',`${window.HW_JOBNAME?window.HW_JOBNAME(J.c):J.c} Lv.${s.jlv}${ok?' ✓':''}`]].filter(Boolean);
+  el.innerHTML=`<div class="jsk-h"><small class="eyebrow">JOB SKILLS · ${esc(window.HW_JOBNAME?window.HW_JOBNAME(J.c):J.c)} Lv.${J.clv}</small><b>직업 전용 스킬</b><span class="mono">직업 레벨이 오르면 바깥 고리가 열려요 · ${J.c}일 때만 쓸 수 있어요</span></div>
    <div class="jsk-body"><div class="sky jsky"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${g}</svg>${lab}
-     <div class="jsk-core" style="left:50%;top:50%"><small>JOB</small><b>${J.c}</b><i>Lv.${J.clv}</i></div>${nodes}</div>
+     <div class="jsk-core" style="left:50%;top:50%"><small>JOB</small><b>${esc(window.HW_JOBNAME?window.HW_JOBNAME(J.c):J.c)}</b><i>Lv.${J.clv}</i></div>${nodes}</div>
    <aside class="jsk-det"><small class="eyebrow">ROUTE ${s.route} · ${(rts.find(R=>R.id===s.route)||{}).n||''}</small><h3>${s.n}</h3><em class="jsk-en">${s.en} · ${s.cat}</em><p>${s.d}</p>
      <dl>${rows.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>
      ${ok?(s.ult?`<button class="btn ${eq===3?'solid':''}" data-jskeq="${s.k}" data-ult="1">${eq===3?'궁극기 칸에 장착됨':'궁극기 칸에 장착'}</button>`:`<div class="jsk-eq"><span class="mono">슬롯 →</span>${[0,1,2].map(i=>`<button class="btn sm ${LOADOUT[i]===s.k?'solid':''}" data-jskeq="${s.k}" data-sl="${i}">${i+1}</button>`).join('')}</div>`):`<p class="jsk-lock">${J.c} 직업 레벨 ${s.jlv}에서 열려요</p>`}</aside></div>`;
@@ -3143,7 +3181,7 @@ document.addEventListener('click',e=>{
   if(t.id==='setReset'){ renderSettings(); toast('기본값으로 되돌렸습니다'); return }
   if(t.id==='matchBtn'){ toggleMatch(); return }
   if(t.id==='readyBtn'){ party[0].ready=!party[0].ready; renderParty(); window.HW_COOPNET&&window.HW_COOPNET.ready(party[0].ready); return }
-  if(t.id==='departBtn'){ if(COOP[coSel]&&COOP[coSel].daily){ if(party.some(p=>p&&!p.me)){ toast('오늘의 보스는 혼자 도전해요 — 파티를 비우고 출발하세요'); return } const dl=window.HW_PX&&window.HW_PX.daily&&window.HW_PX.daily(); if(dl&&dl.tries>=3){ toast('오늘의 보스 도전은 하루 3번까지예요 — 내일 다시 도전하세요'); return } } const nb=window.HW_COOPNET&&window.HW_COOPNET.blockDepart(); if(nb){ toast(nb); return } const rl=hwRaidLock(coSel); if(rl){ toast(rl); return } window.HW_COOPNET&&window.HW_COOPNET.start(coSel); if(matchT){clearInterval(matchT);matchT=null} party[0].ready=false; go('battle'); return }
+  if(t.id==='departBtn'){ if(COOP[coSel]&&COOP[coSel].daily){ if(party.some(p=>p&&!p.me)){ toast('오늘의 보스는 혼자 도전해요 — 파티를 비우고 출발하세요'); return } const dl=window.HW_PX&&window.HW_PX.daily&&window.HW_PX.daily(); if(dl&&dl.tries>=3){ toast('오늘의 보스 도전은 하루 3번까지예요 — 내일 다시 도전하세요'); return } } const nb=window.HW_COOPNET&&window.HW_COOPNET.blockDepart(); if(nb){ toast(nb); return } const rl=hwRaidLock(coSel); if(rl){ toast(rl); return } { const cc=COOP[coSel]||{}, pn=party.filter(Boolean).length; if(cc.min>1&&pn<cc.min){ toast(`${cc.n}: ${cc.min}명이 모여야 출발할 수 있어요 (지금 ${pn}명) — 친구를 파티에 초대하세요`); return } if(cc.max&&pn>cc.max){ toast(`${cc.n}: ${cc.max}명까지만 들어갈 수 있어요`); return } } window.HW_COOPNET&&window.HW_COOPNET.start(coSel); if(matchT){clearInterval(matchT);matchT=null} party[0].ready=false; go('battle'); return }
   if(t.id==='pvLeave'){ ask('파티에서 나갑니다. 다른 파티원과의 연결이 끊어집니다.',()=>{ if(matchT){clearInterval(matchT);matchT=null} window.HW_COOPNET&&window.HW_COOPNET.leave(); party=[{...party[0],ready:false},null,null,null]; addChat({ch:'sys',w:'SYSTEM',t:'파티에서 나갔습니다.'}); renderLobbyParty(); renderPartyView(); toast('파티에서 나갔습니다') }); return }
   if(t.id==='roomsRefresh'){ rooms=[]; renderRooms(); toast('방 목록을 새로고침했습니다'); return }
   if(t.id==='lfDo'){ lifeAct(); return }
@@ -3266,7 +3304,7 @@ window.HW_API={
   addItems(o){ Object.entries(o||{}).forEach(([k,v])=>INV[k]=(INV[k]||0)+(+v||0)); window.HW_PX&&window.HW_PX.gotItems&&window.HW_PX.gotItems(o); try{ refreshInvViews() }catch(e){} },
   cast:()=>ST_CAST, invAll:()=>({...INV}), startBattle(co){ coSel=Math.max(0,Math.min(COOP.length-1,+co||0)); go('battle') },
   mails:MAILS, refreshMail(){ renderMailBadge(); if($('#mail').classList.contains('on')) renderMail() },
-  addGold(n){ WALLET.gold=Math.max(0,WALLET.gold+(+n||0)); renderWallet() }, stories:()=>ST_ALL.map(e=>({id:e.id,type:e.type,ch:e.ch,lock:e.chLock,t:e.t})), coopNames:()=>COOP.map(c=>c.n), coHidden:i=>hwCoHidden(i), evOn:c=>hwEvOn(c), loot:co=>hwLootTable(co),
+  addGold(n){ WALLET.gold=Math.max(0,WALLET.gold+(+n||0)); renderWallet() }, stories:()=>ST_ALL.map(e=>({id:e.id,type:e.type,ch:e.ch,lock:e.chLock,t:e.t})), coopNames:()=>COOP.map(c=>c.n), exRuns:()=>exList().map(E=>({r:E.r,n:(ROUTES[E.r]||{}).n,at:E.at,dur:E.dur,stuck:!!E.stuck,sos:E.sos||null})), exSetSos(j,id){ const E=exList()[j]; if(E){ E.sos=id; lgSave(); try{ if(lgOpen()&&lgMode==='explore') renderExplore() }catch(e){} } }, exRescued:(id,n)=>hwExRescued(id,n), routes:()=>ROUTES.map((r,i)=>({i,n:r.n,m:r.m,d:r.d,rope:!!r.rope,loot:r.loot.map(x=>x[0])})), exGo:i=>exGo(i), exMs:i=>exMs(ROUTES[i]), exSlots:()=>exSlots(), exBusy:i=>exList().some(E=>E.r===i), openLife:k=>{ try{ go('life'); setTimeout(()=>{ const b=document.querySelector(`[data-act="${k}"]`); b&&b.click(); if(b&&k!=='craft') setTimeout(()=>{ const d=document.getElementById('lfDo'); d&&d.click() },60) },60) }catch(e){} }, coHidden:i=>hwCoHidden(i), evOn:c=>hwEvOn(c), loot:co=>hwLootTable(co),
   farmFig:()=>hwFarmFig(), closeAll:()=>closeAll(), get coSel(){ return coSel }, qName:(b,q)=>hwQName(b,q),
   renderParty:()=>{ try{ renderParty() }catch(e){} try{ renderPartyView() }catch(e){} },
   setCharImg:u=>{ CHARIMG=u||null; window.HW_CHARIMG=CHARIMG; try{ if(u) localStorage.setItem('hw-charimg',u) }catch(e){} try{ renderCiSlot() }catch(e){} window.HW_refreshArt&&window.HW_refreshArt() },
@@ -3374,6 +3412,10 @@ Object.assign(ITEM,{
  '포식자 혈석':{cat:'재료',d:'안개 협곡 포식자의 발톱에 박혀 있던 붉은 광석. 만지면 따뜻해요.',price:720},
  '심연 진주석':{cat:'재료',d:'심연 아귀왕의 미끼 속에서 굳은 진주빛 광석. 깊은 물의 소리가 들려요.',price:880},
  '쌍성 결정':{cat:'재료',d:'쌍둥이 감시자가 남긴 두 갈래 결정. 혼자서는 빛나지 않아요.',price:640},
+ '군주의 비늘':{cat:'재료',d:'하얀 바다의 군주가 남긴 거대한 비늘. 네 명이 힘을 합쳐야만 얻을 수 있어요.',price:2600},
+ '거울 비늘':{cat:'재료',d:'쌍두룡의 비늘. 들여다보면 함께 싸운 사람의 얼굴이 비쳐요.',price:820},
+ '군주의 비늘 갑주':{cat:'장비',slot:'body',st:{def:26,vit:5,str:2},d:'군주의 비늘을 겹겹이 이은 갑주. 군단 레이드의 증표.',price:9800},
+ '거울 비늘 팔찌':{cat:'장비',slot:'acc',st:{agi:5,luk:4},d:'두 장의 거울 비늘이 서로를 비추는 팔찌.',price:2100},
  '원초의 꽃잎석':{cat:'재료',d:'백화의 근원 「에덴」에게서만 나오는 꽃잎 모양 광석. 오르비스-7에서 가장 귀해요.',price:4200},
  '눈꽃 결정':{cat:'재료',d:'크리스마스 이벤트 전용 재화. 이벤트 창 › 교환소에서 써요. 거래·판매·선물할 수 없어요.',price:0,bound:true},
  '성야의 눈결정':{cat:'재료',d:'눈보라 순록왕의 뿔에서 떨어진 녹지 않는 눈결정. 크리스마스 한정.',price:900},
@@ -3391,6 +3433,9 @@ Object.assign(ITEM,{
  '원초의 검':{cat:'장비',slot:'weapon',st:{atk:38,str:2,int:2,agi:2},d:'원초의 꽃잎석으로 만든 검. 휘두르면 하얀 꽃잎이 흩날려요.',price:9500}
 });
 Object.assign(SELL,{'아르케 핵석':390,'갑각 호박석':260,'유충 형광석':190,'포식자 혈석':360,'심연 진주석':440,'쌍성 결정':320,'원초의 꽃잎석':2100,'성야의 눈결정':450});
+RECIPES.push(['군주의 비늘 갑주',{'군주의 비늘':3,'미스릴광석':4,'금강석 원석':1}]);
+JEWEL.push(['거울 비늘 팔찌',{'거울 비늘':2,'은광석':2},4]);
+Object.assign(SELL,{'군주의 비늘':1300,'거울 비늘':410});
 RECIPES.push(['혈석 대도',{'포식자 혈석':3,'미스릴광석':2,'석탄':2}],['아르케 수호갑',{'아르케 핵석':3,'미스릴광석':3}],['심연 작살창',{'심연 진주석':3,'은광석':3,'목재':2}],['원초의 검',{'원초의 꽃잎석':2,'금강석 원석':1,'미스릴광석':4}]);
 JEWEL.push(['형광 발찌',{'유충 형광석':2,'은광석':1},3],['호박 갑각 팔찌',{'갑각 호박석':2,'철광석':2},3],['혈석 반지',{'포식자 혈석':2,'금광석':1},4],['아르케 핵 브로치',{'아르케 핵석':2,'금광석':1},4],
   ['심연의 진주 귀걸이',{'심연 진주석':2,'은광석':2},4],['쌍성 목걸이',{'쌍성 결정':2,'별가루':1},4],['눈결정 펜던트',{'성야의 눈결정':2,'은광석':1},4],['원초의 화관',{'원초의 꽃잎석':1,'금강석 원석':1,'별빛 수정':1},5]);
@@ -3405,6 +3450,8 @@ const HW_LOOT={
  '심연 아귀왕':{g:[800,1200],ore:[['금광석',1,2],['은광석',2,2]],rare:[['심연 진주석',.5,1,2],['월장석 원석',.25,1,1],['별빛 수정',.2,1,1],['금강석 원석',.1,1,1]]},
  '쌍둥이 감시자':{g:[450,650],ore:[['은광석',1,2]],rare:[['쌍성 결정',.55,1,1],['월장석 원석',.2,1,1],['별가루',.4,1,2]]},
  '원초의 백화 「에덴」':{g:[3000,4500],ore:[['미스릴광석',3,5],['금광석',2,3]],rare:[['원초의 꽃잎석',1,1,2],['금강석 원석',.6,1,2],['별빛 수정',.5,1,2],['월장석 원석',.5,1,2],['백화 결정',.6,1,3]]},
+ '하얀 바다의 군주 「레비아탄」':{g:[5000,7000],ore:[['미스릴광석',4,6],['금강석 원석',1,2],['군주의 비늘',1,2]],rare:[['심연 진주석',.7,1,3],['원초의 꽃잎석',.25,1,1],['별빛 수정',.6,1,2],['백화 결정',.6,1,3]]},
+ '거울 쌍두룡 「디오스」':{g:[700,1000],ore:[['은광석',2,3]],rare:[['쌍성 결정',.8,1,2],['거울 비늘',.5,1,1],['월장석 원석',.3,1,1]]},
  '눈보라 순록왕 「노엘」':{g:[400,600],ore:[['은광석',1,2]],rare:[['눈꽃 결정',1,8,14],['성야의 눈결정',.5,1,1],['별가루',.4,1,2]]}
 };
 const HW_LOOT_MOB={g:[80,160],ore:[['철광석',1,2]],rare:[['구리광석',.4,1,2],['자수정 원석',.12,1,1],['청옥 원석',.12,1,1]]};
@@ -3425,6 +3472,8 @@ function hwShowLoot(co,L,exp,time,done){
     <div class="hw-loot-sub">획득 보상</div>
     <div class="hw-loot-grid">${it.map(([n,q],i)=>`<div class="hw-loot-it ${L.rare[n]!=null?'rare':''}" style="animation-delay:${i*90}ms"><div class="ph"><span>IT</span></div><b>${esc(n)}</b><em>×${q}</em>${L.rare[n]!=null?`<i>${L.rare[n]<=.15?'아주 희귀':'희귀'} · ${Math.round(L.rare[n]*100)}%</i>`:''}</div>`).join('')}</div>
     <div class="hw-loot-sum"><span><span class="coin"></span> ${fmt(L.gold)} 글라디</span>${exp?`<span>캐릭터 경험치 +${exp}</span>`:''}</div>
+    ${(()=>{ const D=window.HW_TBDMG; if(!D||!D.list||!D.list.length) return ''; const tot=D.list.reduce((s,x)=>s+x.d,0)||1;
+      return `<div class="hw-loot-sub">피해 기여 · 이번 전투</div><div class="hw-dmg">${D.list.map((x,i)=>`<div class="hw-dmg-r ${x.me?'me':''}"><span class="mono">${i+1}</span><b>${esc(x.n)}</b><i><em style="width:${Math.round(x.d/tot*100)}%"></em></i><span class="mono">${fmt(x.d)} · ${Math.round(x.d/tot*100)}%</span></div>`).join('')}</div>` })()}
     <button class="btn solid" data-lootok>확인</button></div>`;
   el.hidden=false; document.body.classList.add('hw-lockdlg'); SFX('win');
   el._done=done; setTimeout(()=>{ const b=el.querySelector('[data-lootok]'); b&&b.focus() },50);

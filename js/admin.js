@@ -188,6 +188,7 @@ function onPanelClick(e){
 }
 function listOf(path){ ensureRoot(splitPath(path)[0]); return getPath(path) }
 const ACT={
+  async dmgReset(){ if(HW.localAdmin||!HW.online||!HW.sb) return toast('Supabase를 연결해야 쓸 수 있어요'); const ok=await dialog(`<h3>누적 데미지 전체 초기화</h3><p class="hwa-p">모든 플레이어의 누적 데미지 · 처치 수 · 최고 기록을 지웁니다. 되돌릴 수 없어요.</p><div class="hwa-dlg-acts"><button class="hwa-btn" data-dlg="cancel">취소</button><button class="hwa-btn danger" data-dlg="ok">초기화</button></div>`); if(!ok) return; try{ const {data,error}=await HW.sb.rpc('hw_dmg_reset'); if(error) throw error; toast(data&&data.ok?`초기화했어요 (${data.n}명)`:'관리자만 초기화할 수 있어요') }catch(e){ toast(/function|PGRST202/.test(String(e.message||e.code))?'SQL 21번을 먼저 실행하세요':'초기화하지 못했어요') } },
   dsStart(){ ensureRoot('duoStory'); commitRoot('duoStory'); render() },
   dsSel(b){ A.dsE=+b.dataset.i; A.dsPrev=null; render() },
   dsAdd(){ const L=ensureRoot('duoStory'); L.push({t:'새 2인 이야기',nodes:[{id:'s',w:'',t:'첫 장면을 적어 주세요.',ch:[{t:'선택지 1',to:'e1'},{t:'선택지 2',to:'e2'}],end:''},{id:'e1',w:'',t:'',ch:[],end:'결말 1'},{id:'e2',w:'',t:'',ch:[],end:'결말 2'}]}); A.dsE=L.length-1; commitRoot('duoStory'); render() },
@@ -328,6 +329,7 @@ R.home=()=>{
     <button class="hwa-btn pri" data-a="edit">${HW.editMode?'편집 모드 끄기':'편집 모드 켜기'}</button>`)
   +sec(local?'배포 (로컬 모드)':'백업',`<p class="hwa-p">${local?'로컬 모드의 수정은 이 브라우저에만 저장됩니다. 모두에게 보이게 하려면 <b>content.json 내보내기</b> → GitHub 저장소의 같은 이름 파일을 교체해 올리세요.':'모든 콘텐츠를 파일로 내려받아 보관하거나, 다른 사이트로 옮길 때 쓰세요.'}</p>
     <div class="hwa-acts"><button class="hwa-btn pri" data-a="exportJson">content.json 내보내기</button><button class="hwa-btn" data-a="importJson">가져오기</button>${local?`<button class="hwa-btn ghost" data-a="discardDraft">이 브라우저 초안 지우기</button>`:''}</div>`)
+  +sec('누적 데미지',`<p class="hwa-p">협력 전투 화면의 「누적 데미지」 순위를 모든 플레이어 0으로 되돌려요 (시즌 초기화). 되돌릴 수 없어요. SQL 21번이 필요해요.</p><div class="hwa-acts"><button class="hwa-btn danger" data-a="dmgReset">누적 데미지 전체 초기화</button></div>`)
   +sec('초기화',`<div class="hwa-acts"><button class="hwa-btn danger" data-a="resetAll">모든 수정 되돌리기</button><button class="hwa-btn ghost" data-a="logout">로그아웃</button></div>`);
 };
 /* 텍스트 */

@@ -32,8 +32,20 @@ const KINDS={
   fishco:{n:'함께 낚시',en:'Tandem Cast',tag:'협력',d:'한 명은 미끼, 한 명은 릴. 둘의 타이밍이 맞을수록 귀한 물고기. 5번 던짐.'},
   jewel:{n:'세공 합작',en:'Joint Craft',tag:'협력',d:'신청한 사람이 연마, 상대가 마무리. 합친 점수로 장신구 품질이 정해지고 둘 다 받음.'},
   farm:{n:'함께 농사',en:'Shared Field',tag:'협력',d:'60초 동안 한 명은 심고 한 명은 물을 줘요. 다 자란 작물은 둘 다 받음.'},
-  story:{n:'2인 스토리',en:'Two Seeds',tag:'이야기',d:'번갈아 선택지를 골라 결말이 갈리는 짧은 이야기.'}
+  story:{n:'2인 스토리',en:'Two Seeds',tag:'이야기',d:'번갈아 선택지를 골라 결말이 갈리는 짧은 이야기.'},
+  explo:{n:'함께 탐사',en:'Twin Survey',tag:'탐사',d:'둘이 번갈아 갈림길을 골라 5구역을 지나요. 한 명이 조난되면 다른 한 명이 구해야 다음으로 갈 수 있음. 찾은 건 둘 다 받음.'}
 };
+/* 함께 탐사 — 구역 · 선택지 (o: 결과 확률표 [확률, 종류, 값]) */
+const EXZ=[
+  {t:'무너진 측량탑',d:'기울어진 탑 꼭대기에서 신호가 깜빡여요.',ch:[['탑을 오른다','risk'],['아래 창고를 뒤진다','loot'],['신호만 기록하고 지나간다','safe']]},
+  {t:'백화 습지',d:'하얀 꽃가루가 안개처럼 깔려 있어요.',ch:[['꽃가루를 헤치고 가로지른다','risk'],['가장자리를 따라 돈다','safe'],['꽃가루를 병에 모은다','loot']]},
+  {t:'끊긴 송수관',d:'오래된 관에서 맑은 물이 새어 나와요.',ch:[['관을 따라 지하로 내려간다','risk'],['물을 떠서 정화한다','loot'],['물만 마시고 쉰다','rest']]},
+  {t:'유리 사막',d:'발밑에서 유리 조각이 별처럼 반짝여요.',ch:[['반짝이는 곳을 판다','loot'],['한낮을 피해 그늘에서 기다린다','rest'],['지름길로 질러간다','risk']]},
+  {t:'잠든 기계 정원',d:'멈춘 정원사 로봇이 화단 한가운데 서 있어요.',ch:[['로봇을 깨워 본다','risk'],['화단의 씨앗을 줍는다','loot'],['조용히 지나간다','safe']]},
+  {t:'별을 재는 언덕',d:'밤하늘이 동심원처럼 돌아가는 언덕이에요.',ch:[['별자리를 따라 걷는다','loot'],['둘이 나란히 누워 쉰다','rest'],['언덕 너머 빛을 쫓는다','risk']]},
+  {t:'얼어붙은 항구',d:'눈 덮인 배들이 줄지어 잠들어 있어요.',ch:[['배 안을 수색한다','loot'],['얼음 위를 건넌다','risk'],['부두에서 불을 피운다','rest']]}
+];
+const EX_LOOT=['약초','지도 조각','철광석','은광석','흑요석','백화 결정','별빛 수정','홍옥 원석','비취 원석','유리피라미'];
 const DAILY_RW=8;   /* 하루에 보상을 받는 2인 콘텐츠 횟수 */
 
 /* ---------------- 상태 ---------------- */
@@ -128,6 +140,7 @@ function init(){
     fishco:()=>({cast:1,cur:{},res:[]}),
     jewel:()=>({phase:'polish',p:[],f:[],item:['은 반지','금 반지','홍옥 반지','자수정 귀걸이','비취 팔찌','청옥 브로치','금 목걸이'][rnd(0,6)]}),
     farm:()=>({left:60,plots:Array.from({length:6},()=>({s:0,c:null,t:0})),got:{}}),
+    explo:()=>{ const z=[...EXZ].sort(()=>Math.random()-.5).slice(0,5); return {zones:z,i:0,chooser:h,stuck:null,found:{},trust:0,path:[]} },
     story:()=>{ const L=stories().filter(e=>e.nodes&&Object.keys(e.nodes).length), E=L[rnd(0,Math.max(0,L.length-1))]||toMap(BUILTIN[0]); return {E,node:E.start,chooser:h,path:[]} }
   };
   S.st={...base,...mk[S.kind]()};
@@ -168,6 +181,18 @@ function apply(from,a){
     else if(a.a==='water'&&from===st.g&&P.s===1){ P.s=2; P.t=6 }
     else if(a.a==='harvest'&&P.s===3){ st.got[P.c]=(st.got[P.c]||0)+1; L(st,`${nm} · ${P.c} 수확`); P.s=0; P.c=null }
     return push() }
+  if(st.k==='explo'){
+    if(a.a==='rescue'){ if(!st.stuck||from===st.stuck) return; L(st,`${nm}님이 ${st.names[st.stuck]}님을 구해 냈어요!`); st.stuck=null; st.trust++; if(st.i>=st.zones.length) st.over=true; return push() }
+    if(a.a!=='pick'||from!==st.chooser||st.stuck) return; const Z=st.zones[st.i], c=Z&&Z.ch[+a.i]; if(!c) return;
+    const kind=c[1], r=Math.random(), give=(n)=>{ for(let k=0;k<n;k++){ const it=EX_LOOT[rnd(0,EX_LOOT.length-1)]; st.found[it]=(st.found[it]||0)+1 } };
+    let res='';
+    if(kind==='risk'){ if(r<.45){ give(3); res='위험을 뚫고 귀한 것을 찾았어요 (+3)' } else if(r<.8){ st.stuck=rnd(0,1)?st.h:st.g; give(1); res=`${st.names[st.stuck]}님이 조난! 상대가 구조해야 해요` } else res='헛걸음이었어요' }
+    else if(kind==='loot'){ give(r<.3?2:1); res=r<.3?'꽤 쓸 만한 걸 찾았어요 (+2)':'뭔가 하나 챙겼어요 (+1)'; if(r>.9){ st.stuck=from; res+=` — 그런데 ${nm}님이 무너진 틈에 끼었어요!` } }
+    else if(kind==='rest'){ st.trust++; res='잠깐 쉬며 이야기를 나눴어요 (호흡 +1)' }
+    else res='무사히 지나갔어요';
+    st.path.push(`${Z.t} · ${nm}: ${c[0]} → ${res}`);
+    if(window.HW_SCRIPT&&Math.random()<.6){ const l=window.HW_SCRIPT.duo(other,st.names[other]); if(l) L(st,l) }
+    st.i++; st.chooser=other; if(st.i>=st.zones.length&&!st.stuck){ st.over=true; if(st.trust>=2) give(2) } return push() }
   if(st.k==='story'){ if(a.a!=='pick'||from!==st.chooser) return; const N=st.E.nodes[st.node], ch=N&&N.ch&&N.ch[+a.i]; if(!ch) return;
     st.path.push(`${nm}: ${ch[0]}`); st.node=ch[1]; st.chooser=other; const NN=st.E.nodes[st.node]; if(!NN){ st.over=true; st.ending='— 이야기가 여기서 끝났어요 (연결된 장면이 없음)' } else if(NN.end){ st.over=true; st.ending=NN.end } return push() }
 }
@@ -189,6 +214,7 @@ function reward(st){
   if(st.k==='jewel'){ gold=40; const nm=window.HW_QUAL?window.HW_QUAL.name(st.item,st.qi||0):st.item; if(API.itemInfo(nm)&&API.itemInfo(nm).slot) items[nm]=1 }
   if(st.k==='farm'){ gold=50; Object.assign(items,st.got) }
   if(st.k==='story'){ gold=100 }
+  if(st.k==='explo'){ gold=80+st.trust*20; Object.assign(items,st.found) }
   if(can){ rwCount(true); if(gold){ API.addGold(gold); out.push(`${fmt(gold)} 글라디`) } if(Object.keys(items).length){ API.addItems(items); out.push(Object.entries(items).map(([k,v])=>`${k}×${v}`).join(', ')) } }
   const res=st.k==='duel'||st.k==='cook'||st.k==='fishc'?(win?'승리!':lose?'패배':'무승부'):'완료!';
   say(`${KINDS[st.k].n} ${res}${out.length?' · '+out.join(' · '):can?'':' · 오늘 보상 횟수를 다 썼어요'}`);
@@ -289,6 +315,13 @@ function sessHTML(){
     body=`<p class="duo-note">내 역할 <b>${role}</b> · 다 자란 작물은 누구나 수확 · <b>${st.left}초</b></p>
       <div class="duo-farm">${st.plots.map((P,i)=>`<button class="duo-plot s${P.s}" data-duoplot="${i}" ${st.over?'disabled':''}><b>${P.s===0?'빈 밭':P.s===1?`${esc(P.c)} 씨앗`:P.s===2?`자라는 중 ${P.t}`:`${esc(P.c)} 수확!`}</b><small>${P.s===0?(u===st.h?'눌러서 심기':'상대가 심어요'):P.s===1?(u===st.g?'눌러서 물 주기':'상대가 물을 줘요'):P.s===3?'눌러서 수확':''}</small></button>`).join('')}</div>
       <p class="duo-note">수확 ${Object.entries(st.got).map(([k,v])=>`${esc(k)}×${v}`).join(' · ')||'없음'}</p>`; }
+  if(st.k==='explo'){ const Z=st.zones[st.i];
+    body=`<div class="duo-story duo-explo"><small class="eyebrow">TWIN SURVEY · 구역 ${Math.min(st.i+1,st.zones.length)} / ${st.zones.length} · 호흡 ${st.trust}</small>
+      <div class="duo-exmap">${st.zones.map((z,i)=>`<i class="${i<st.i?'done':i===st.i?'on':''}" title="${esc(z.t)}"></i>`).join('<b></b>')}</div>
+      ${st.path.length?`<ol>${st.path.map(p=>`<li>${esc(p)}</li>`).join('')}</ol>`:''}
+      ${st.stuck?`<div class="duo-sos"><b>SOS · ${esc(N[st.stuck])}님 조난</b><p>${st.stuck===u?'움직일 수 없어요. 상대가 구하러 오길 기다려요.':'동료가 갇혔어요! 구해야 다음 구역으로 갈 수 있어요.'}</p>${st.stuck!==u?'<button class="btn solid" data-duoa="rescue">구하러 가기</button>':''}</div>`
+       :st.over?`<p class="duo-end">탐사 완료 — 찾은 것: ${Object.entries(st.found).map(([k,v])=>`${esc(k)}×${v}`).join(', ')||'없음'}</p>`
+       :`<p><b>${esc(Z.t)}</b> ${esc(Z.d)}</p>${st.chooser===u?`<div class="duo-acts">${Z.ch.map((c,i)=>`<button class="btn ${i?'':'solid'}" data-duopick="${i}">${esc(c[0])}</button>`).join('')}</div>`:`<p class="duo-note">${esc(N[st.chooser])}님이 길을 고르는 중…</p>`}`}</div>`; }
   if(st.k==='story'){ const E=st.E, Nd=E.nodes[st.node]||{t:'',ch:[]};
     body=`<div class="duo-story"><small class="eyebrow">EPISODE · ${esc(E.t)}</small>${st.path.length?`<ol>${st.path.map(p=>`<li>${esc(p)}</li>`).join('')}</ol>`:''}
       ${st.over?`<p class="duo-end">${esc(st.ending)}</p>`:`<p>${Nd.w?`<b>${esc(Nd.w)}</b> `:''}${esc(Nd.t)}</p>

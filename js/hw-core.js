@@ -388,7 +388,7 @@ document.addEventListener('click',e=>{ const b=e.target.closest('[data-maint]');
 /* =====================================================
    게임 스크립트 로드
 ===================================================== */
-const HW_VER='12172050';   /* 새 버전을 올리면 이 값이 바뀌어 브라우저가 예전 파일을 쓰지 않음 */
+const HW_VER='12172059';   /* 새 버전을 올리면 이 값이 바뀌어 브라우저가 예전 파일을 쓰지 않음 */
 function loadScript(src){ return new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=src+(src.includes('?')?'&':'?')+'v='+HW_VER; s.onload=res; s.onerror=()=>rej(new Error(src+' 로드 실패')); document.body.appendChild(s) }) }
 function loadCss(href){ if($(`link[href="${href}"]`)) return; const l=document.createElement('link'); l.rel='stylesheet'; l.href=href; document.head.appendChild(l) }
 /* 새 버전 알림 — 3분마다(그리고 탭으로 돌아올 때) index.html을 다시 받아 hw-core.js?v= 버전이 바뀌었으면 새로고침 안내를 띄움 */
@@ -726,7 +726,7 @@ function watchAccess(){
     if(HW.presCh){ try{ HW.presCh.untrack() }catch(e){} }
     try{ window.HW_API&&window.HW_API.go('title') }catch(e){}
     if(HW.user) showAuth('code',{note:'접속코드가 해제되었거나 만료되었습니다. 새 코드를 등록해 주세요.'}); else showAuth('login',{note:'이제 로그인해야 입장할 수 있어요.'}) } };
-  setInterval(check,60000);
+  setInterval(()=>{ if(!document.hidden) check() },300000);
   document.addEventListener('visibilitychange',()=>{ if(!document.hidden) check() });
 }
 
@@ -764,7 +764,8 @@ async function savePlayer(){
   }else{ try{ localStorage.setItem(localSaveKey(),j); SAVE.last=j }catch(e){} }
 }
 HW.savePlayer=savePlayer;
-setInterval(savePlayer,15000);
+/* 자동 저장: 45초마다 (바뀐 게 있을 때만) · 창을 내리거나 닫을 때 · 중요한 행동 직후는 각 기능에서 바로 저장 */
+setInterval(()=>{ if(!document.hidden) savePlayer() },45000);
 document.addEventListener('visibilitychange',()=>{ if(document.hidden) savePlayer() });
 addEventListener('pagehide',()=>savePlayer());
 

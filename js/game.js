@@ -1555,12 +1555,19 @@ function renderCiSlot(){
   s.innerHTML=CHARIMG?`<img src="${CHARIMG}" alt="캐릭터 이미지">`:`<div class="ci-empty"><svg viewBox="0 0 24 24" width="40" height="40" aria-hidden="true"><path d="M4 16L9 11L13 15L16 12L20 16M4 4H20V20H4ZM15 8.5A1.5 1.5 0 1 0 15.01 8.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg><b>캐릭터 이미지 넣기</b><small>클릭하거나 이미지를 끌어다 놓으세요<br>PNG · JPG · WEBP · 세로 3:4 권장</small></div>`;
   $('#ciDel').disabled=!CHARIMG;
 }
+/* 캐릭터 이미지는 저장 데이터에 통째로 들어가서 서버에 자주 올라감 → 긴 변 480px · WebP(투명 유지)로 줄임. WebP를 못 만드는 브라우저는 PNG, 그래도 크면 JPEG */
+function hwShrinkImg(src,max){ max=max||480; return new Promise(res=>{ const img=new Image(); img.onload=()=>{ try{
+  const enc=(m,q)=>{ const k=Math.min(1,m/Math.max(img.width,img.height)), c=document.createElement('canvas'); c.width=Math.max(1,Math.round(img.width*k)); c.height=Math.max(1,Math.round(img.height*k)); c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    let u=c.toDataURL('image/webp',q); if(!/^data:image\/webp/.test(u)){ u=c.toDataURL('image/png'); if(u.length>100000) u=c.toDataURL('image/jpeg',q) } return u };
+  let u=src; for(const [m,q] of [[max,.86],[400,.78],[340,.7],[280,.62]]){ u=enc(m,q); if(u.length<=100000) break }   /* 100KB 안으로 들어올 때까지 조금씩 줄임 */
+  res(u.length<String(src).length?u:src) }catch(e){ res(src) } }; img.onerror=()=>res(src); img.src=src }) }
+window.HW_shrinkImg=hwShrinkImg;
 function loadCharImg(file){
   if(!file||!/^image\//.test(file.type)) return toast('이미지 파일만 넣을 수 있습니다');
   const url=URL.createObjectURL(file), img=new Image();
-  img.onload=()=>{ const m=900,k=Math.min(1,m/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+  img.onload=()=>{ const m=480,k=Math.min(1,m/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
     c.getContext('2d').drawImage(img,0,0,c.width,c.height); URL.revokeObjectURL(url);
-    CHARIMG=c.toDataURL(file.type==='image/png'?'image/png':'image/jpeg',.85); window.HW_CHARIMG=CHARIMG;
+    CHARIMG=(()=>{ let u=c.toDataURL('image/webp',.86); if(!/^data:image\/webp/.test(u)){ u=c.toDataURL('image/png'); if(u.length>100000) u=c.toDataURL('image/jpeg',.85) } return u })(); if(CHARIMG.length>100000){ const big=CHARIMG; hwShrinkImg(big,480).then(u=>{ if(CHARIMG!==big) return; CHARIMG=u; window.HW_CHARIMG=u; try{ localStorage.setItem('hw-charimg',u) }catch(e){} try{ renderCiSlot() }catch(e){} window.HW_refreshArt&&window.HW_refreshArt() }) } window.HW_CHARIMG=CHARIMG;
     try{localStorage.setItem('hw-charimg',CHARIMG)}catch(e){toast('이미지가 커서 이 브라우저에 저장하지 못했습니다 — 새로고침 전까지만 유지')}
     window.HW_IMGNET&&window.HW_IMGNET.upload(CHARIMG);
     renderCiSlot(); window.HW_refreshArt&&window.HW_refreshArt(); toast('캐릭터 이미지를 넣었습니다 — 로비·파티·하우징에 반영'); };
@@ -3287,6 +3294,7 @@ function hwSetState(s){
   MYLIST=Array.isArray(s.mylist)?hwClone(s.mylist):[]; TR_LOG=Array.isArray(s.trlog)?hwClone(s.trlog):[];
   saves=Array.isArray(s.saves)?hwClone(s.saves):[null,null,null,null];
   CHARIMG=s.charimg||null; window.HW_CHARIMG=CHARIMG;
+  if(CHARIMG&&CHARIMG.length>100000){ const big=CHARIMG; hwShrinkImg(big,480).then(u=>{ if(CHARIMG===big&&u!==big){ CHARIMG=u; window.HW_CHARIMG=u; try{ localStorage.setItem('hw-charimg',u) }catch(e){} try{ renderCiSlot() }catch(e){} window.HW_refreshArt&&window.HW_refreshArt() } }) }   /* 예전에 올린 큰 이미지는 불러올 때 한 번 줄여 둠 → 다음 저장부터 가벼워짐 */
   hwSetName(s.name&&s.name!=='하루'?s.name:'',true);
   window.HW_ACH&&window.HW_ACH.set(s.ach||null);
   window.HW_COMM&&window.HW_COMM.set(s.comm||null);

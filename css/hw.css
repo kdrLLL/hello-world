@@ -1248,3 +1248,183 @@ body.hw-maint-on{overflow:hidden}
 .st-ch.k-side .n,.st-ch.k-event .n{font-size:18px}
 .st-ch.k-event{border-left:3px solid #d0566b}.st-ch.k-side{border-left:3px solid #3f8f6a}
 .st-none{font-size:12px;color:var(--mid);padding:10px 4px}
+
+/* =====================================================
+   v19 — 보스 드랍 창 · 작은 인벤토리 창 · 크리스마스 이벤트 · 새 적 · 모바일 최적화
+===================================================== */
+/* 협동 목록 표시 */
+.hw-raid-tag.st{background:#6b7280;color:#fff}
+.hw-raid-tag.ev{background:#b3262d;color:#fff}
+.co-item.is-ex{box-shadow:0 0 0 1px #b3264f,0 10px 26px -14px rgba(179,38,79,.6)}
+.co-item.is-ex b{color:#b3264f}
+.co-item.is-story{opacity:.86}
+.tb-bg.cx{--t1:#4a0f2a;--t2:#0a0208}
+.tb-bg.cxm{--t1:#5a1a1a;--t2:#0a1a12}
+
+/* 보스 드랍 결과 창 */
+.hw-loot{position:fixed;inset:0;z-index:92;display:grid;place-items:center;background:rgba(5,8,25,.62);padding:16px}
+.hw-loot[hidden]{display:none}
+.hw-loot-card{width:min(560px,100%);max-height:calc(100vh - 32px);overflow:auto;background:var(--paper);box-shadow:0 30px 80px -20px rgba(0,0,0,.6),0 0 0 1px var(--line);padding:22px 22px 18px;display:flex;flex-direction:column;gap:10px}
+.hw-loot-card h2{margin:0;font-size:clamp(22px,4vw,30px)}
+.hw-loot-sub{font:600 12px var(--mono);letter-spacing:.12em;color:var(--blue);border-bottom:1px solid var(--line);padding-bottom:6px}
+.hw-loot-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.hw-loot-it{position:relative;display:flex;flex-direction:column;gap:3px;padding:8px;background:var(--white);box-shadow:0 0 0 1px var(--line);animation:lootIn .4s both}
+.hw-loot-it .ph{aspect-ratio:1;width:100%}
+.hw-loot-it b{font-size:13px;line-height:1.25}
+.hw-loot-it em{position:absolute;top:6px;right:8px;font:700 12px var(--mono);font-style:normal;background:var(--ink);color:var(--paper);padding:1px 6px}
+.hw-loot-it i{font:600 10px var(--mono);font-style:normal;color:#b3264f}
+.hw-loot-it.rare{box-shadow:0 0 0 2px #d4a017,0 0 22px -4px rgba(212,160,23,.7)}
+.hw-loot-sum{display:flex;flex-wrap:wrap;gap:14px;font:600 14px var(--sans);align-items:center}
+.hw-loot-sum .coin{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px}
+.hw-loot-card .btn{align-self:flex-end;min-width:120px}
+@keyframes lootIn{from{opacity:0;transform:translateY(8px) scale(.96)}to{opacity:1;transform:none}}
+
+/* 작은 인벤토리 창 (선물 · 비밀 산타 · 거래소 판매) */
+.hw-ip{position:fixed;inset:0;z-index:88;display:grid;place-items:center;background:rgba(5,8,25,.5);padding:14px}
+.hw-ip[hidden]{display:none}
+.hw-ip-card{width:min(620px,100%);max-height:calc(100vh - 28px);display:flex;flex-direction:column;background:var(--paper);box-shadow:0 30px 80px -20px rgba(0,0,0,.55),0 0 0 1px var(--line)}
+.hw-ip-hd{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:16px 18px 10px;border-bottom:1px solid var(--line)}
+.hw-ip-hd b{display:block;font:800 19px var(--serif)}
+.hw-ip-tools{display:flex;flex-direction:column;gap:8px;padding:10px 18px 6px}
+.hw-ip-tools input{width:100%;padding:8px 10px;border:1px solid var(--line);background:var(--white);font:inherit}
+.hw-ip-cats{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.hw-ip-cats button{flex:none;padding:5px 10px;border:1px solid var(--line);font-size:12px;white-space:nowrap}
+.hw-ip-cats button small{margin-left:4px;color:var(--mid);font:500 10px var(--mono)}
+.hw-ip-cats button[aria-selected=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.hw-ip-cats button[aria-selected=true] small{color:#fff}
+.hw-ip-grid{flex:1;min-height:120px;overflow:auto;padding:6px 18px 10px;align-content:start}
+.hw-ip-grid .iv{cursor:pointer}
+.hw-ip-grid .iv.on{box-shadow:0 0 0 2px var(--blue)}
+.hw-ip-empty,.hw-ip-hint{grid-column:1/-1;color:var(--mid);font-size:13px;margin:8px 0}
+.hw-ip-foot{border-top:1px solid var(--line);padding:10px 18px 14px;display:flex;flex-direction:column;gap:8px;background:var(--paper2)}
+.hw-ip-sel{display:flex;flex-direction:column;gap:6px;max-height:30vh;overflow:auto}
+.hw-ip-row{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.hw-ip-row>b{flex:1;font-size:14px}
+.hw-ip-row.big{justify-content:flex-start}.hw-ip-row.big .iv{width:64px;aspect-ratio:1;padding:4px}.hw-ip-row.big .iv b{display:none}.hw-ip-row.big small{display:block;color:var(--mid);font-size:12px}
+.hw-ip-step{display:inline-flex;align-items:center;gap:2px}
+.hw-ip-step button{width:30px;height:30px;border:1px solid var(--line);background:var(--white);font-size:16px}
+.hw-ip-step input{width:58px;height:30px;text-align:center;border:1px solid var(--line);background:var(--white);font:inherit}
+.hw-ip-step .hw-ip-max{width:auto;padding:0 8px;font-size:12px}
+.hw-ip-rm{width:28px;height:28px;color:var(--mid)}
+.hw-ip-gold{display:flex;align-items:center;gap:8px;font-size:13px}
+.hw-ip-gold input{width:120px;padding:6px 8px;border:1px solid var(--line);background:var(--white);font:inherit}
+.hw-ip-gold .coin{display:inline-block;width:16px;height:16px;border-radius:50%}
+.hw-ip-msg{width:100%;padding:8px 10px;border:1px solid var(--line);background:var(--white);font:inherit}
+.hw-ip-f{display:flex;flex-wrap:wrap;gap:14px}.hw-ip-f label{display:flex;flex-direction:column;gap:4px;font:600 12px var(--mono)}
+.hw-ip-f input[data-ipprice]{width:130px;height:30px;padding:0 8px;border:1px solid var(--line);background:var(--white);font:inherit}
+.hw-ip-calc{margin:0;font-size:13px;color:var(--ink2)}
+.hw-ip-acts{display:flex;align-items:center;gap:8px;justify-content:flex-end}
+.hw-ip-acts small{flex:1;color:var(--mid);font-size:11px;line-height:1.4}
+.hw-ip-done{padding:26px 18px;display:flex;flex-direction:column;gap:14px;align-items:flex-start}
+.hw-ip-done b{font-size:15px;line-height:1.5}
+.mk-pickbtn{width:100%}
+
+/* 크리스마스 이벤트 창 — 테마와 관계없이 성탄 분위기 */
+.xe{position:fixed;inset:0;z-index:86;display:grid;place-items:center;background:rgba(12,4,2,.62);padding:14px}
+.xe[hidden]{display:none}
+.xe-card{width:min(860px,100%);max-height:calc(100vh - 28px);display:flex;flex-direction:column;background:#f3e8cf;color:#2a1911;box-shadow:0 30px 90px -20px rgba(0,0,0,.7),0 0 0 1px #c9a24e,inset 0 0 0 5px #f3e8cf,inset 0 0 0 6px rgba(201,162,78,.5);overflow:hidden}
+.xe-hd{position:relative;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:22px 22px 16px;color:#f3e6c4;
+  background:linear-gradient(90deg,rgba(20,9,5,.88),rgba(20,9,5,.45)),url(../img/xmas-window.jpg) center/cover}
+.xe-hd small{font:500 11px var(--mono);letter-spacing:.12em;color:#e6cd8f}
+.xe-hd h2{margin:4px 0 2px;font:400 clamp(34px,6vw,54px)/1 "Pinyon Script","Playfair Display","Noto Serif KR",serif;color:#e6cd8f;text-shadow:0 3px 18px rgba(0,0,0,.6)}
+.xe-hd p{margin:0;font:500 13px var(--serif)}
+.xe-cur{display:flex;align-items:center;gap:6px;padding:8px 12px;background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px rgba(230,205,143,.5);margin-right:34px}
+.xe-cur b{font:700 20px var(--mono)}.xe-cur small{font-size:11px}
+.xe-flake{display:inline-block;width:1em;height:1em;vertical-align:-.12em;color:#7fb6e0}
+.xe-cur .xe-flake{width:18px;height:18px;color:#cfe6ff}
+.xe-x{position:absolute;right:12px;top:10px;width:32px;height:32px;color:#f3e6c4;font-size:16px}
+.xe-tabs{display:flex;gap:2px;background:#2a120c;padding:0 12px;overflow-x:auto;scrollbar-width:none}
+.xe-tabs button{flex:none;padding:11px 14px;color:rgba(243,230,196,.75);font-weight:600;font-size:14px;border-bottom:3px solid transparent;white-space:nowrap}
+.xe-tabs button[aria-selected=true]{color:#f3e6c4;border-bottom-color:#c9a24e}
+.xe-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#e04b4b;vertical-align:2px}
+.xe-body{padding:18px 22px 22px;overflow:auto}
+.xe-body .btn{border-color:#9b2226;color:#9b2226;background:#fbf5e8}
+.xe-body .btn.solid{background:#9b2226;color:#f3e6c4}
+.xe-body .btn:disabled{opacity:.45}
+.xe-big{min-height:44px;padding:0 20px;font-size:15px}
+.xe-mut{color:#8b725d;font-size:13px}
+.xe-home{display:flex;flex-direction:column;gap:16px}
+.xe-ci{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;align-items:start}
+.xe-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.xe-cal i{font:600 11px var(--mono);font-style:normal;text-align:center;color:#8b725d}
+.xe-day{aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#fbf5e8;box-shadow:0 0 0 1px #dcc9a0;font-size:12px}
+.xe-day b{font:700 13px var(--mono)}.xe-day small{font-size:10px;color:#8b725d}
+.xe-day.sp{background:#f6e2c8}
+.xe-day.done{background:#9b2226;color:#f3e6c4;box-shadow:none}.xe-day.done small{color:#f3e6c4}
+.xe-day.today{box-shadow:0 0 0 2px #c9a24e}
+.xe-day.miss{opacity:.45}
+.xe-ci-side{display:flex;flex-direction:column;gap:8px}.xe-ci-side p{margin:0;line-height:1.6}
+.xe-how{background:#fbf5e8;box-shadow:0 0 0 1px #dcc9a0;padding:12px 14px}.xe-how ul{margin:6px 0 0;padding-left:18px;line-height:1.7;font-size:14px}
+.xe-shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:8px;margin-top:8px}
+.xe-it{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:10px;align-items:center;background:#fbf5e8;box-shadow:0 0 0 1px #dcc9a0;padding:8px}
+.xe-it .ph{width:56px;height:56px;background-color:#efe1c3}
+.xe-it-t b{display:block;font-size:14px}.xe-it-t small{display:block;font-size:11px;color:#8b725d;line-height:1.35}
+.xe-it-t .xe-lim{font-family:var(--mono);color:#9b2226}
+.xe-it .btn{min-width:62px;white-space:nowrap}
+.xe-it.out{opacity:.55}
+.xe-boss{display:grid;grid-template-columns:minmax(160px,240px) minmax(0,1fr);gap:20px;align-items:center}
+.xe-boss-fig{aspect-ratio:1;background:radial-gradient(circle,#3a1410,#12080a) center;background-size:contain;background-repeat:no-repeat;background-position:center;box-shadow:0 0 0 1px #c9a24e}
+.xe-boss h3,.xe-letter h3{margin:4px 0 8px;font:800 22px var(--serif)}
+.xe-boss ul{padding-left:18px;line-height:1.7;font-size:14px;margin:8px 0 14px}
+.xe-letter{background:#fbf5e8;box-shadow:0 0 0 1px #dcc9a0;padding:18px;background-image:repeating-linear-gradient(transparent 0 27px,rgba(155,34,38,.08) 27px 28px)}
+.xe-letter p{line-height:1.7}
+.xe-lobby{display:flex;flex-direction:column;align-items:flex-start;gap:2px;margin-top:14px;padding:12px 18px;text-align:left;min-width:240px;
+  background:linear-gradient(90deg,rgba(90,20,18,.95),rgba(42,18,12,.92)),url(../img/xmas-window.jpg) center/cover;color:#f3e6c4;box-shadow:0 14px 34px -14px rgba(0,0,0,.6),0 0 0 1px #c9a24e;transition:transform .15s}
+.xe-lobby small{font:600 10px var(--mono);letter-spacing:.14em;color:#e6cd8f}
+.xe-lobby b{font:400 26px/1 "Pinyon Script","Playfair Display",serif;color:#e6cd8f}
+.xe-lobby span{font-size:12px}
+.xe-lobby:hover{transform:translateY(-2px)}
+.xe-hbtn{color:#b3262d}
+.xe-hbtn .badge{background:#d23a3a!important}
+
+/* =====================================================
+   모바일 최적화 (폭 760px 이하)
+===================================================== */
+@media (max-width:760px){
+  /* 헤더: 아이콘이 겹치지 않게 — 자주 쓰는 것만 두고 나머지는 ☰ 메뉴로 */
+  .hdr{gap:8px;padding:10px 12px;grid-template-columns:auto 1fr auto}
+  .hdr .brand small{display:none}
+  .hdr .brand .mark{width:28px;height:28px}
+  .hdr .res{gap:6px;flex-wrap:nowrap}
+  .hdr .icon-btn{width:38px;height:38px;min-width:38px;padding:0;flex:none}
+  .hdr .icon-btn[data-go="custom"],.hdr .icon-btn[data-hwfwin],.hdr .icon-btn[data-go="social"],.hdr .icon-btn[data-go="skillwin"],.hdr .icon-btn[data-sndbtn],.hdr .icon-btn[data-hwhelp]{display:none}
+  .hdr .icon-btn .badge{top:-5px;right:-5px}
+  .drawer button{min-height:46px;font-size:15px}
+  /* 버튼 · 입력: 손가락으로 누르기 쉽게 */
+  .btn{min-height:42px}
+  .btn.sm{min-height:36px}
+  input,select,textarea{font-size:16px}       /* iPhone에서 입력할 때 화면이 확대되지 않게 */
+  /* 채팅: 접혀 있을 땐 오른쪽 아래 작은 버튼 */
+  .chat.min{left:auto;right:12px;bottom:calc(var(--bar) + 12px);width:auto;min-width:140px}
+  .chat:not(.min){left:0;right:0;bottom:var(--bar);max-height:70vh}
+  .hw-chatpop{right:12px;left:12px;max-width:none}
+  /* 모달 · 창: 화면 가득 */
+  .modal{width:calc(100% - 16px);max-height:calc(100% - 16px)}
+  .hw-ip,.xe,.hw-loot{padding:0;place-items:end stretch}
+  .hw-ip-card,.xe-card,.hw-loot-card{width:100%;max-height:92vh;border-radius:14px 14px 0 0}
+  .hw-ip-grid .iv-grid,.hw-ip-grid{grid-template-columns:repeat(auto-fill,minmax(70px,1fr))}
+  .hw-ip-acts{flex-wrap:wrap}.hw-ip-acts small{flex-basis:100%}
+  .xe-hd{padding:16px 14px 12px}.xe-cur{margin-right:28px;padding:6px 8px}
+  .xe-body{padding:14px}
+  .xe-ci,.xe-boss{grid-template-columns:1fr}
+  .xe-boss-fig{max-width:200px;margin:0 auto;width:100%}
+  .xe-shop{grid-template-columns:1fr}
+  .xe-lobby{width:100%}
+  .hw-loot-grid{grid-template-columns:repeat(auto-fill,minmax(92px,1fr))}
+  /* 협동 전투 · 파티 */
+  .co-item{flex:0 0 200px}
+  .co-acts{flex-wrap:wrap}.co-acts .btn{flex:1 1 calc(50% - 6px)}
+  /* 턴제 전투 화면 */
+  .tb-side{display:none}
+  .tb-cards{gap:4px}
+  /* 2인 콘텐츠 창 */
+  #hwDuo .duo-card{width:100%;max-height:92vh}
+  .duo-tm-go{width:100%;min-height:52px;font-size:17px}
+  .duo-acts{flex-wrap:wrap}.duo-acts .btn{flex:1 1 calc(50% - 6px)}
+  /* 친구 창 */
+  .hwfw-body{grid-template-columns:1fr}
+}
+@media (max-width:420px){
+  .hdr .icon-btn{width:34px;height:34px;min-width:34px}
+  .hdr .icon-btn[data-open="mail"]~.icon-btn[data-go="char"]{display:inline-grid}
+}

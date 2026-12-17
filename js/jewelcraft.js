@@ -34,7 +34,7 @@ function begin(){
 function close(refund){ cancelAnimationFrame(raf); if(refund&&J&&!J.done&&J.paid){ const g={}; Object.entries(J.rec.req).forEach(([k,v])=>g[k]=v*J.qty); API.addItems(g) } J=null; const el=$('#hwJewel'); if(el){ el.hidden=true; el.innerHTML='' } }
 
 /* ---- 1) 원석 깎기: 끌이 고리를 돌고, 빛나는 칸(각도)에 맞춰 깎기 ---- */
-function newTarget(){ const w=Math.max(28,50-J.rec.tier*4); J.target={c:Math.random()*360,w,perfect:w*.55}; J.dial.a=(J.target.c+180)%360 }
+function newTarget(){ const w=Math.max(28,50-J.rec.tier*4)+(window.HW_PX&&window.HW_PX.ls?window.HW_PX.ls('dex'):0); J.target={c:Math.random()*360,w,perfect:w*.55}; J.dial.a=(J.target.c+180)%360 }
 function dialLoop(t){
   if(!J||J.phase!=='cut') return;
   const d=J.dial, dt=Math.min(50,t-d.last)/1000; d.last=t; d.a=(d.a+J.speed*dt)%360;

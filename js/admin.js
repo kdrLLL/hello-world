@@ -300,6 +300,10 @@ function homeStat(){
 R.home=()=>{
   const local=HW.localAdmin||!HW.online;
   return sec('상태',`<div id="hwaHomeStat">${homeStat()}</div>${HW.status.state==='error'?`<button class="hwa-btn pri" data-a="saveNow">다시 저장</button>`:''}`)
+  +sec('점검 모드',`<p class="hwa-p">켜면 <b>관리자가 아닌 모든 접속자</b>의 화면이 바로 점검 안내로 덮이고, 끄면 자동으로 사라져요. 관리자는 계속 이용할 수 있어요.</p>
+    ${fChk('maint.on',(C().maint||{}).on,'점검 모드 켜기')}${(C().maint||{}).on?'<p class="hwa-p" style="color:#c0392b"><b>지금 점검 중이에요.</b> 일반 유저는 게임을 이용할 수 없어요.</p>':''}
+    ${row('안내 문구',fTa('maint.msg',(C().maint||{}).msg,'비우면: 더 나은 HELLO WORLD를 위해 점검하고 있어요. 잠시 후 다시 접속해 주세요.',3))}
+    ${row('예상 종료',fIn('maint.until',(C().maint||{}).until,'예: 오늘 오후 6시'),'비우면 표시하지 않아요')}`)
   +sec('바로 수정하기',`<p class="hwa-p">화면 아래 왼쪽의 <b>✎ 편집 모드</b>를 켜고 화면에서 글자나 그림을 클릭하면 그 자리에서 바로 고칠 수 있어요. 창(모달)이나 편지 병 속 글은 편집 모드를 끈 채 먼저 열고 → 편집 모드를 켠 뒤 클릭하세요. 편집 모드가 꺼져 있어도 <kbd>Alt</kbd>+클릭으로 고칠 수 있습니다.</p>
     <button class="hwa-btn pri" data-a="edit">${HW.editMode?'편집 모드 끄기':'편집 모드 켜기'}</button>`)
   +sec(local?'배포 (로컬 모드)':'백업',`<p class="hwa-p">${local?'로컬 모드의 수정은 이 브라우저에만 저장됩니다. 모두에게 보이게 하려면 <b>content.json 내보내기</b> → GitHub 저장소의 같은 이름 파일을 교체해 올리세요.':'모든 콘텐츠를 파일로 내려받아 보관하거나, 다른 사이트로 옮길 때 쓰세요.'}</p>
@@ -426,6 +430,10 @@ R.story=()=>{
         row('번호(ID)',fIn(`${P}.id`,e.id),'진행도 저장에 쓰이므로 공개 후에는 바꾸지 않는 걸 권장')+row('종류',`<select class="hwa-in" data-f="${P}.type" data-chg="">${[['story','스토리'],['battle','전투'],['boss','보스']].map(([v,l])=>`<option value="${v}" ${e.type===v?'selected':''}>${l}</option>`).join('')}</select>`)
         +row('제목',fIn(`${P}.t`,e.t))+row('요약',fTa(`${P}.sum`,e.sum,'',2))+row('배경',fSel(`${P}.bg`,e.bg,bgOpts))
         +(e.type!=='story'?row('전투',fSel(`${P}.co`,e.co??0,coOpts)):'')
+        +`<div class="hwa-sub">클리어 보상 <span class="hwa-mut">처음 클리어할 때 한 번 지급</span></div>`
+        +row('글라디',`<input class="hwa-in" inputmode="numeric" data-f="${P}.rwGold" value="${esc(e.rwGold??'')}" placeholder="비우면 기본 ${({story:300,battle:800,boss:2000})[e.type]||0}">`,'0을 적으면 글라디를 주지 않아요')
+        +row('아이템',fIn(`${P}.rwItems`,e.rwItems,'예: 응급 수액 x2, 루비 원석, 각성 수액 x1'),'쉼표로 구분 · 「이름 x수량」 (수량을 빼면 1개) · 인벤토리 아이템 이름과 같아야 해요')
+        +row('캐릭터 경험치',`<input class="hwa-in" inputmode="numeric" data-f="${P}.rwExp" value="${esc(e.rwExp??'')}" placeholder="비우면 추가 없음">`,'스토리 기본 경험치에 더해서 지급')
         +row('에피소드 BGM',fMedia(`${P}.bgm`,e.bgm,'audio',{off:true,emptyLabel:'기본 BGM'}))
         +(e.type==='story'?scriptBox(`${P}.lines`,e.lines,'대본'):scriptBox(`${P}.pre`,e.pre,'전투 전 대본 (브리핑)')+scriptBox(`${P}.post`,e.post,'전투 후 대본 (결말)'))
         +`<div class="hwa-line"><button class="hwa-btn sm" data-a="stPreview" data-id="${esc(e.id)}" ${e.type!=='story'?'data-mode="pre"':''}>미리보기</button>${e.type!=='story'?`<button class="hwa-btn sm" data-a="stPreview" data-id="${esc(e.id)}" data-mode="post">결말 미리보기</button>`:''}</div>

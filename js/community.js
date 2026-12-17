@@ -513,5 +513,20 @@ async function imgsOf(uids){
 /* 로그인했을 때: 이 브라우저에 이미지가 있는데 서버에 없으면 올림 */
 if(HW.on){ HW.on('playerLoaded',()=>setTimeout(syncImg,3500)); HW.on('screen',id=>{ if(id==='char') setTimeout(paintShare,50) }) }
 setInterval(()=>{ if(IMGST.st==='fail') syncImg() },120000);
-window.HW_IMGNET={upload:uploadImg,imgsOf,sync:syncImg,get status(){return {...IMGST}}};
+/* 파티 편성 창: 파티원의 레벨 · 프로필 이미지 (1분 캐시) */
+const PIC={}; let piBusy=false;
+function partyInfo(party){
+  try{ const me=(party||[]).find(p=>p&&p.me); if(me&&window.HW_PX&&window.HW_PX.jobs){ me.job=window.HW_PX.jobs().c||'' } }catch(e){}
+  const mem=(party||[]).filter(p=>p&&!p.me&&p.uid), uids=mem.map(p=>p.uid);
+  mem.forEach(p=>{ const c=PIC[p.uid]; if(c&&c.lv) p.lv=c.lv });
+  const need=uids.filter(u=>!PIC[u]||Date.now()-PIC[u].t>60000);
+  if(!need.length||piBusy||!online()) return;
+  piBusy=true; need.forEach(u=>PIC[u]={...(PIC[u]||{}),t:Date.now()});
+  (async()=>{ let rows=[];
+    try{ let {data,error}=await HW.sb.from('hw_profiles').select('user_id,lv,img').in('user_id',need); if(error) ({data}=await HW.sb.from('hw_profiles').select('user_id,img').in('user_id',need)); rows=data||[] }catch(e){}
+    rows.forEach(r=>{ PIC[r.user_id]={t:Date.now(),lv:r.lv||null}; IMGC[r.user_id]=r.img||null });
+    piBusy=false; if(rows.length) try{ API.renderParty&&API.renderParty() }catch(e){} })();
+}
+window.HW_PARTYINFO=partyInfo;
+window.HW_IMGNET={upload:uploadImg,imgsOf,sync:syncImg,cached:u=>IMGC[u]||null,get status(){return {...IMGST}}};
 })();

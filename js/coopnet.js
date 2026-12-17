@@ -16,8 +16,8 @@ if(!API||!HW) return;
 const online=()=>!!(HW.sb&&HW.user&&!HW.localAdmin);
 const me=()=>HW.user&&HW.user.id;
 const say=m=>API.toast(m);
-const N={leader:null,ch:null,joined:false,pend:0,lastBoss:null,lastSync:0,inFight:false};
-const mine=()=>{ const p=(API.party()||[])[0]||{}; return {uid:me(),name:(p.name||'').replace(/ \(나\)$/,'')||API.name||'시드',role:p.role,lv:p.lv,ready:!!p.ready,look:window.HW_LOOK&&window.HW_LOOK.get?window.HW_LOOK.get():null} };
+const N={leader:null,ch:null,joined:false,pend:0,lastBoss:null,lastSync:0,inFight:false,joinedAt:0,off:{},seen:{}};
+const mine=()=>{ const p=(API.party()||[])[0]||{}; return {uid:me(),name:(p.name||'').replace(/ \(나\)$/,'')||API.name||'시드',role:p.role,lv:window.HW_PX?window.HW_PX.lv:p.lv,job:window.HW_PX&&window.HW_PX.jobs?window.HW_PX.jobs().c:null,ready:!!p.ready,look:window.HW_LOOK&&window.HW_LOOK.get?window.HW_LOOK.get():null} };
 const members=()=>(API.party()||[]).filter(p=>p&&!p.me&&p.uid);
 const isLeader=()=>N.leader===me();
 const live=()=>!!(N.ch&&N.joined&&members().length);
@@ -27,12 +27,12 @@ function join(leader){
   if(!online()) return;
   if(N.leader===leader&&N.ch) return;
   part(true);
-  N.leader=leader;
+  N.leader=leader; N.joinedAt=Date.now(); N.off={};
   N.ch=HW.sb.channel('hw-party-'+leader,{config:{broadcast:{self:false}}});
   N.ch.on('broadcast',{event:'roster'},({payload:p})=>onRoster(p))
       .on('broadcast',{event:'hello'},({payload:p})=>{ if(isLeader()) roster() })
       .on('broadcast',{event:'ready'},({payload:p})=>API.partyReady(p.from,p.ready))
-      .on('broadcast',{event:'role'},({payload:p})=>{ const m=(API.party()||[]).find(x=>x&&x.uid===p.from); if(m&&['탱커','딜러','서포터'].includes(p.role)){ m.role=p.role; API.setMyRole&&API.setMyRole((API.party()[0]||{}).role); if(isLeader()) roster() } })
+      .on('broadcast',{event:'role'},({payload:p})=>{ const m=(API.party()||[]).find(x=>x&&x.uid===p.from); if(m&&['탱커','딜러','서포터'].includes(p.role)){ m.role=p.role; if(p.job) m.job=String(p.job).slice(0,8); API.setMyRole&&API.setMyRole((API.party()[0]||{}).role); if(isLeader()) roster() } })
       .on('broadcast',{event:'start'},({payload:p})=>onStart(p))
       .on('broadcast',{event:'dmg'},({payload:p})=>onDmg(p))
       .on('broadcast',{event:'state'},({payload:p})=>onState(p))
@@ -50,13 +50,17 @@ const nameOf=uid=>((API.party()||[]).find(p=>p&&p.uid===uid)||{}).name||'파티�
 /* ---- 명단 (파티장이 기준) ---- */
 function roster(){
   if(!isLeader()) return;
-  const list=[{...mine(),lead:true},...members().map(p=>({uid:p.uid,name:p.name,title:p.title,role:p.role,lv:p.lv,ready:p.ready,look:p.look||null}))];
+  const list=[{...mine(),lead:true},...members().map(p=>({uid:p.uid,name:p.name,title:p.title,role:p.role,job:p.job||null,lv:p.lv,ready:p.ready,look:p.look||null}))];
+  members().forEach(p=>{ if(!N.seen[p.uid]) N.seen[p.uid]=Date.now() });
   send('roster',{list,co:API.coSel});
 }
 function onRoster(p){
   if(p.from!==N.leader||isLeader()) return;
   const list=(p.list||[]);
-  if(!list.some(x=>x.uid===me())){ say('파티에서 빠졌어요'); API.partySet([]); part(true); return }   /* 파티장이 나를 뺌 */
+  if(!list.some(x=>x.uid===me())){
+    /* 막 들어온 직후에는 파티장이 아직 나를 명단에 넣기 전일 수 있음 (3번째 이후 파티원) → 잠시 뒤 다시 인사 */
+    if(Date.now()-N.joinedAt<15000){ clearTimeout(N.retry); N.retry=setTimeout(()=>send('hello',{}),1500); return }
+    say('파티에서 빠졌어요'); API.partySet([]); part(true); return }   /* 파티장이 나를 뺌 */
   API.partySet(list.filter(x=>x.uid!==me()));
   if(p.co!=null&&p.co!==API.coSel) API.setCo(p.co);
 }
@@ -93,7 +97,7 @@ function won(remote){ if(window.HW_TB&&window.HW_TB.state){ if(live()&&N.inFight
   if(live()&&N.inFight){ send('end',{win:true}); try{ HW.sb.rpc('hw_rel_raid',{p_others:members().map(p=>p.uid)}).then(()=>window.HW_FRIENDS&&window.HW_FRIENDS.reload()) }catch(e){} } N.inFight=false }
 function onEnd(p){ const B=API.battle(); N.inFight=false; if(p.win&&B.inBattle) API.bossSync(0) }
 function down(){ if(window.HW_TB&&window.HW_TB.state) return; if(live()&&N.inFight) send('down',{}) }
-function role(r){ if(live()) send('role',{role:r}) }
+function role(r,j){ if(live()) send('role',{role:r,job:j||(window.HW_PX&&window.HW_PX.jobs?window.HW_PX.jobs().c:null)}) }
 function tbSend(p){ if(live()&&N.inFight) send('tb',p) }
 
 /* ---- 준비 · 나가기 ---- */
@@ -115,10 +119,18 @@ function joinedAs(leader){ join(leader) }
 if(HW.on){
   HW.on('presence',()=>{
     if(!N.ch||!HW.presence) return;
-    if(isLeader()){ let ch=false; members().forEach(p=>{ if(!HW.isOnline(p.uid)){ API.partyRemove(p.uid); ch=true; say(`${p.name}님의 접속이 끊겨 파티에서 빠졌어요`) } }); if(ch) roster() }
+    if(isLeader()) dropOffline();
     else if(N.leader&&!HW.isOnline(N.leader)){ say('파티장의 접속이 끊겨 파티가 해산됐어요'); API.partySet([]); part(true) }
   });
 }
+/* 접속 상태가 늦게 맞춰지는 경우가 있어서, 10초 이상 계속 오프라인이고 들어온 지 20초가 지난 파티원만 뺌 */
+function dropOffline(){
+  if(!N.ch||!isLeader()||!HW.presence) return; let ch=false; const now=Date.now();
+  members().forEach(p=>{ if(HW.isOnline(p.uid)){ delete N.off[p.uid]; return } if(!N.seen[p.uid]) N.seen[p.uid]=now; N.off[p.uid]=N.off[p.uid]||now;
+    if(now-N.off[p.uid]>10000&&now-N.seen[p.uid]>20000){ API.partyRemove(p.uid); delete N.off[p.uid]; delete N.seen[p.uid]; ch=true; say(`${p.name}님의 접속이 끊겨 파티에서 빠졌어요`) } });
+  if(ch) roster();
+}
+setInterval(dropOffline,4000);
 function note(){
   if(!live()) return; const ms=document.getElementById('matchState'), db=document.getElementById('departBtn'); if(!ms||!db) return;
   if(isLeader()){ ms.textContent+=' · 출발하면 파티원도 함께 시작' }

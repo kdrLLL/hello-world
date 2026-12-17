@@ -360,12 +360,35 @@ HW.apply=function(parts){
   HW.emit('applied',parts);
 };
 /* 관리자 패널이 수정할 때 호출: 적용 + 자동 저장 */
-HW.commit=function(parts){ HW.apply(parts); HW.save() };
+HW.commit=function(parts){ HW.apply(parts); HW.save(); if(!parts||parts.includes('maint')) maintCheck() };
+/* ---------------- 점검 모드 ----------------
+   관리자가 관리자 패널 › 홈에서 켜면 관리자가 아닌 접속자 화면 전체가 점검 안내로 덮임 (실시간 반영) */
+function maintCheck(){
+  const m=(HW.content&&HW.content.maint)||{}, on=!!m.on;
+  document.body.classList.toggle('hw-maint-on',on&&!HW.isAdmin);
+  let el=document.getElementById('hwMaint');
+  if(on&&!HW.isAdmin){
+    if(!el){ el=document.createElement('div'); el.id='hwMaint'; el.className='hw-maint'; el.setAttribute('role','alertdialog'); el.setAttribute('aria-modal','true'); document.body.appendChild(el) }
+    el.innerHTML=`<div class="hw-maint-card"><small class="mono">MAINTENANCE · 점검 중</small><h2 class="serif">지금은 점검 중이에요</h2>
+      <p>${esc(m.msg||'더 나은 HELLO WORLD를 위해 점검하고 있어요. 잠시 후 다시 접속해 주세요.').replace(/\n/g,'<br>')}</p>${m.until?`<p class="hw-maint-until">예상 종료 · <b>${esc(m.until)}</b></p>`:''}
+      <div class="hw-maint-acts"><button class="btn solid" data-maint="reload">새로고침</button>${HW.user?'<button class="btn ghost" data-maint="out">로그아웃</button>':''}</div>
+      <small class="hw-maint-note">점검이 끝나면 이 화면이 자동으로 사라져요</small></div>`;
+    try{ if(window.HW_TB&&window.HW_TB.active) window.HW_TB.close() }catch(e){}
+  } else if(el) el.remove();
+  let bd=document.getElementById('hwMaintBadge');
+  if(on&&HW.isAdmin){ if(!bd){ bd=document.createElement('button'); bd.id='hwMaintBadge'; bd.className='hw-maint-badge'; bd.type='button'; bd.dataset.maint='panel'; document.body.appendChild(bd) } bd.textContent='점검 모드 켜짐 — 일반 유저는 이용할 수 없어요'; }
+  else if(bd) bd.remove();
+}
+HW.maintCheck=maintCheck;
+document.addEventListener('click',e=>{ const b=e.target.closest('[data-maint]'); if(!b) return; const k=b.dataset.maint;
+  if(k==='reload') location.reload();
+  if(k==='out'&&HW.sb) HW.sb.auth.signOut().finally(()=>location.reload());
+  if(k==='panel') HW.emit('openPanel') });
 
 /* =====================================================
    게임 스크립트 로드
 ===================================================== */
-const HW_VER='12170926';   /* 새 버전을 올리면 이 값이 바뀌어 브라우저가 예전 파일을 쓰지 않음 */
+const HW_VER='12171156';   /* 새 버전을 올리면 이 값이 바뀌어 브라우저가 예전 파일을 쓰지 않음 */
 function loadScript(src){ return new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=src+(src.includes('?')?'&':'?')+'v='+HW_VER; s.onload=res; s.onerror=()=>rej(new Error(src+' 로드 실패')); document.body.appendChild(s) }) }
 function loadCss(href){ if($(`link[href="${href}"]`)) return; const l=document.createElement('link'); l.rel='stylesheet'; l.href=href; document.head.appendChild(l) }
 
@@ -645,7 +668,7 @@ async function startOnline(){
     let ch=HW.sb.channel('hw-db').on('postgres_changes',{event:'*',schema:'public',table:'hw_content',filter:'id=eq.main'},p=>{
       const d=p.new&&p.new.data; if(!d) return;
       if(HW.isAdmin&&d._rev&&d._rev===HW.lastRev) return;   /* 내가 저장한 변경 */
-      HW.content=normalize(d); HW.apply(); HW.emit('remote');
+      HW.content=normalize(d); HW.apply(); HW.emit('remote'); maintCheck();
     });
     if(u&&!HW.isAdmin) ch=ch.on('postgres_changes',{event:'*',schema:'public',table:'hw_bans',filter:`user_id=eq.${u.id}`},()=>checkBan());
     ch.subscribe();
@@ -752,6 +775,7 @@ async function boot(){
       }
     }
     HW.content=await loadContent();
+    maintCheck();
     window.HW_CONTENT=clone(HW.content);
     await loadScript('js/game.js');
     await loadScript('js/art.js');
@@ -768,6 +792,7 @@ async function boot(){
     await loadScript('js/jewelcraft.js').catch(e=>console.warn('[HW] 세공 미니게임 로드 실패',e));
     await loadScript('js/progress.js').catch(e=>console.warn('[HW] 성장 스크립트 로드 실패',e));
     await loadScript('js/wedding.js').catch(e=>console.warn('[HW] 결혼 스크립트 로드 실패',e));
+    await loadScript('js/friendwin.js').catch(e=>console.warn('[HW] 친구 창 스크립트 로드 실패',e));
     await loadScript('js/dicebattle.js').catch(e=>console.warn('[HW] 다이스 전투 로드 실패',e));
     await loadScript('js/noticepop.js').catch(e=>console.warn('[HW] 공지 알림 스크립트 로드 실패',e));
     await loadScript('js/tutorial.js').catch(e=>console.warn('[HW] 튜토리얼 스크립트 로드 실패',e));

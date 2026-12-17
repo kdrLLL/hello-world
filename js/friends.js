@@ -287,7 +287,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('submit',e=>{ const f=e.target.closest('[data-hwprop]'); if(!f) return; e.preventDefault(); const m=f.m.value.trim(); if(!confirm('정말 청혼할까요? 상대가 받아들이면 약혼 반지를 건네요.')) return; relRequest(f.dataset.hwprop,'약혼',m||'평생 함께해 줄래?') });
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ const el=$('#hwRelPop'); if(el&&!el.hidden){ el.hidden=true; e.stopPropagation() } } },true);
 if(HW.on) HW.on('screen',id=>{ if(id==='rel') setTimeout(renderRel,0) });
-window.HW_FRIENDS={renderRel,relPop,decorate,online:()=>online(),social,reload:load,list:friends,rel:relOf,get broken(){return F.broken}};
+window.HW_FRIENDS={invite:uid=>invite(uid),greet:uid=>relGreet(uid),renderRel,relPop,decorate,online:()=>online(),social,reload:load,list:friends,rel:relOf,get broken(){return F.broken}};
 load();
 setInterval(()=>{ if(online()&&!F.broken&&document.visibilityState==='visible'&&!F.ch) load() },60000);
 })();

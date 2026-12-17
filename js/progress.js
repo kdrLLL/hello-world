@@ -20,13 +20,40 @@ const say=m=>API.toast(m);
 const MAX=30;
 const need=l=>80+(l-1)*40;                       /* Lv.l → l+1 에 필요한 경험치 */
 const BATTLE_EXP=[150,100,70,120,200,250];       /* 협동 전투 종류별 (COOP 순서) · 마지막은 오늘의 보스 */
-const fresh=()=>({clv:1,cexp:0,fish:{},fishAt:{},seeds:['감자'],wed:null,got:{},met:['하루'],zones:[],zpity:{},daily:null,role:'딜러'});
+const fresh=()=>({clv:1,cexp:0,fish:{},fishAt:{},seeds:['감자'],wed:null,got:{},met:['하루'],zones:[],zpity:{},daily:null,role:'딜러',job:{c:null,l:null},jx:{},ls:{dex:0,sense:0},lsp:0});
 let P=fresh();
 
 /* ---------------- 저장 ---------------- */
 function set(px){ P=Object.assign(fresh(),px&&typeof px==='object'?JSON.parse(JSON.stringify(px)):{}); if(!Array.isArray(P.seeds)) P.seeds=['감자']; if(!P.seeds.includes('감자')) P.seeds.unshift('감자'); P.clv=Math.max(1,Math.min(MAX,+P.clv||1)); (API.setMyRole&&API.setMyRole(P.role||'딜러')),API.setMyLv&&API.setMyLv(P.clv) }
 const get=()=>JSON.parse(JSON.stringify(P));
 const ROLES={'탱커':'최대 HP +15% · 받는 피해 -15% · 보스가 더 자주 노림','딜러':'주는 피해 +15%','서포터':'회복량 +25% · 턴마다 SP 회복 +5%'};
+/* ---------------- 직업 (전투 1개 + 생활 1개) · 직업 레벨 · 생활 스탯 ----------------
+   전투 직업을 고르면 포지션(탱커 · 딜러 · 서포터)이 자동으로 정해짐 */
+const JOBS={
+ '딜러':{type:'c',list:{'검사':'검술 주사위 +2 (직업 Lv.4마다 +1)','마법사':'마법 주사위 +2 (직업 Lv.4마다 +1)','사수':'치명타 확률 +10% (직업 Lv당 +1%)','암살자':'화상·중독 +1라운드 · 처형 조건 체력 40%'}},
+ '서포터':{type:'c',list:{'치유사':'회복량 +20% (직업 Lv당 +2%)','음유시인':'수호·유틸·회복 스킬을 쓰면 파티 전체 SP +8%','점술사':'모든 주사위 최소 눈 +2'}},
+ '탱커':{type:'c',list:{'수호기사':'받는 피해 -10% · 방어 태세 80% 감소','방패병':'철벽·성역·고정 주사위 쿨타임 -1턴 · 전투 시작 시 보호막','성기사':'피격될 때마다 HP 4% 회복 · 회복량 +10%'}},
+ '제작':{type:'l',list:{'대장장이':'장비 제작 품질 주사위 +1','세공사':'세공 숙련도 경험치 +30%','요리사':'요리 숙련도 경험치 +30%','연금술사':'수액을 만들 때 하나 더'}},
+ '생활':{type:'l',list:{'낚시꾼':'낚시 초록 구간 +4','농부':'수확할 때 작물 +1','광부':'곡괭이 피해 +1','탐험가':'탐사 시간 -20%'}}
+};
+const JMAX=10, jneed=l=>60+l*40;
+const famOf=j=>Object.keys(JOBS).find(f=>JOBS[f].list[j]);
+const jobOn=j=>P.job&&(P.job.c===j||P.job.l===j);
+const jlv=j=>(P.jx[j]&&P.jx[j].lv)||1;
+function setJob(j){
+  const f=famOf(j); if(!f) return; const T=JOBS[f].type;
+  P.job=P.job||{c:null,l:null}; P.job[T]=j; P.jx[j]=P.jx[j]||{lv:1,exp:0};
+  if(T==='c'){ P.role=f; API.setMyRole&&API.setMyRole(f); window.HW_COOPNET&&window.HW_COOPNET.role&&window.HW_COOPNET.role(f,j) }
+  save(); API.rerenderChar(); try{ API.renderParty&&API.renderParty() }catch(e){}
+  say(`직업을 「${j}」(으)로 정했어요 — ${JOBS[f].list[j]}${T==='c'?` · 포지션 ${f}`:''}`);
+}
+function jobExp(j,n){
+  if(!jobOn(j)) return; const x=P.jx[j]=P.jx[j]||{lv:1,exp:0}; if(x.lv>=JMAX) return;
+  x.exp+=Math.round(n); let up=0; while(x.lv<JMAX&&x.exp>=jneed(x.lv)){ x.exp-=jneed(x.lv); x.lv++; up++ }
+  if(up){ P.lsp+=up; say(`직업 「${j}」 Lv.${x.lv} 달성! 생활 스탯 포인트 +${up}`); window.SFX&&window.SFX('win') } save();
+}
+const LS={dex:['손재주','제작 품질 주사위 +1 (5마다) · 세공 목표 칸 +1도씩 넓어짐'],sense:['감각','낚시 초록 구간 +1 (3마다) · 곡괭이 피해 +1 (8마다) · 탐사 시간 -1%씩 (최대 20%)']};
+function lsAdd(k,d){ if(!LS[k]) return; P.ls=P.ls||{dex:0,sense:0}; if(d>0&&P.lsp>0&&P.ls[k]<25){ P.ls[k]++; P.lsp-- } else if(d<0&&P.ls[k]>0){ P.ls[k]--; P.lsp++ } save(); API.rerenderChar() }
 function setRole(r){ if(!ROLES[r]) return; P.role=r; API.setMyRole&&API.setMyRole(r); window.HW_COOPNET&&window.HW_COOPNET.role&&window.HW_COOPNET.role(r); save(); API.rerenderChar(); say(`포지션을 「${r}」(으)로 정했어요 — ${ROLES[r]}`) }
 const save=()=>HW.savePlayer&&setTimeout(()=>HW.savePlayer(),300);
 
@@ -46,16 +73,25 @@ const battleExp=co=>BATTLE_EXP[co]||100;
 const ev0=window.HW_ev;
 window.HW_ev=(name,n=1,x={})=>{
   try{ if(name==='battle_win') gain(battleExp(x.co)); else if(name==='story') gain(60); else if(name==='mini_cook'||name==='yacht_multi') gain(20) }catch(e){}
+  try{ if(name==='battle_win'&&P.job&&P.job.c) jobExp(P.job.c,40); const L={life_fish:'낚시꾼',life_farm:'농부',life_mine:'광부',life_explore:'탐험가',craft_jewel:'세공사',mini_cook:'요리사'}[name]; if(L) jobExp(L,8); if(name==='life_craft'){ jobExp('대장장이',8); jobExp('연금술사',8) } }catch(e){}
   return ev0&&ev0(name,n,x);
 };
 
 function charHTML(){
   const pct=P.clv>=MAX?100:Math.round(P.cexp/need(P.clv)*100);
-  const roleHTML=`<div class="hwpx-role"><small class="eyebrow">포지션 · 전투 역할</small><div>${Object.entries(ROLES).map(([r,d])=>`<button class="${P.role===r?'on':''}" data-pxrole="${r}" title="${d}"><b>${r}</b><small>${d}</small></button>`).join('')}</div></div>`;
+  const J=P.job||{}, jcard=(j,f)=>`<button class="hwpx-jb ${jobOn(j)?'on':''}" data-pxjob="${j}" title="${esc(JOBS[f].list[j])}"><b>${j}${jobOn(j)?` <i>Lv.${jlv(j)}</i>`:''}</b><small>${esc(JOBS[f].list[j])}</small></button>`;
+  const jbar=j=>{ if(!j) return ''; const x=P.jx[j]||{lv:1,exp:0}; return `<div class="hwpx-jlv"><span>${j} Lv.${x.lv}${x.lv>=JMAX?' (최대)':''}</span><div class="meter"><i style="width:${x.lv>=JMAX?100:Math.round(x.exp/jneed(x.lv)*100)}%"></i></div><small class="mono">${x.lv>=JMAX?'마스터':`다음 Lv까지 ${jneed(x.lv)-x.exp}`}</small></div>` };
+  const jobHTML=`<div class="hwpx-jobs"><div class="hwpx-jh"><small class="eyebrow">직업 · 전투 직업을 고르면 포지션(${P.role||'딜러'})이 정해져요</small></div>
+    ${['딜러','서포터','탱커'].map(f=>`<div class="hwpx-jf"><span class="hwpx-jfn">${f}</span><div>${Object.keys(JOBS[f].list).map(j=>jcard(j,f)).join('')}</div></div>`).join('')}
+    <div class="hwpx-jh"><small class="eyebrow">생활 직업</small></div>
+    ${['제작','생활'].map(f=>`<div class="hwpx-jf"><span class="hwpx-jfn">${f}</span><div>${Object.keys(JOBS[f].list).map(j=>jcard(j,f)).join('')}</div></div>`).join('')}
+    <div class="hwpx-jbars">${jbar(J.c)}${jbar(J.l)}${!J.c&&!J.l?'<small class="mono">직업을 고르면 전투 승리·생활 활동으로 직업 레벨이 올라요 (최대 10)</small>':''}</div>
+    <div class="hwpx-ls"><small class="eyebrow">생활 스탯 · 남은 포인트 ${P.lsp||0} (직업 레벨이 오를 때마다 +1)</small>${Object.entries(LS).map(([k,[n,d]])=>`<div class="hwpx-lsr"><b>${n}</b><small>${d}</small><span class="mono">${(P.ls||{})[k]||0}</span><button data-pxls="${k}" data-d="-1" ${((P.ls||{})[k]||0)<=0?'disabled':''}>−</button><button data-pxls="${k}" data-d="1" ${(P.lsp||0)<=0?'disabled':''}>+</button></div>`).join('')}</div></div>`;
+  const roleHTML0=`<div class="hwpx-role"><small class="eyebrow">포지션 · 전투 역할</small><div>${Object.entries(ROLES).map(([r,d])=>`<button class="${P.role===r?'on':''}" data-pxrole="${r}" title="${d}"><b>${r}</b><small>${d}</small></button>`).join('')}</div></div>`;
   return `<div class="hwpx-char"><div class="hwpx-lv"><small class="eyebrow">CHARACTER LEVEL</small><h3>Lv.${P.clv}<small> / ${MAX}</small></h3></div>
     <div class="hwpx-exp"><div class="meter"><i style="width:${pct}%"></i></div><small class="mono">${P.clv>=MAX?'최대 레벨이에요':`다음 레벨까지 <b>${fmt(need(P.clv)-P.cexp)}</b> EXP · ${fmt(P.cexp)} / ${fmt(need(P.clv))}`}</small>
       <small class="hwpx-hint">레벨이 오를 때마다 스킬 포인트 +1 · 스탯 포인트 +2 · 경험치는 협동 전투 승리·스토리·생활 활동으로 얻어요 <button class="hwpx-q" data-hwhelp="lv">도움말</button></small></div>
-    ${roleHTML}
+    ${jobHTML}
     ${online()?`<form class="hwpx-bio" data-pxbio><label class="eyebrow" for="pxBio">캐릭터 소개 · 프로필에 보여요</label><textarea id="pxBio" name="b" maxlength="200" rows="2" placeholder="나를 한두 줄로 소개해 보세요 (200자)">${esc(BIO.v||'')}</textarea><div><small class="mono" data-pxbion>${(BIO.v||'').length} / 200</small><button class="btn sm solid">소개 저장</button></div></form>`:''}</div>`;
 }
 /* ---------------- 캐릭터 소개 ---------------- */
@@ -151,7 +187,7 @@ function archiveSync(AR){
   const tM=AR.find(t=>t&&t.name==='광물'), tC=AR.find(t=>t&&t.name==='작물'), tP=AR.find(t=>t&&t.name==='인물');
   if(tM) tabSync(tM,MINERAL,n=>!!P.got[n],n=>`출처: ${MINERAL[n][0]}`,'광물');
   if(tC) tabSync(tC,CROP,n=>!!P.got[n],n=>`출처: ${CROP[n][0]}`,'작물');
-  if(tP){ const cast=API.cast?API.cast():{}, DB={}; Object.keys(cast).forEach(n=>{ DB[n]=PERSON[n]||['—','',`${cast[n].role||''}`] }); Object.keys(PERSON).forEach(n=>{ if(!DB[n]) DB[n]=PERSON[n] });
+  if(tP){ const cast=API.cast?API.cast():{}, DB={}; Object.keys(cast).forEach(n=>{ DB[n]=PERSON[n]||['—','',`${cast[n].role||''}`] }); Object.keys(PERSON).forEach(n=>{ if(!DB[n]) DB[n]=PERSON[n] }); delete DB['하루'];
     tabSync(tP,DB,n=>P.met.includes(n),()=>'스토리에서 만나면 기록돼요','인물');
     tP.items.forEach(it=>{ if(!it.locked&&cast[it.name]) it.type=`인물 · ${cast[it.name].role||''}` }) }
   const tab=AR.find(t=>t&&t.name==='물고기'); const F=window.HW_FISHES, LV=window.HW_FISH_LV||{}; if(!tab||!F) return;
@@ -189,6 +225,8 @@ function help(sec){
 
 document.addEventListener('click',e=>{
   const rb=e.target.closest('[data-pxrole]'); if(rb){ setRole(rb.dataset.pxrole); return }
+  const jb=e.target.closest('[data-pxjob]'); if(jb){ setJob(jb.dataset.pxjob); return }
+  const lb=e.target.closest('[data-pxls]'); if(lb){ lsAdd(lb.dataset.pxls,+lb.dataset.d); return }
   const h=e.target.closest('[data-hwhelp]'); if(h){ e.preventDefault(); help(h.dataset.hwhelp||''); return }
   if(e.target.closest('[data-hwhelpx]')||e.target.id==='hwHelp'){ $('#hwHelp').hidden=true; return }
   const go=e.target.closest('[data-hwhelpgo]'); if(go){ const s=document.querySelector('#hwh-'+go.dataset.hwhelpgo); s&&s.scrollIntoView({behavior:'smooth',block:'start'}) }
@@ -210,6 +248,6 @@ if(HW.on) HW.on('playerLoaded',()=>setTimeout(scanInv,500));
 
 window.HW_PX={get,set,gain,battleExp,charHTML,fish:fishCaught,seen,archiveSync,seedKnown,seedsFrom,help,get lv(){return P.clv},
   gotItems,meet,zone,findZones,daily,dailyTry,dailyClear,
-  get wed(){return P.wed}, get role(){return P.role||'딜러'}, setRole, setWed(w){ P.wed=w; save() }, levelFx};
+  get wed(){return P.wed}, get role(){return P.role||'딜러'}, setRole, setJob, job:j=>jobOn(j), jlv:j=>jlv(j), jobs:()=>({c:(P.job||{}).c||null,l:(P.job||{}).l||null,clv:(P.job||{}).c?jlv(P.job.c):1,llv:(P.job||{}).l?jlv(P.job.l):1}), ls:k=>((P.ls||{})[k]||0), JOBS, setWed(w){ P.wed=w; save() }, levelFx};
 if(window.HW_PX_PENDING) set(window.HW_PX_PENDING); else API.setMyLv&&API.setMyLv(P.clv);
 })();

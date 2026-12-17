@@ -1218,3 +1218,4 @@ body.hw-maint-on{overflow:hidden}
 .hwduo-inv{position:fixed;right:18px;bottom:80px;z-index:190;width:min(340px,calc(100vw - 36px));background:var(--white);border:1px solid var(--ink);box-shadow:6px 6px 0 rgba(12,15,30,.18);padding:14px;display:flex;flex-direction:column;gap:8px}
 .hwduo-inv[hidden]{display:none}
 @media (max-width:640px){ .duo-room{grid-template-columns:1fr} .duo-q{grid-template-columns:1fr auto} .duo-vs{grid-template-columns:1fr} }
+.hwck-qty{display:flex;align-items:center;gap:10px;margin:8px 0}.hwck-qty b{font-size:26px;min-width:44px;text-align:center}

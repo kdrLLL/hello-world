@@ -1407,6 +1407,203 @@ revoke execute on function public.hw_xmas_santa(text, integer, jsonb), public.hw
 grant execute on function public.hw_xmas_santa(text, integer, jsonb), public.hw_xmas_santa_count() to authenticated;
 
 -- =====================================================
+-- 21) 누적 데미지 · 조난 구조(SOS) · 단체 원정
+--     · 누적 데미지: 보스를 잡을 때마다 내 피해가 더해짐 (20초에 1번 · 한 번에 최대 20만) · 관리자만 전체 초기화
+--     · SOS: 탐사 중 조난되면 친구 목록에 구조 요청이 뜸 · 친구만 구할 수 있음
+--     · 단체 원정: 2~4명이 함께 떠나는 원정 · 도중 한 명이 조난될 수 있고 다른 대원이 구해야 보상을 다 받음
+-- =====================================================
+create table if not exists public.hw_dmg (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  nick text, total bigint not null default 0, kills integer not null default 0, best integer not null default 0,
+  updated_at timestamptz not null default now()
+);
+alter table public.hw_dmg enable row level security;
+revoke all on public.hw_dmg from anon, authenticated;
+create or replace function public.hw_dmg_add(p_d integer, p_boss text) returns json language plpgsql volatile security definer set search_path = public as $$
+declare d integer := greatest(0, least(coalesce(p_d, 0), 200000)); last timestamptz; nk text;
+begin
+  if not public.hw_is_user() or public.hw_banned() then return json_build_object('ok', false, 'reason', 'login'); end if;
+  if d <= 0 then return json_build_object('ok', false, 'reason', 'zero'); end if;
+  select updated_at into last from public.hw_dmg where user_id = auth.uid();
+  if last is not null and last > now() - interval '20 seconds' then return json_build_object('ok', false, 'reason', 'fast'); end if;
+  select nick into nk from public.hw_profiles where user_id = auth.uid();
+  insert into public.hw_dmg (user_id, nick, total, kills, best, updated_at) values (auth.uid(), nk, d, 1, d, now())
+  on conflict (user_id) do update set nick = excluded.nick, total = public.hw_dmg.total + d, kills = public.hw_dmg.kills + 1,
+    best = greatest(public.hw_dmg.best, d), updated_at = now();
+  return json_build_object('ok', true);
+end; $$;
+create or replace function public.hw_dmg_top() returns json language sql stable security definer set search_path = public as $$
+  select coalesce(json_agg(r), '[]'::json) from (
+    select nick, total, kills, best, (user_id = auth.uid()) as me from public.hw_dmg order by total desc limit 30) r;
+$$;
+create or replace function public.hw_dmg_mine() returns json language sql stable security definer set search_path = public as $$
+  select json_build_object('total', coalesce(total, 0), 'kills', coalesce(kills, 0), 'best', coalesce(best, 0),
+    'rank', (select count(*) + 1 from public.hw_dmg x where x.total > coalesce(d.total, 0)))
+  from (select 1) one left join public.hw_dmg d on d.user_id = auth.uid();
+$$;
+create or replace function public.hw_dmg_reset() returns json language plpgsql volatile security definer set search_path = public as $$
+declare n integer;
+begin
+  if not public.hw_is_admin() then return json_build_object('ok', false, 'reason', 'admin'); end if;
+  delete from public.hw_dmg where true; get diagnostics n = row_count;
+  return json_build_object('ok', true, 'n', n);
+end; $$;
+
+create table if not exists public.hw_sos (
+  id bigserial primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  nick text, place text, created_at timestamptz not null default now(),
+  rescued_by uuid, rescuer text, rescued_at timestamptz
+);
+create index if not exists hw_sos_user_idx on public.hw_sos(user_id, created_at);
+alter table public.hw_sos enable row level security;
+revoke all on public.hw_sos from anon, authenticated;
+create or replace function public.hw_is_friend(x uuid, y uuid) returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.hw_friends where a = least(x, y) and b = greatest(x, y) and status = 'ok');
+$$;
+create or replace function public.hw_sos_post(p_place text) returns json language plpgsql volatile security definer set search_path = public as $$
+declare nk text; i bigint;
+begin
+  if not public.hw_is_user() or public.hw_banned() then return json_build_object('ok', false, 'reason', 'login'); end if;
+  delete from public.hw_sos where user_id = auth.uid() and rescued_at is null;
+  select nick into nk from public.hw_profiles where user_id = auth.uid();
+  insert into public.hw_sos (user_id, nick, place) values (auth.uid(), nk, left(coalesce(p_place, ''), 40)) returning id into i;
+  return json_build_object('ok', true, 'id', i);
+end; $$;
+create or replace function public.hw_sos_mine() returns json language sql stable security definer set search_path = public as $$
+  select coalesce(json_agg(r), '[]'::json) from (select id, rescuer, rescued_at from public.hw_sos
+    where user_id = auth.uid() and created_at > now() - interval '6 hours' order by id desc limit 5) r;
+$$;
+create or replace function public.hw_sos_list() returns json language sql stable security definer set search_path = public as $$
+  select coalesce(json_agg(r), '[]'::json) from (select s.id, s.nick, s.place, s.created_at from public.hw_sos s
+    where s.rescued_at is null and s.created_at > now() - interval '3 hours' and s.user_id <> auth.uid()
+      and public.hw_is_friend(s.user_id, auth.uid()) order by s.id desc limit 20) r;
+$$;
+create or replace function public.hw_sos_rescue(p_id bigint) returns json language plpgsql volatile security definer set search_path = public as $$
+declare s public.hw_sos; nk text; today integer;
+begin
+  if not public.hw_is_user() or public.hw_banned() then return json_build_object('ok', false, 'reason', 'login'); end if;
+  select * into s from public.hw_sos where id = p_id for update;
+  if s.id is null or s.rescued_at is not null then return json_build_object('ok', false, 'reason', 'gone'); end if;
+  if s.user_id = auth.uid() or not public.hw_is_friend(s.user_id, auth.uid()) then return json_build_object('ok', false, 'reason', 'friend'); end if;
+  select count(*) into today from public.hw_sos where rescued_by = auth.uid() and rescued_at >= (public.hw_kst_day()::timestamp at time zone 'Asia/Seoul');
+  select nick into nk from public.hw_profiles where user_id = auth.uid();
+  update public.hw_sos set rescued_by = auth.uid(), rescuer = nk, rescued_at = now() where id = p_id;
+  update public.hw_friends set aff = aff + 15 where a = least(s.user_id, auth.uid()) and b = greatest(s.user_id, auth.uid());
+  return json_build_object('ok', true, 'nick', s.nick, 'reward', today < 5);
+end; $$;
+
+create table if not exists public.hw_exped (
+  id bigserial primary key,
+  host uuid not null references auth.users(id) on delete cascade,
+  zone text not null, mins integer not null default 30,
+  state text not null default 'open' check (state in ('open','run')),
+  ends_at timestamptz, trap_at timestamptz, trap_uid uuid, rescued_by text,
+  created_at timestamptz not null default now()
+);
+create table if not exists public.hw_exped_mem (
+  exped_id bigint not null references public.hw_exped(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  nick text, job text, claimed boolean not null default false, joined_at timestamptz not null default now(),
+  primary key (exped_id, user_id)
+);
+create index if not exists hw_exped_mem_user_idx on public.hw_exped_mem(user_id);
+alter table public.hw_exped enable row level security;
+alter table public.hw_exped_mem enable row level security;
+revoke all on public.hw_exped, public.hw_exped_mem from anon, authenticated;
+create or replace function public.hw_exped_list() returns json language sql stable security definer set search_path = public as $$
+  select coalesce(json_agg(r order by r.mine desc, r.id desc), '[]'::json) from (
+    select e.id, e.zone, e.mins, e.state, e.ends_at, e.trap_at, e.rescued_by, (e.host = auth.uid()) as host,
+      exists (select 1 from public.hw_exped_mem m where m.exped_id = e.id and m.user_id = auth.uid()) as mine,
+      (e.trap_uid = auth.uid()) as trapped_me,
+      (select m.nick from public.hw_exped_mem m where m.exped_id = e.id and m.user_id = e.trap_uid) as trap_nick,
+      (select json_agg(json_build_object('nick', m.nick, 'job', m.job, 'me', m.user_id = auth.uid(), 'claimed', m.claimed) order by m.joined_at)
+         from public.hw_exped_mem m where m.exped_id = e.id) as mem
+    from public.hw_exped e
+    where e.created_at > now() - interval '1 day'
+      and (exists (select 1 from public.hw_exped_mem m where m.exped_id = e.id and m.user_id = auth.uid() and not m.claimed)
+           or (e.state = 'open' and e.created_at > now() - interval '3 hours'))
+    limit 30) r;
+$$;
+create or replace function public.hw_exped_create(p_zone text, p_mins integer, p_job text) returns json language plpgsql volatile security definer set search_path = public as $$
+declare i bigint; nk text;
+begin
+  if not public.hw_is_user() or not public.hw_can_play() or public.hw_banned() then return json_build_object('ok', false, 'reason', 'login'); end if;
+  if exists (select 1 from public.hw_exped_mem where user_id = auth.uid() and not claimed) then return json_build_object('ok', false, 'reason', 'busy'); end if;
+  select nick into nk from public.hw_profiles where user_id = auth.uid();
+  insert into public.hw_exped (host, zone, mins) values (auth.uid(), left(coalesce(p_zone, '원정'), 30), greatest(10, least(coalesce(p_mins, 30), 120))) returning id into i;
+  insert into public.hw_exped_mem (exped_id, user_id, nick, job) values (i, auth.uid(), nk, left(coalesce(p_job, ''), 12));
+  return json_build_object('ok', true, 'id', i);
+end; $$;
+create or replace function public.hw_exped_join(p_id bigint, p_job text) returns json language plpgsql volatile security definer set search_path = public as $$
+declare e public.hw_exped; n integer; nk text;
+begin
+  if not public.hw_is_user() or not public.hw_can_play() or public.hw_banned() then return json_build_object('ok', false, 'reason', 'login'); end if;
+  select * into e from public.hw_exped where id = p_id for update;
+  if e.id is null or e.state <> 'open' then return json_build_object('ok', false, 'reason', 'gone'); end if;
+  if exists (select 1 from public.hw_exped_mem where user_id = auth.uid() and not claimed) then return json_build_object('ok', false, 'reason', 'busy'); end if;
+  select count(*) into n from public.hw_exped_mem where exped_id = p_id;
+  if n >= 4 then return json_build_object('ok', false, 'reason', 'full'); end if;
+  select nick into nk from public.hw_profiles where user_id = auth.uid();
+  insert into public.hw_exped_mem (exped_id, user_id, nick, job) values (p_id, auth.uid(), nk, left(coalesce(p_job, ''), 12));
+  return json_build_object('ok', true);
+end; $$;
+create or replace function public.hw_exped_leave(p_id bigint) returns json language plpgsql volatile security definer set search_path = public as $$
+declare e public.hw_exped;
+begin
+  select * into e from public.hw_exped where id = p_id for update;
+  if e.id is null then return json_build_object('ok', false, 'reason', 'gone'); end if;
+  if e.state <> 'open' then return json_build_object('ok', false, 'reason', 'running'); end if;
+  if e.host = auth.uid() then delete from public.hw_exped where id = p_id; return json_build_object('ok', true, 'closed', true); end if;
+  delete from public.hw_exped_mem where exped_id = p_id and user_id = auth.uid();
+  return json_build_object('ok', true);
+end; $$;
+create or replace function public.hw_exped_start(p_id bigint) returns json language plpgsql volatile security definer set search_path = public as $$
+declare e public.hw_exped; n integer; t uuid;
+begin
+  select * into e from public.hw_exped where id = p_id for update;
+  if e.id is null or e.host <> auth.uid() or e.state <> 'open' then return json_build_object('ok', false, 'reason', 'host'); end if;
+  select count(*) into n from public.hw_exped_mem where exped_id = p_id;
+  if n < 2 then return json_build_object('ok', false, 'reason', 'few'); end if;
+  if random() < 0.6 then select user_id into t from public.hw_exped_mem where exped_id = p_id order by random() limit 1; end if;
+  update public.hw_exped set state = 'run', ends_at = now() + make_interval(mins => e.mins),
+    trap_at = case when t is null then null else now() + make_interval(secs => e.mins * 60 * (0.3 + random() * 0.3)) end, trap_uid = t
+  where id = p_id;
+  return json_build_object('ok', true);
+end; $$;
+create or replace function public.hw_exped_rescue(p_id bigint) returns json language plpgsql volatile security definer set search_path = public as $$
+declare e public.hw_exped; nk text;
+begin
+  select * into e from public.hw_exped where id = p_id for update;
+  if e.id is null or e.trap_uid is null or e.rescued_by is not null or e.trap_at > now() then return json_build_object('ok', false, 'reason', 'none'); end if;
+  if e.trap_uid = auth.uid() or not exists (select 1 from public.hw_exped_mem where exped_id = p_id and user_id = auth.uid()) then return json_build_object('ok', false, 'reason', 'member'); end if;
+  select nick into nk from public.hw_profiles where user_id = auth.uid();
+  update public.hw_exped set rescued_by = coalesce(nk, '대원') where id = p_id;
+  return json_build_object('ok', true);
+end; $$;
+create or replace function public.hw_exped_claim(p_id bigint) returns json language plpgsql volatile security definer set search_path = public as $$
+declare e public.hw_exped; m public.hw_exped_mem; n integer;
+begin
+  select * into e from public.hw_exped where id = p_id;
+  if e.id is null or e.state <> 'run' or e.ends_at > now() then return json_build_object('ok', false, 'reason', 'wait'); end if;
+  select * into m from public.hw_exped_mem where exped_id = p_id and user_id = auth.uid() for update;
+  if m.user_id is null or m.claimed then return json_build_object('ok', false, 'reason', 'done'); end if;
+  update public.hw_exped_mem set claimed = true where exped_id = p_id and user_id = auth.uid();
+  select count(*) into n from public.hw_exped_mem where exped_id = p_id;
+  if not exists (select 1 from public.hw_exped_mem where exped_id = p_id and not claimed) then delete from public.hw_exped where id = p_id; end if;
+  return json_build_object('ok', true, 'zone', e.zone, 'mins', e.mins, 'n', n,
+    'trapped', e.trap_uid = auth.uid() and e.rescued_by is null, 'rescued', e.trap_uid is not null and e.rescued_by is not null);
+end; $$;
+revoke execute on function public.hw_dmg_add(integer, text), public.hw_dmg_top(), public.hw_dmg_mine(), public.hw_dmg_reset(),
+  public.hw_is_friend(uuid, uuid), public.hw_sos_post(text), public.hw_sos_mine(), public.hw_sos_list(), public.hw_sos_rescue(bigint),
+  public.hw_exped_list(), public.hw_exped_create(text, integer, text), public.hw_exped_join(bigint, text), public.hw_exped_leave(bigint),
+  public.hw_exped_start(bigint), public.hw_exped_rescue(bigint), public.hw_exped_claim(bigint) from public, anon;
+grant execute on function public.hw_dmg_add(integer, text), public.hw_dmg_top(), public.hw_dmg_mine(), public.hw_dmg_reset(),
+  public.hw_sos_post(text), public.hw_sos_mine(), public.hw_sos_list(), public.hw_sos_rescue(bigint),
+  public.hw_exped_list(), public.hw_exped_create(text, integer, text), public.hw_exped_join(bigint, text), public.hw_exped_leave(bigint),
+  public.hw_exped_start(bigint), public.hw_exped_rescue(bigint), public.hw_exped_claim(bigint) to authenticated;
+
+-- =====================================================
 -- 6) 관리자 등록 — Authentication → Users → [Add user] 로 계정을 만든 뒤,
 --    아래 이메일을 그 계정 이메일로 바꿔서 이 한 줄만 다시 실행하세요.
 -- =====================================================

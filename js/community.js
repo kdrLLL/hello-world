@@ -267,15 +267,15 @@ async function useCoupon(f){
 /* ---------------- 프로필 공개 (랭킹·구경용) ---------------- */
 let lastPub='';
 window.HW_publishProfile=()=>publishProfile();
-async function publishProfile(){
-  if(!online()||!ready||HW.gated) return;
+async function publishProfile(force){
+  if(!online()||(!ready&&!force)||HW.gated) return;
   try{
     const s=API.getState(), A=window.HW_ACH, ach=A?A.get():{done:{},stats:{}}, list=A?A.list:[];
     const houses=API.houses(), hn=(houses.find(h=>h[0]===s.mainHouse)||[])[1]||null;
     const row={user_id:HW.user.id,nick:s.name||API.name,title:window.HW_TITLE?window.HW_TITLE()||null:null,look:s.look||null,
       ach_pts:list.filter(a=>ach.done[a.id]).reduce((t,a)=>t+a.pts,0),ach_n:Object.keys(ach.done||{}).length,gold:s.gold||0,
       wins:(ach.stats||{}).battle_win||0,story:((s.sp||{}).done||[]).length,streak:S.att.streak||0,house:hn,lv:window.HW_PX?window.HW_PX.lv:1,updated_at:new Date().toISOString()};
-    const j=JSON.stringify({...row,updated_at:0}); if(j===lastPub) return;
+    const j=JSON.stringify({...row,updated_at:0}); if(j===lastPub&&!force) return;
     let {error}=await HW.sb.from('hw_profiles').upsert(row);
     if(error&&/lv/.test(error.message||'')){ const r2={...row}; delete r2.lv; ({error}=await HW.sb.from('hw_profiles').upsert(r2)) }   /* setup.sql 16 실행 전 */
     if(!error) lastPub=j;
@@ -465,10 +465,44 @@ document.addEventListener('input',e=>{ const pq=e.target.closest&&e.target.close
 /* ---------------- 캐릭터 이미지 공유 (hw_profiles.img) ----------------
    캐릭터 화면에서 넣은 이미지를 작게(최대 320px JPEG) 줄여 서버에 올림 → 다른 사람이 프로필·전투 카드에서 봄 */
 function shrink(src){ return new Promise(res=>{ if(!src) return res(null); const im=new Image(); im.onload=()=>{ const m=320,k=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas'); c.width=Math.max(1,Math.round(im.width*k)); c.height=Math.max(1,Math.round(im.height*k)); const x=c.getContext('2d'); x.fillStyle='#ffffff'; x.fillRect(0,0,c.width,c.height); x.drawImage(im,0,0,c.width,c.height); res(c.toDataURL('image/jpeg',.82)) }; im.onerror=()=>res(null); im.src=src }) }
-async function uploadImg(src){
+const IMGST={st:'none',why:''};
+async function uploadImg(src,quiet){
+  if(!online()){ IMGST.st='off'; paintShare(); return false }
+  IMGST.st='busy'; paintShare();
+  try{
+    if(src){ await publishProfile(true) }        /* 프로필 줄이 없으면 먼저 만듦 */
+    const small=src?await shrink(src):null; if(src&&!small) throw new Error('이미지를 읽지 못했어요');
+    let {data,error}=await HW.sb.rpc('hw_set_img',{p_img:small}); if(error) throw error;
+    if(data&&data.ok===false&&data.reason==='noprofile'){ await publishProfile(true); ({data,error}=await HW.sb.rpc('hw_set_img',{p_img:small})); if(error) throw error }
+    if(data&&data.ok===false) throw new Error({login:'로그인이 필요해요',bad:'이미지 형식이 맞지 않아요',noprofile:'프로필이 아직 없어요'}[data.reason]||data.reason||'실패');
+    IMGST.st=src?'ok':'none'; IMGST.why=''; IMGC[HW.user.id]=small; paintShare();
+    if(src&&!quiet) say('캐릭터 이미지를 공유했어요 — 다른 사람이 내 프로필·파티 카드에서 볼 수 있어요');
+    return true;
+  }catch(e){ console.warn('[HW] 캐릭터 이미지 공유 실패',e); IMGST.st='fail'; IMGST.why=e.message||String(e); paintShare(); if(src&&!quiet) say('캐릭터 이미지를 공유하지 못했어요: '+IMGST.why); return false }
+}
+/* 캐릭터 화면 이미지 칸 아래: 공유 상태 + 다시 공유 */
+function paintShare(){
+  const slot=$('#ciSlot'); if(!slot) return;
+  let el=$('#ciShare'); if(!el){ el=document.createElement('div'); el.id='ciShare'; el.className='ci-share'; const acts=$('#ciDel')&&$('#ciDel').parentElement; (acts&&acts.parentElement===slot.parentElement?acts:slot).after(el) }
+  const has=!!window.HW_CHARIMG;
+  if(!online()){ el.innerHTML='<small>로그인하면 이미지가 다른 사람에게도 보여요</small>'; return }
+  if(!has){ el.innerHTML='<small>이미지를 넣으면 다른 사람에게도 보여요</small>'; return }
+  el.innerHTML=IMGST.st==='ok'?'<small class="ok">✓ 다른 사람에게 보이는 중</small><button class="btn sm ghost" data-ciresync>다시 올리기</button>'
+    :IMGST.st==='busy'?'<small>공유하는 중…</small>'
+    :IMGST.st==='fail'?`<small class="bad">공유 실패 — ${esc(IMGST.why)}</small><button class="btn sm solid" data-ciresync>다시 공유</button>`
+    :'<small>아직 공유되지 않았어요</small><button class="btn sm solid" data-ciresync>다른 사람에게 보이게 공유</button>';
+}
+document.addEventListener('click',e=>{ if(e.target.closest('[data-ciresync]')) uploadImg(window.HW_CHARIMG||null) });
+async function syncImg(){
   if(!online()) return;
-  try{ const small=await shrink(src); const {data,error}=await HW.sb.rpc('hw_set_img',{p_img:small}); if(error) throw error; if(data&&data.ok===false) throw new Error(data.reason||'fail'); if(src) say('캐릭터 이미지를 공유했어요 — 다른 사람이 내 프로필에서 볼 수 있어요') }
-  catch(e){ console.warn('[HW] 캐릭터 이미지 공유 실패',e); if(src) say('캐릭터 이미지를 서버에 올리지 못했어요 (관리자: setup.sql 15번 실행 필요)') }
+  try{
+    const {data,error}=await HW.sb.from('hw_profiles').select('img').eq('user_id',HW.user.id).maybeSingle(); if(error) throw error;
+    const srv=data&&data.img||null, loc=window.HW_CHARIMG||null;
+    if(!loc){ IMGST.st=srv?'ok':'none'; paintShare(); return }
+    const small=await shrink(loc);
+    if(srv&&srv===small){ IMGST.st='ok'; paintShare(); return }
+    await uploadImg(loc,true);
+  }catch(e){ IMGST.st='fail'; IMGST.why=e.message||String(e); paintShare() }
 }
 const IMGC={};
 async function imgsOf(uids){
@@ -476,6 +510,7 @@ async function imgsOf(uids){
   const out={}; (uids||[]).forEach(u=>out[u]=IMGC[u]||null); return out;
 }
 /* 로그인했을 때: 이 브라우저에 이미지가 있는데 서버에 없으면 올림 */
-if(HW.on) HW.on('playerLoaded',()=>setTimeout(async()=>{ if(!online()||!window.HW_CHARIMG) return; try{ const {data}=await HW.sb.from('hw_profiles').select('img').eq('user_id',HW.user.id).maybeSingle(); if(data&&!data.img) uploadImg(window.HW_CHARIMG) }catch(e){} },4000));
-window.HW_IMGNET={upload:uploadImg,imgsOf};
+if(HW.on){ HW.on('playerLoaded',()=>setTimeout(syncImg,3500)); HW.on('screen',id=>{ if(id==='char') setTimeout(paintShare,50) }) }
+setInterval(()=>{ if(IMGST.st==='fail') syncImg() },120000);
+window.HW_IMGNET={upload:uploadImg,imgsOf,sync:syncImg,get status(){return {...IMGST}}};
 })();

@@ -43,10 +43,39 @@ function add(r,quiet){
   if(!quiet){
     const t=threadOf(r);
     if(r.ch==='whisper'){ const o=t.slice(3); S.dms=[o,...S.dms.filter(x=>x!==o)] }
-    if(r.user_id!==me()){ window.SFX&&window.SFX('msg'); if(r.ch!=='world'&&t!==S.cur) say(`${r.ch==='whisper'?'1:1':r.ch==='party'?'파티':'그룹'} · ${r.nick||'시드'}: ${r.body.slice(0,30)}`) }
+    if(r.user_id!==me()) notify(r,t);
   }
   return true;
 }
+/* ---------------- 새 메시지 알림: 소리 + 한 번 뜨는 말풍선 (끌 수 있음) ---------------- */
+const NF=(()=>{ try{ return {pop:true,snd:true,...JSON.parse(localStorage.getItem('hw-chat-notify')||'{}')} }catch(e){ return {pop:true,snd:true} } })();
+const nfSave=()=>{ try{ localStorage.setItem('hw-chat-notify',JSON.stringify(NF)) }catch(e){} bell() };
+let nfT=0, nfLast=0;
+function notify(r,t){
+  if(NF.snd&&Date.now()-nfLast>600){ nfLast=Date.now(); window.SFX&&window.SFX('msg') }
+  if(!NF.pop) return;
+  const dock=document.getElementById('chat'), open=dock&&!dock.classList.contains('min'), social=document.body.dataset.screen==='social';
+  if((open||social)&&t===S.cur) return;
+  const ch=r.ch==='whisper'?'1:1':r.ch==='party'?'파티':r.ch==='group'?'그룹':'월드';
+  let el=document.getElementById('hwChatPop'); if(!el){ el=document.createElement('div'); el.id='hwChatPop'; el.className='hw-chatpop'; el.setAttribute('role','status'); document.body.appendChild(el) }
+  el.innerHTML=`<button class="hcp-main" data-hcpgo="${esc(t)}"><small>${ch}</small><b>${esc(r.nick||'시드')}</b><span>${esc(String(r.body||'').slice(0,60))}</span></button><button class="hcp-off" data-hcpoff title="말풍선 알림 끄기">알림 끄기</button>`;
+  el.hidden=false; el.classList.remove('in'); void el.offsetWidth; el.classList.add('in');
+  clearTimeout(nfT); nfT=setTimeout(()=>{ el.hidden=true },4500);
+}
+function bell(){
+  const h=document.querySelector('#chat .ch-h'); if(!h) return;
+  let b=document.getElementById('chBell'); if(!b){ b=document.createElement('button'); b.id='chBell'; b.className='ch-tog'; b.type='button'; const tog=document.getElementById('chFull'); h.insertBefore(b,tog) }
+  const st=NF.pop&&NF.snd?'on':NF.snd||NF.pop?'half':'off';
+  b.innerHTML=`<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M6 17V11A6 6 0 0 1 18 11V17L20 19H4ZM10 21H14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>${st==='off'?'<path d="M4 4L20 20" stroke="currentColor" stroke-width="2"/>':st==='half'?'<circle cx="18" cy="6" r="3" fill="currentColor"/>':''}</svg>`; b.dataset.st=st;
+  b.title=`알림: 말풍선 ${NF.pop?'켜짐':'꺼짐'} · 소리 ${NF.snd?'켜짐':'꺼짐'} (누르면 바뀜)`; b.setAttribute('aria-label',b.title);
+}
+document.addEventListener('click',e=>{
+  if(e.target.closest('#chBell')){ e.stopPropagation(); /* 켜짐 → 소리만 → 모두 끔 → 켜짐 */ if(NF.pop&&NF.snd){ NF.pop=false } else if(!NF.pop&&NF.snd){ NF.snd=false } else { NF.pop=true; NF.snd=true } nfSave(); say(NF.pop&&NF.snd?'채팅 알림: 말풍선 + 소리':NF.snd?'채팅 알림: 소리만':'채팅 알림을 모두 껐어요'); return }
+  if(e.target.closest('[data-hcpoff]')){ NF.pop=false; nfSave(); const el=document.getElementById('hwChatPop'); if(el) el.hidden=true; say('채팅 말풍선 알림을 껐어요 — 채팅창의 종 버튼으로 다시 켤 수 있어요'); return }
+  const g=e.target.closest('[data-hcpgo]'); if(g){ const el=document.getElementById('hwChatPop'); if(el) el.hidden=true; const t=g.dataset.hcpgo; S.cur=t; try{ const tab=t.startsWith('dm:')?'whisper':t.startsWith('g:')?'group':t; API.chatTab&&API.chatTab(tab==='world'?'all':tab) }catch(x){} const c=document.getElementById('chat'); if(c&&c.classList.contains('min')) document.getElementById('chTog')&&document.getElementById('chTog').click(); render&&render(); }
+},true);
+setTimeout(bell,500);
+
 const listOf=t=>S.rows.filter(r=>threadOf(r)===t);
 const unreadOf=t=>{ const s=S.seen[t]||0; return S.rows.reduce((a,r)=>a+(threadOf(r)===t&&r.user_id!==me()&&r.id>s?1:0),0) };
 const markSeen=t=>{ const l=listOf(t); if(l.length) S.seen[t]=Math.max(S.seen[t]||0,l[l.length-1].id) };

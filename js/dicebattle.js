@@ -173,7 +173,7 @@ async function applyBoss(m){
   await sleep(500);
   if(P.heal){ const v=Math.round(S.bossMax*P.heal); bossHeal(v); float('boss',`+${fmt(v)}`,'heal'); await sleep(700); return afterBoss() }
   const mine=m.tgt==='all'||m.tgt===meId();
-  if(m.tgt!=='all'&&m.tgt!==meId()) float(m.tgt,'타깃','bad');
+  if(m.tgt==='all') banner('BOSS',`${P.n} — 파티 전체 공격`); else { float(m.tgt,m.tgt===meId()?'나를 노린다!':'보스의 표적','tgt'); const f=$(`.tb-fig[data-u="${CSS.escape(m.tgt)}"]`); if(f){ f.classList.add('aimed'); setTimeout(()=>f.classList.remove('aimed'),1400) } }
   if(mine&&!S.me.down){
     const hits=P.hits||1;
     for(let h=0;h<hits;h++){ hurtMe(P,m.face); await sleep(320) }

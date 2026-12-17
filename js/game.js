@@ -144,7 +144,7 @@ const SFXLIB={
   win:()=>{arp([523,659,784],.1,{type:'square',v:.12,d:.2});arp([1047,1319],.12,{type:'square',v:.12,d:.4,at:.35})},
   lose:()=>arp([392,330,262],.14,{type:'triangle',v:.2,d:.3}),
   page:()=>noise(.06,{f:5000,ft:'highpass',v:.12}),
-  msg:()=>tone(988,.08,{v:.14})
+  msg:()=>{tone(880,.09,{type:'triangle',v:.24});tone(1318,.16,{type:'triangle',v:.22,at:.09})}
 };
 function SFX(n){ if(!AU.sfx) return; acInit(); if(!AC) return; const now=performance.now(); if(now-(lastSfx[n]||0)<25) return; lastSfx[n]=now; try{SFXLIB[n]&&SFXLIB[n]()}catch(e){} }
 window.SFX=SFX;
@@ -408,7 +408,7 @@ function hwRcDesc(kind,name,r){
   const it=ITEM[name]; if(!it) return '';
   const SN={atk:'공격',def:'방어',str:'근력',agi:'민첩',int:'지능',vit:'체력',luk:'행운'};
   const st=it.st?' '+Object.entries(it.st).map(([k,v])=>`${SN[k]} +${v}`).join(' · '):'';
-  return (it.slot?`${EQ_SLOT[it.slot]} 장비${st} — `:it.use?`${it.use} — `:'')+it.d+(kind==='craft'&&it.slot?' · 제작할 때 낮은 확률로 고급·희귀·전설 품질이 나와요':'')+(kind==='jewel'&&it.slot&&!it.bound?' · 미니게임 결과에 따라 고급·희귀·전설 품질이 나와요 (전설은 능력치 약 2배)':'');
+  return (it.slot?`${EQ_SLOT[it.slot]} 장비${st} — `:it.use?`${it.use} — `:'')+it.d+(kind==='craft'&&it.slot?' · 만들 때 주사위 2개를 굴려 품질이 정해져요 (합 9+ 고급 · 11 희귀 · 12+ 전설, 제작 숙련도 5레벨마다 +1)':'')+(kind==='jewel'&&it.slot&&!it.bound?' · 미니게임 결과에 따라 고급·희귀·전설 품질이 나와요 (전설은 능력치 약 2배)':'');
 }
 function recipesHTML(kind=cfTab){
   const L=CF_LIST(kind), P=PROF[kind];
@@ -426,6 +426,23 @@ function craftBlock(){
     <p class="cf-desc">${cfTab==='cook'?'농사·낚시로 얻은 재료로 요리합니다. 요리를 먹으면 스태미나가 회복됩니다.':cfTab==='jewel'?'광석을 감정해 원석을 얻고, 원석으로 장신구를 세공합니다. 장신구는 캐릭터 정보에서 장착합니다.':'모은 재료로 도구와 소모품을 만듭니다.'}</p>
     ${recipesHTML(cfTab)}`;
 }
+function hwCraftDice(name){
+  const bonus=Math.floor(ACTS.craft.lv/5), d=[1+Math.floor(Math.random()*6),1+Math.floor(Math.random()*6)], sum=d[0]+d[1]+bonus;
+  const qi=sum>=12?3:sum>=11?2:sum>=9?1:0, made=hwQName(name,qi);
+  INV[made]=(INV[made]||0)+1; window.HW_PX&&window.HW_PX.gotItems&&window.HW_PX.gotItems({[made]:1}); refreshInvViews&&refreshInvViews();
+  let el=document.getElementById('hwCraftDice'); if(!el){ el=document.createElement('div'); el.id='hwCraftDice'; el.className='hw-letter hw-cdice'; el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true'); document.body.appendChild(el) }
+  el.hidden=false;
+  const face=(v,roll)=>`<span class="cd-die ${roll?'roll':''} ${!roll&&v===6?'max':''}">${v}</span>`;
+  const paint=(a,b,done)=>{ el.innerHTML=`<div class="hw-letter-card cd-card"><small class="mono">CRAFT · 품질 주사위</small><h2 class="serif">${esc(name)}</h2>
+    <div class="cd-dice">${face(a,!done)}${face(b,!done)}${bonus?`<span class="cd-plus">+${bonus}</span>`:''}</div>
+    <p class="cd-sum">${done?`합계 <b>${sum}</b>`:'주사위를 굴리는 중…'}</p>
+    ${done?`<p class="cd-res"><span class="q-tag q${qi}">${QUAL[qi].n} 품질</span> ${esc(name)} 제작 완료!</p>`:''}
+    <p class="cd-tab mono">합 2~8 일반 · 9~10 고급 · 11 희귀 · 12 이상 전설${bonus?` · 제작 숙련도 보너스 +${bonus}`:' · 제작 숙련도 Lv.5마다 +1'}</p>
+    ${done?'<button class="btn solid" data-cdok>확인</button>':''}</div>` };
+  let n=0; SFX('tap'); const t=setInterval(()=>{ n++; paint(1+Math.floor(Math.random()*6),1+Math.floor(Math.random()*6),false); if(n>=9){ clearInterval(t); paint(d[0],d[1],true); SFX(qi>=2?'win':'ok') } },70);
+  toast(`${made} 제작 완료 (+1)`);
+}
+document.addEventListener('click',e=>{ if(e.target.closest('[data-cdok]')||e.target.id==='hwCraftDice'){ const el=document.getElementById('hwCraftDice'); if(el) el.hidden=true; try{ renderBag(bagTab) }catch(x){} } });
 function craft(kind,i){
   if(i===undefined){i=kind;kind='craft'}
   if(kind==='jewel'&&window.HW_JEWELCRAFT){ const r=JEWEL[i]; if(!r||PROF.jewel.lv<r[2]||!canCraft(r[1])) return; window.HW_JEWELCRAFT.open({name:r[0],req:r[1],tier:r[2],appraise:!ITEM[r[0]]}); return }
@@ -433,7 +450,7 @@ function craft(kind,i){
   const r=CF_LIST(kind)[i]; if(!r) return; const [name,req]=r; const P=PROF[kind];
   if(P&&P.lv<r[2]) return; if(!canCraft(req)) return;
   Object.entries(req).forEach(([k,v])=>INV[k]-=v);
-  if(kind==='craft'){ let made=name; if(r[2]) FURN[r[2]].n++; else { if(hwQable(name)){ const x=Math.random(); made=hwQName(name,x<.01?3:x<.08?2:x<.3?1:0) } INV[made]=(INV[made]||0)+1; window.HW_PX&&window.HW_PX.gotItems&&window.HW_PX.gotItems({[made]:1}) } ACTS.craft.exp+=12; levelCheck('craft'); toast(`${made} 제작 완료 (+1)${made!==name?` — ${QUAL[hwQ(made).qi].n} 품질!`:''}`) }
+  if(kind==='craft'){ let made=name; if(r[2]) FURN[r[2]].n++; else if(hwQable(name)){ ACTS.craft.exp+=12; levelCheck('craft'); hwCraftDice(name); return } else { INV[made]=(INV[made]||0)+1; window.HW_PX&&window.HW_PX.gotItems&&window.HW_PX.gotItems({[made]:1}) } ACTS.craft.exp+=12; levelCheck('craft'); toast(`${made} 제작 완료 (+1)`) }
   else{
     let got=name;
     if(kind==='jewel'&&!ITEM[name]) got=name==='상급 원석 감정'?(Math.random()<.5?'홍옥 원석':'비취 원석'):(Math.random()<.55?'자수정 원석':'청옥 원석');
@@ -800,7 +817,7 @@ function renderCoop(){
 }
 function renderParty(){
   $('#party').innerHTML=party.map((p,i)=>p?`<div class="pm"><span class="no">${pad(i+1)}</span><div class="ph"><span>${p.me?'ME':'CHARACTER'}</span></div>
-      <b>${esc(p.name)}</b><small>${p.role}${p.me?' · 방장':''}</small><span class="tag ${p.ready?'inv':'dash'}">${p.ready?'준비 완료':'대기'}</span></div>`
+      <b>${esc(p.name)}</b><small>${p.me?`<span class="pm-role" role="group" aria-label="내 포지션">${['탱커','딜러','서포터'].map(r=>`<button type="button" data-pxrole="${r}" class="${p.role===r?'on':''}">${r}</button>`).join('')}</span>`:`Lv.${p.lv||1} · ${p.role}`}</small><span class="tag ${p.ready?'inv':'dash'}">${p.ready?'준비 완료':'대기'}</span></div>`
     :`<div class="pm empty ${matchT?'searching':''}"><span class="no">${pad(i+1)}</span><div class="ph"><span>${matchT?'탐색 중…':'빈 슬롯'}</span></div><b>—</b><small>${matchT?'매칭 대기':'초대 가능'}</small><span class="tag dash">EMPTY</span></div>`).join('');
   renderLobbyParty();
   const n=party.filter(Boolean).length, allReady=party.filter(Boolean).every(p=>p.ready);
@@ -1292,7 +1309,7 @@ function renderStat(){
       <div class="rl-acts" style="margin-top:12px"><button class="btn ghost sm" id="stReset">분배 초기화</button><button class="btn solid sm" id="stSave">확정</button></div></div>
     <div><div class="lp-head" style="margin:0 0 6px"><span class="eyebrow">DERIVED</span><span class="mono">장비 포함</span></div>
       <div class="dv">${derived().map(([a,v])=>`<div><small>${a}</small><b>${v}</b></div>`).join('')}</div>
-      <p class="mono" style="color:var(--mid);margin-top:10px">※ 스탯은 아직 전투 수치에 연결되지 않았습니다 (전투 화면 고정).</p></div></div>`;
+      <p class="mono" style="color:var(--mid);margin-top:10px">※ 스탯은 다이스 전투의 주사위 범위(1+스탯 ~ 6+스탯)에 그대로 반영돼요. 기본 스탯은 각각 최대 25.</p></div></div>`;
 }
 /* 인벤토리 정렬: 기본(획득 순) · 종류 · 이름 · 수량 · 가격, 오름/내림 전환 */
 const IV_SORTS=['기본','종류','이름','수량','가격'];
@@ -2077,7 +2094,7 @@ function houseExterior(h){
   s+=R(x0+4,25,8,7,PX.o)+R(x0+5,26,6,5,PX.sky)+R(x0+W-12,25,8,7,PX.o)+R(x0+W-11,26,6,5,PX.sky);
   return `<svg viewBox="0 0 64 48" shape-rendering="crispEdges" aria-hidden="true">${s}</svg>`;
 }
-let HS3D=true, HSVIEW=0; try{ HS3D=localStorage.getItem('hw-hs3d')!=='0'; HSVIEW=(+localStorage.getItem('hw-hsview')||0)%4 }catch(e){}
+let HS3D=false, HSVIEW=0;   /* 입체 보기는 사용하지 않음 — 원래의 2D (위 벽 · 아래 바닥) 화면 */
 document.addEventListener('click',e=>{ const t=e.target.closest('#hs3d,#hsViewL,#hsViewR'); if(!t) return;
   if(t.id==='hs3d') HS3D=!HS3D; else HSVIEW=(HSVIEW+(t.id==='hsViewR'?1:3))%4;
   try{ localStorage.setItem('hw-hs3d',HS3D?'1':'0'); localStorage.setItem('hw-hsview',HSVIEW) }catch(x){} SFX('tap'); renderHouse() });

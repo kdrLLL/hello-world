@@ -32,6 +32,7 @@ function join(leader){
   N.ch.on('broadcast',{event:'roster'},({payload:p})=>onRoster(p))
       .on('broadcast',{event:'hello'},({payload:p})=>{ if(isLeader()) roster() })
       .on('broadcast',{event:'ready'},({payload:p})=>API.partyReady(p.from,p.ready))
+      .on('broadcast',{event:'role'},({payload:p})=>{ const m=(API.party()||[]).find(x=>x&&x.uid===p.from); if(m&&['탱커','딜러','서포터'].includes(p.role)){ m.role=p.role; API.setMyRole&&API.setMyRole((API.party()[0]||{}).role); if(isLeader()) roster() } })
       .on('broadcast',{event:'start'},({payload:p})=>onStart(p))
       .on('broadcast',{event:'dmg'},({payload:p})=>onDmg(p))
       .on('broadcast',{event:'state'},({payload:p})=>onState(p))
@@ -92,6 +93,7 @@ function won(remote){ if(window.HW_TB&&window.HW_TB.state){ if(live()&&N.inFight
   if(live()&&N.inFight){ send('end',{win:true}); try{ HW.sb.rpc('hw_rel_raid',{p_others:members().map(p=>p.uid)}).then(()=>window.HW_FRIENDS&&window.HW_FRIENDS.reload()) }catch(e){} } N.inFight=false }
 function onEnd(p){ const B=API.battle(); N.inFight=false; if(p.win&&B.inBattle) API.bossSync(0) }
 function down(){ if(window.HW_TB&&window.HW_TB.state) return; if(live()&&N.inFight) send('down',{}) }
+function role(r){ if(live()) send('role',{role:r}) }
 function tbSend(p){ if(live()&&N.inFight) send('tb',p) }
 
 /* ---- 준비 · 나가기 ---- */
@@ -122,5 +124,5 @@ function note(){
   if(isLeader()){ ms.textContent+=' · 출발하면 파티원도 함께 시작' }
   else { db.disabled=true; db.title='파티장이 출발하면 함께 시작돼요'; ms.textContent=`파티장 ${nameOf(N.leader)}님의 출발을 기다리는 중`}
 }
-window.HW_COOPNET={tbSend,note,live,blockDepart,start,dmg,tick,won,down,ready,leave,hostAdded,joinedAs,get leader(){return N.leader},isLeader};
+window.HW_COOPNET={role,tbSend,note,live,blockDepart,start,dmg,tick,won,down,ready,leave,hostAdded,joinedAs,get leader(){return N.leader},isLeader};
 })();

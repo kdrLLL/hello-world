@@ -168,7 +168,7 @@ document.addEventListener('click',async e=>{
   const t=e.target.closest('[data-wedenter],[data-wedcancel],[data-wedre],[data-wedleave],[data-wedfx],[data-wedring],[data-wedvowchip]'); if(!t) return; const d=t.dataset;
   if(d.wedenter){ enter(+d.wedenter); return }
   if('wedre' in d){ W.edit=true; render(); return }
-  if(d.wedcancel){ if(!confirm('결혼식을 취소할까요? (약혼은 그대로예요)')) return; try{ const r=await rpc('hw_wed_cancel',{p_id:+d.wedcancel}); if(!r||!r.ok) say(MSG[r&&r.reason]||'취소할 수 없어요'); else say('결혼식을 취소했어요') }catch(x){ say('실패: '+(x.message||x)) } load(); return }
+  if(d.wedcancel){ const id=+d.wedcancel; API.ask('결혼식을 취소할까요? (약혼은 그대로예요)',async()=>{ try{ const r=await rpc('hw_wed_cancel',{p_id:id}); if(!r||!r.ok) say(MSG[r&&r.reason]||'취소할 수 없어요'); else say('결혼식을 취소했어요') }catch(x){ say('실패: '+(x.message||x)) } load() },'WEDDING'); return }
   if('wedleave' in d){ leaveRoom(); return }
   if(d.wedfx){ fx(d.wedfx,false); return }
   if('wedring' in d){ t.disabled=true; rings(); return }

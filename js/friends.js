@@ -100,7 +100,7 @@ async function request(uid){
   catch(e){ say(F.broken?'친구 서버가 아직 준비되지 않았어요 (관리자: setup.sql 실행)':'실패: '+(e.message||e)) }
 }
 async function answer(uid,ok){ try{ const r=await rpc('hw_friend_ans',{p_from:uid,p_ok:ok}); if(!r||!r.ok) say(MSG[r&&r.reason]||'처리할 수 없어요'); else say(ok?'친구가 되었어요':'신청을 거절했어요') }catch(e){ say('실패: '+(e.message||e)) } load() }
-async function remove(uid,label){ if(!confirm(`${label}`)) return; try{ await rpc('hw_friend_del',{p_other:uid}); API.partyRemove(uid) }catch(e){ say('실패: '+(e.message||e)) } load() }
+function remove(uid,label){ API.ask(`${label}`,async()=>{ try{ await rpc('hw_friend_del',{p_other:uid}); API.partyRemove(uid) }catch(e){ say('실패: '+(e.message||e)) } load() },'FRIEND') }
 
 /* ---------- 파티 초대 ---------- */
 const myPM=()=>(API.party()||[])[0]||{};
@@ -269,7 +269,7 @@ function relBody(v,inPop){
       <div class="rl-types">${types.map(t=>`<button data-hwreltype="${t}" data-u="${esc(v.uid)}" aria-pressed="${v.rel===t}" ${v.lvl<REL_NEED[t]||v.rel===t||(v.req&&v.reqMine)||v.rel==='약혼'||v.rel==='부부'?'disabled':''}>${t}${v.lvl<REL_NEED[t]?` · ♡${REL_NEED[t]}`:''}</button>`).join('')}</div>
       <p class="hwrel-note">친밀도는 하루 한 번 인사하기(+10), 함께 협동 전투에서 이기기(+15)로 올라요. 단짝 Lv.3 · 연인·가족 Lv.5부터 · 연인은 한 명만.</p></div>
     ${v.rel==='연인'?`<div class="hwrel-wed"><div><b>청혼</b><small>친밀도 Lv.7 · 「약혼 반지」 필요 (세공 Lv.3에서 제작) · 지금 Lv.${v.lvl} · 반지 ${API.invCount('약혼 반지')}개</small></div>
-      ${!(v.req&&v.reqMine)&&v.lvl>=7&&API.invCount('약혼 반지')>0?`<form class="hwrel-propf" data-hwprop="${esc(v.uid)}"><input name="m" maxlength="120" placeholder="청혼의 말 (예: 평생 함께해 줄래?)"><button class="btn solid sm">청혼하기</button></form>`:`<button class="btn sm" disabled>${v.req&&v.reqMine?'답을 기다리는 중':v.lvl<7?'친밀도 Lv.7 필요':'약혼 반지 필요'}</button>`}</div>`:''}
+      ${!(v.req==='약혼'&&v.reqMine)&&v.lvl>=7&&API.invCount('약혼 반지')>0?`${v.req&&v.reqMine?`<p class="hwrel-note">보낸 「${esc(v.req)}」 신청은 청혼하면 청혼으로 바뀌어요.</p>`:''}<form class="hwrel-propf" data-hwprop="${esc(v.uid)}"><input name="m" maxlength="120" placeholder="청혼의 말 (예: 평생 함께해 줄래?)"><button class="btn solid sm">청혼하기</button></form>`:`<button class="btn sm" disabled>${v.req==='약혼'&&v.reqMine?'답을 기다리는 중':v.lvl<7?'친밀도 Lv.7 필요':'약혼 반지 필요'}</button>`}</div>`:''}
     ${v.rel==='약혼'?`<div class="hwrel-wed"><div><b>약혼 중</b><small>별빛 예배당에서 결혼식 날짜를 정하고 청첩장을 보내요</small></div><button class="btn solid sm" data-go="chapel">결혼식 준비하기</button></div>`:''}
     ${v.rel==='부부'?`<div class="hwrel-wed"><div><b>부부</b><small>두 사람은 결혼한 사이예요</small></div><button class="btn sm" data-go="chapel">별빛 예배당</button></div>`:''}
     <div class="rl-acts"><button class="btn solid" data-hwrelgreet="${esc(v.uid)}" ${v.greeted?'disabled':''}>${v.greeted?'오늘 인사 완료':'인사하기 (+10)'}</button>
@@ -304,12 +304,15 @@ document.addEventListener('click',e=>{
   if('go' in d){ const el=$('#hwRelPop'); if(el) el.hidden=true }
   if('hwrelx' in d){ const el=$('#hwRelPop'); if(el) el.hidden=true; return }
   if(d.hwrelsel){ RSEL=d.hwrelsel; const el=$('#hwRelPop'); if(el) el.hidden=true; setTimeout(renderRel,0); return }
-  if(d.hwreltype){ const v=relOfV(d.u); if(d.hwreltype==='친구'){ if(!confirm(`${v?v.nick:'상대'}님과의 「${v&&v.rel}」 관계를 해제하고 친구로 돌아갈까요?`)) return } return relRequest(d.u,d.hwreltype) }
+  if(d.hwreltype){ const v=relOfV(d.u), t=d.hwreltype, nk=v?v.nick:'상대';
+    if(t==='친구') return API.ask(`${nk}님과의 「${v&&v.rel}」 관계를 해제하고 친구로 돌아갈까요?`,()=>relRequest(d.u,t),'RELATION');
+    if(v&&v.rel&&v.rel!==t) return API.ask(`지금 「${v.rel}」 사이예요. 「${t}」을(를) 신청해서 상대가 받아들이면 「${v.rel}」 관계는 「${t}」(으)로 바뀌어요.${v.rel==='연인'?' 청혼하려면 연인 관계를 유지해야 해요.':''} 신청할까요?`,()=>relRequest(d.u,t),'RELATION');
+    return relRequest(d.u,t) }
   if(d.hwrelans!=null) return relAnswer(d.u,d.hwrelans==='1');
   if(d.hwrelgreet) return relGreet(d.hwrelgreet);
   if(d.hwreltrade){ const el=$('#hwRelPop'); if(el) el.hidden=true; window.HW_TRADENET.request(d.hwreltrade,d.n); return }
 });
-document.addEventListener('submit',e=>{ const f=e.target.closest('[data-hwprop]'); if(!f) return; e.preventDefault(); const m=f.m.value.trim(); if(!confirm('정말 청혼할까요? 상대가 받아들이면 약혼 반지를 건네요.')) return; relRequest(f.dataset.hwprop,'약혼',m||'평생 함께해 줄래?') });
+document.addEventListener('submit',e=>{ const f=e.target.closest('[data-hwprop]'); if(!f) return; e.preventDefault(); const m=f.m.value.trim(), u=f.dataset.hwprop; API.ask('정말 청혼할까요? 상대가 받아들이면 약혼 반지를 건네요.',()=>relRequest(u,'약혼',m||'평생 함께해 줄래?'),'PROPOSAL') });
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ const el=$('#hwRelPop'); if(el&&!el.hidden){ el.hidden=true; e.stopPropagation() } } },true);
 if(HW.on) HW.on('screen',id=>{ if(id==='rel') setTimeout(renderRel,0) });
 window.HW_FRIENDS={invite:uid=>invite(uid),greet:uid=>relGreet(uid),renderRel,relPop,decorate,online:()=>online(),social,reload:load,list:friends,rel:relOf,get broken(){return F.broken}};

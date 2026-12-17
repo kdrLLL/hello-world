@@ -252,6 +252,7 @@ html.th-xmas .tb-side-tg b{color:#e5d6b9}
 html.th-xmas .tb-side-tg span{color:#f1eadb}
 html.th-xmas .ar-tool .search:focus-within{box-shadow:0 0 0 2px rgba(174,33,40,.15)}
 html.th-xmas .hwpet{background:rgba(22,11,9,.55)}
+html.th-xmas .tb-side-tg b::after{color:rgba(241,234,219,.6)}
 
 /* ---------------------------------------------------------------
    2부 — 손으로 만든 크리스마스 테마
@@ -1014,6 +1015,7 @@ html.th-soft .tb-side-tg b{color:#ccd0d2}
 html.th-soft .tb-side-tg span{color:#e4e5e8}
 html.th-soft .ar-tool .search:focus-within{box-shadow:0 0 0 2px rgba(119,121,134,.15)}
 html.th-soft .hwpet{background:rgba(15,15,15,.55)}
+html.th-soft .tb-side-tg b::after{color:rgba(228,229,232,.6)}
 html.th-soft{--blue:#55585f;--blue2:#34363b;--sky:#dcdddf;--glow:rgba(85,88,95,.3)}
 /* 그림(사진 · 자동 그림 배경)도 살짝 채도를 낮춤 — 사용자가 올린 캐릭터 이미지는 그대로 */
 html.th-soft .ph:not(.pimg):not(:has(img)),html.th-soft #title .frame,html.th-soft .lb-sky,html.th-soft .tb-bg{filter:saturate(.12)}

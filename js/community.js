@@ -267,6 +267,7 @@ async function useCoupon(f){
 /* ---------------- 프로필 공개 (랭킹·구경용) ---------------- */
 let lastPub='';
 window.HW_publishProfile=()=>publishProfile();
+let NOLV=false;
 async function publishProfile(force){
   if(!online()||(!ready&&!force)||HW.gated) return;
   try{
@@ -274,10 +275,10 @@ async function publishProfile(force){
     const houses=API.houses(), hn=(houses.find(h=>h[0]===s.mainHouse)||[])[1]||null;
     const row={user_id:HW.user.id,nick:s.name||API.name,title:window.HW_TITLE?window.HW_TITLE()||null:null,look:s.look||null,
       ach_pts:list.filter(a=>ach.done[a.id]).reduce((t,a)=>t+a.pts,0),ach_n:Object.keys(ach.done||{}).length,gold:s.gold||0,
-      wins:(ach.stats||{}).battle_win||0,story:((s.sp||{}).done||[]).length,streak:S.att.streak||0,house:hn,lv:window.HW_PX?window.HW_PX.lv:1,updated_at:new Date().toISOString()};
+      wins:(ach.stats||{}).battle_win||0,story:((s.sp||{}).done||[]).length,streak:S.att.streak||0,house:hn,...(NOLV?{}:{lv:window.HW_PX?window.HW_PX.lv:1}),updated_at:new Date().toISOString()};
     const j=JSON.stringify({...row,updated_at:0}); if(j===lastPub&&!force) return;
     let {error}=await HW.sb.from('hw_profiles').upsert(row);
-    if(error&&/lv/.test(error.message||'')){ const r2={...row}; delete r2.lv; ({error}=await HW.sb.from('hw_profiles').upsert(r2)) }   /* setup.sql 16 실행 전 */
+    if(error&&'lv' in row){ const r2={...row}; delete r2.lv; ({error}=await HW.sb.from('hw_profiles').upsert(r2)); if(!error) NOLV=true }   /* setup.sql 16(레벨 권한) 실행 전 */
     if(!error) lastPub=j;
   }catch(e){}
 }

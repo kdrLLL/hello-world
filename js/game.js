@@ -1820,6 +1820,10 @@ const HOUSES=[
 const OWNED=new Set(['town']); let curHouse='town',mainHouse='town';
 const FURN={'식탁':{w:2,h:2,n:1},'벽난로':{w:2,h:1,n:0},'옷장':{w:2,h:1,n:1},'피아노':{w:2,h:1,n:0},'TV':{w:2,h:1,n:0},'어항':{w:1,h:1,n:0},'괘종시계':{w:1,h:1,n:1},'고양이 침대':{w:1,h:1,n:1},'벤치':{w:2,h:1,n:1},'화단':{w:2,h:1,n:1},'우물':{w:2,h:2,n:0},'나무':{w:2,h:2,n:1},'소파':{w:3,h:1,n:1},'침대':{w:2,h:3,n:1},'책상':{w:2,h:1,n:1},'의자':{w:1,h:1,n:2},'책장':{w:2,h:1,n:1},'러그':{w:3,h:2,n:1,floor:true},'조명':{w:1,h:1,n:2},'화분':{w:1,h:1,n:3}};
 const LAYOUTS={town:{'거실':[{f:'러그',x:3,y:2,w:3,h:2},{f:'소파',x:3,y:0,w:3,h:1},{f:'화분',x:9,y:0,w:1,h:1},{f:'조명',x:2,y:0,w:1,h:1}],'침실':[{f:'침대',x:0,y:0,w:2,h:3},{f:'조명',x:2,y:0,w:1,h:1}],'작업실':[{f:'책상',x:4,y:0,w:2,h:1}],'마당':[{f:'화분',x:1,y:1,w:1,h:1}]}};
+Object.assign(FURN,{
+ '액자':{w:1,h:1,n:0,kind:'wall'},'벽시계':{w:1,h:1,n:0,kind:'wall'},'벽 선반':{w:2,h:1,n:0,kind:'wall'},'커튼 창':{w:2,h:2,n:0,kind:'wall'},
+ '거울':{w:1,h:2,n:0,kind:'wall'},'벽걸이 화분':{w:1,h:1,n:0,kind:'wall'},'깃발 장식':{w:2,h:1,n:0,kind:'wall'},
+ '협탁':{w:1,h:1,n:0},'장식장':{w:2,h:1,n:0},'방석':{w:1,h:1,n:0},'원형 러그':{w:2,h:2,n:0,floor:true}});
 window.HW_FURN=FURN;
 HOUSES.forEach(h=>{ if(!LAYOUTS[h.id]) LAYOUTS[h.id]=Object.fromEntries(h.rooms.map(r=>[r,[]])) });
 const H=()=>HOUSES.find(h=>h.id===curHouse);
@@ -1828,10 +1832,18 @@ let room='거실',deco=false,palSel=null,fuSel=null,coDeco=true;
 let residents=[{name:'하루 (나)',role:'집주인',lv:12}];
 const placedCount=f=>Object.values(LAYOUTS).reduce((a,L)=>a+Object.values(L).reduce((b,arr)=>b+arr.filter(o=>o.f===f).length,0),0);
 const free=f=>FURN[f].n-placedCount(f);
+/* 가구 종류: 바닥(서 있는 가구, 바닥끼리 못 겹침) · 벽(벽 칸 또는 바닥 위 어디든, 무엇과도 겹칠 수 있음) · 깔개(러그, 깔개끼리만 못 겹침)
+   레이어: 아래(앞)에 있을수록 앞에 그려짐 */
+const WR=2;
+const fKind=k=>{ const F=FURN[k]||{}; return F.kind||(F.floor?'rug':'floor') };
+const KIND_N={floor:'바닥',wall:'벽',rug:'깔개'};
 function fits(o,x,y,w,h,skip){
-  const hs=H(); if(x<0||y<0||x+w>hs.w||y+h>hs.h) return false;
-  return !layout[room].some(p=>p!==skip&&x<p.x+p.w&&x+w>p.x&&y<p.y+p.h&&y+h>p.y);
+  const hs=H(), k=(o&&o.f)||palSel, kind=fKind(k), minY=kind==='wall'?-WR:0;
+  if(x<0||y<minY||x+w>hs.w||y+h>hs.h) return false;
+  if(kind==='wall') return true;
+  return !layout[room].some(p=>p!==skip&&fKind(p.f)===kind&&x<p.x+p.w&&x+w>p.x&&y<p.y+p.h&&y+h>p.y);
 }
+const fuZ=o=>{ const k=fKind(o.f); return k==='rug'?2:10+(o.y+o.h)*3+(k==='wall'?1:0) };
 function comfort(r){const L=layout[r];return Math.min(100,new Set(L.map(o=>o.f)).size*12+L.length*5)}
 /* ---- 도트 그리기 도구 (스타듀밸리풍 팔레트) ---- */
 const PX={o:'#24140c',w1:'#5a3620',w2:'#7a4a2a',w3:'#9c6638',b1:'#33466e',b2:'#4a5f8c',b3:'#7489b4',cr:'#e6d3b0',rd:'#8a3a2e',rd2:'#5a2420',gd:'#d4a246',g1:'#2c4628',g2:'#43643a',g3:'#6c8c4a',sh:'#f4c76a',pt:'#8a4a2e',pt2:'#ad6a42',sky:'#3a5a7c'};
@@ -1880,6 +1892,21 @@ const STYLE_FX={
  '다크':(W,H)=>Q(1,.5,W-2,.5,'#d8b070'),
  '화이트':(W,H)=>'',
  '기본':()=>''
+};
+const SPR_V6={
+ '액자':()=>Q(1,2,14,12,T.o)+Q(2,3,12,10,T.gd)+Q(3,4,10,8,T.o)+Q(4,5,8,6,'#9fcbe6')+Q(4,9,8,2,T.gn3)+Q(6,8,3,1,T.gn2)+Q(9,6,2,2,'#fff0b8')+Q(2,3,12,1,T.gd2),
+ '벽시계':()=>E(8,8,7,7,T.o)+E(8,8,6,6,T.cr2)+E(8,8,5,5,T.cr)+Q(8,4,1,4,T.o)+Q(8,8,3,1,T.o)+Q(7,7,3,3,T.rd3)+Q(8,2,1,1,T.o)+Q(8,13,1,1,T.o)+Q(3,8,1,1,T.o)+Q(13,8,1,1,T.o),
+ '벽 선반':()=>Q(0,9,32,3,T.o)+Q(1,9,30,2,T.w4)+Q(1,9,30,1,T.w5)+Q(3,12,2,3,T.o)+Q(27,12,2,3,T.o)+Q(4,3,5,6,T.o)+Q(5,4,3,5,'#7dd3c0')+Q(5,4,3,1,'#c8fff4')
+   +Q(12,5,4,4,T.o)+Q(13,6,2,3,T.rd3)+Q(19,2,3,7,T.o)+Q(20,3,1,6,T.gd)+Q(23,4,6,5,T.o)+Q(24,5,4,4,T.cr2)+Q(24,7,4,1,T.crS),
+ '커튼 창':()=>Q(2,1,28,26,T.o)+Q(4,3,24,22,'#9fcbe6')+Q(4,3,24,6,'#cfe8f6')+Q(15,3,2,22,T.o)+Q(4,13,24,2,T.o)+Q(0,0,32,3,T.w2)+Q(0,0,32,1,T.w4)
+   +Q(1,3,7,25,T.rd2)+Q(1,3,2,25,T.rd3)+Q(6,3,2,25,T.rd1)+Q(24,3,7,25,T.rd2)+Q(24,3,2,25,T.rd3)+Q(29,3,2,25,T.rd1)+Q(2,16,6,2,T.gd)+Q(24,16,6,2,T.gd),
+ '거울':()=>Q(2,1,12,29,T.o)+Q(3,2,10,27,T.gd)+Q(4,3,8,25,T.o)+Q(5,4,6,23,'#cfe2ee')+Q(5,4,2,12,'#ffffff')+Q(8,6,1,6,'#ffffff')+Q(3,2,10,1,T.gd2),
+ '벽걸이 화분':()=>Q(7,0,2,4,T.o)+Q(3,4,10,2,T.o)+Q(4,6,8,7,T.o)+Q(5,6,6,6,T.w3)+Q(5,6,6,1,T.w4)+Q(2,2,5,5,T.gn2)+Q(9,1,5,5,T.gn3)+Q(1,7,4,6,T.gn1)+Q(11,7,4,7,T.gn2)+Q(5,2,2,2,T.gn4),
+ '깃발 장식':()=>Q(0,1,32,1,T.o)+[0,1,2,3,4,5,6].map(i=>{ const x=1+i*4.5, c=[T.rd3,T.gd2,T.gn3,'#5a86a6',T.rd3,T.gd2,T.gn3][i]; return Q(x,2,4,2,T.o)+Q(x+.5,2,3,2,c)+Q(x+1,4,2,2,T.o)+Q(x+1.5,4,1,1.5,c) }).join(''),
+ '협탁':()=>Q(1,2,14,13,T.o)+Q(2,3,12,4,T.w4)+Q(2,3,12,1,T.w5)+Q(2,7,12,7,T.w2)+Q(2,10,12,1,T.o)+Q(7,8,2,1,T.gd)+Q(7,12,2,1,T.gd)+Q(5,0,6,3,T.o)+Q(6,1,4,2,T.gl),
+ '장식장':()=>Q(1,0,30,16,T.o)+Q(2,1,28,14,T.w2)+Q(2,1,28,1,T.w4)+Q(4,3,11,10,T.o)+Q(17,3,11,10,T.o)+Q(5,4,9,8,'#9fcbe6')+Q(18,4,9,8,'#9fcbe6')+Q(5,7,9,1,T.o)+Q(18,7,9,1,T.o)+Q(7,5,2,2,T.gd2)+Q(21,8,3,3,T.rd3)+Q(11,9,2,2,T.gn3)+Q(23,5,2,2,'#7dd3c0'),
+ '방석':()=>E(8,9,7,5,T.o)+E(8,9,6,4,T.rd3)+E(8,8,5,3,T.rd4)+Q(7,8,2,2,T.gd)+Q(1,9,1,1,T.gd)+Q(14,9,1,1,T.gd),
+ '원형 러그':()=>E(16,16,15,15,T.o)+E(16,16,14,14,'#3d5a80')+E(16,16,11,11,T.cr)+E(16,16,9,9,'#3d5a80')+E(16,16,5,5,T.gd)+E(16,16,3,3,T.cr2)
 };
 const SPR={
  '소파':()=>Q(0,0,48,15,T.o)+Q(1,1,46,6,T.rd2)+Q(1,1,46,1,T.rd4)+Q(1,2,46,1,T.rd3)+[8,16,24,32,40].map(x=>Q(x,4,1,1,T.rd1)+Q(x,3,1,1,T.rd4)).join('')+Q(1,7,46,1,T.rd1)
@@ -1944,6 +1971,7 @@ const SPR={
    +E(16,11,15.5,11.5,T.o)+E(16,11,14.5,10.5,T.gn1)+E(15,10,12,8.5,T.gn2)+E(13,8,8,5.5,T.gn3)+E(11,6,4,2.5,T.gn4)+E(22,14,5,3,T.gn2)
    +Q(9,12,2,2,T.rd3)+Q(9,12,1,1,T.rd4)+Q(20,8,2,2,T.rd3)+Q(20,8,1,1,T.rd4)+Q(22,15,2,2,T.rd3)+Q(6,16,2,1,T.gn1)+Q(24,5,2,1,T.gn3)
 };
+Object.assign(SPR,SPR_V6);
 function spriteFor(o,style){
   const st=style||o.st||'기본', b=FURN[o.f], R=o.r!=null?(+o.r%4):(o.w!==b.w?1:0), W=o.w*16, Hh=o.h*16;
   const prev=T; T=PALS[st]||BASE_T; let inner; try{ inner=SPR[o.f]()+(STYLE_FX[st]||STYLE_FX['기본'])(b.w*16,b.h*16) } finally { T=prev }
@@ -2050,7 +2078,9 @@ FLOORS.filter(f=>f.price).forEach(f=>SHOP.push({n:'바닥 · '+f.n,cat:'인테�
 function hwSetShop(s){ const prev={}; SHOP.forEach(p=>prev[p.n]=p.bought||0);
   if(s&&Array.isArray(s.items)){ SHOP.splice(0,SHOP.length,...JSON.parse(JSON.stringify(s.items)).map(p=>({...p,bought:prev[p.n]||0}))); if(Array.isArray(s.cats)) SH_CATS.splice(0,SH_CATS.length,...s.cats); if(s.dealOff!=null) DEAL_OFF=Math.min(.95,Math.max(0,+s.dealOff||0)) }
   { const A={['회복'+' 물약']:'응급 수액',['상급 회복'+' 물약']:'고농축 수액'}; SHOP.forEach(p=>{ if(A[p.item]) p.item=A[p.item]; if(A[p.n]) p.n=A[p.n]; const b=p.bundle&&p.bundle.item; if(b) for(const o in A) if(b[o]){ b[A[o]]=(b[A[o]]||0)+b[o]; delete b[o] } }) }
+  [['액자',380],['벽시계',520],['벽 선반',640],['커튼 창',900],['거울',700],['벽걸이 화분',420],['깃발 장식',350],['협탁',480],['장식장',1100],['방석',260],['원형 러그',800]].forEach(([k,c])=>{ if(!SHOP.some(p=>p.furn===k)) SHOP.push({n:k,cat:'가구',furn:k,cost:c,cur:'gold'}) });
   DEAL_I=SHOP.findIndex(p=>p.deal) }
+[['액자',380],['벽시계',520],['벽 선반',640],['커튼 창',900],['거울',700],['벽걸이 화분',420],['깃발 장식',350],['협탁',480],['장식장',1100],['방석',260],['원형 러그',800]].forEach(([k,c])=>{ if(!SHOP.some(p=>p.furn===k)) SHOP.push({n:k,cat:'가구',furn:k,cost:c,cur:'gold'}) });
 [0,4,8,11].forEach(i=>SHOP[i]&&(SHOP[i].rec=true)); if(SHOP[4]) SHOP[4].deal=true;
 HW_DEF.shop={cats:[...SH_CATS],items:SHOP.map(({bought,...p})=>hwc0(p)),dealOff:DEAL_OFF};
 hwSetShop(HWC.shop);
@@ -2112,15 +2142,16 @@ function renderHouse(){
   $('#coDeco').setAttribute('aria-checked',coDeco);
   $('#hWall').innerHTML=wallSVG(room);
   const el=$('#room'); el.classList.toggle('deco',deco);
-  el.style.gridTemplateColumns=`repeat(${hs.w},minmax(0,1fr))`; el.style.gridTemplateRows=`repeat(${hs.h},minmax(0,1fr))`; el.style.aspectRatio=`${hs.w}/${hs.h}`;
+  el.style.gridTemplateColumns=`repeat(${hs.w},minmax(0,1fr))`; el.style.gridTemplateRows=`repeat(${hs.h+WR},minmax(0,1fr))`; el.style.aspectRatio=`${hs.w}/${hs.h+WR}`; $('#hWall').style.display='none';
   $('#hWall').style.aspectRatio=`${hs.w}/2`;
-  let cells=''; for(let y=0;y<hs.h;y++)for(let x=0;x<hs.w;x++) cells+=`<button class="cell" data-cell="${x},${y}" style="grid-column:${x+1};grid-row:${y+1}" tabindex="${deco?0:-1}" aria-label="${x+1},${y+1}"></button>`;
+  let cells=''; for(let y=-WR;y<hs.h;y++)for(let x=0;x<hs.w;x++) cells+=`<button class="cell ${y<0?'wcell':''}" data-cell="${x},${y}" style="grid-column:${x+1};grid-row:${y+WR+1}" tabindex="${deco?0:-1}" aria-label="${y<0?'벽 ':''}${x+1},${y<0?y+WR+1:y+1}"></button>`;
   el.classList.toggle('h3d',HS3D); el.style.setProperty('--hv',(45+HSVIEW*90)+'deg'); el.closest('.hwrap')&&el.closest('.hwrap').classList.toggle('h3d',HS3D);
   const wall=HS3D?['n','s','w','e'].map(k=>`<div class="hw3 hw3-${k}" aria-hidden="true">${wallSVG(room)}</div>`).join(''):'';
-  el.innerHTML=floorSVG(room)+wall+cells+layout[room].map((o,i)=>{ const b=FURN[o.f], R=o.r!=null?(+o.r%4):(o.w!==b.w?1:0);
+  const wp=(WR/(hs.h+WR)*100).toFixed(3);
+  el.innerHTML=`<div class="hwl" style="height:${wp}%">${wallSVG(room)}</div><div class="hfl" style="top:${wp}%">${floorSVG(room)}</div>`+wall+cells+layout[room].map((o,i)=>{ const b=FURN[o.f], R=o.r!=null?(+o.r%4):(o.w!==b.w?1:0);
     let inner=spriteFor(o);
     if(HS3D&&!b.floor){ const bw=(o.w+o.h)/2, ar=Math.max(b.w/b.h,1/1.3); inner=`<span class="fu-sh"></span><span class="fu-s ${R>=2?'mir':''}" style="width:${(bw/o.w*100).toFixed(1)}%;left:${((1-bw/o.w)/2*100).toFixed(1)}%;aspect-ratio:${ar.toFixed(3)}">${spriteFor({...o,w:b.w,h:b.h,r:0})}</span>` }
-    return `<button class="fu ${b.floor?'floor':''}" data-fu="${i}" aria-pressed="${fuSel===i}" title="${o.f}" aria-label="${o.f}" style="grid-column:${o.x+1}/span ${o.w};grid-row:${o.y+1}/span ${o.h}">${inner}</button>` }).join('');
+    return `<button class="fu ${b.floor?'floor':''} k-${fKind(o.f)}" data-fu="${i}" aria-pressed="${fuSel===i}" title="${o.f} · ${KIND_N[fKind(o.f)]}" aria-label="${o.f}" style="grid-column:${o.x+1}/span ${o.w};grid-row:${o.y+WR+1}/span ${o.h};z-index:${fuZ(o)}">${inner}</button>` }).join('');
   { const v=document.getElementById('hs3d'); if(v) v.textContent=HS3D?'평면으로 보기':'입체로 보기'; ['hsViewL','hsViewR'].forEach(id=>{ const b=document.getElementById(id); if(b) b.disabled=!HS3D }) }
   $('#roomCap').textContent=`${hs.n} · ${room} · ${hs.w} × ${hs.h} · 쾌적 ${comfort(room)}`;
   $('#decoBtn').setAttribute('aria-pressed',deco); $('#decoBtn').textContent=deco?'꾸미기 완료':'꾸미기 모드';
@@ -2130,7 +2161,7 @@ function renderHouse(){
   $('#palette').classList.toggle('off',!deco);
   $('#fuStyle').innerHTML=deco&&fuSel!==null?FSTYLES.map(st=>`<button class="btn sm ${(layout[room][fuSel].st||'기본')===st?'solid':''}" data-fust="${st}">${st}</button>`).join(''):'';
   $('#palStyle').textContent=newStyle;
-  $('#palList').innerHTML=Object.entries(FURN).map(([k,v])=>`<button class="pal" data-pal="${k}" aria-pressed="${palSel===k}" ${free(k)>0?'':'disabled'}><span class="pal-spr">${spriteFor({f:k,w:v.w,h:v.h},newStyle)}</span><div>${k}<small>보유 ${v.n} · 배치 ${placedCount(k)}</small></div><span class="tag">${free(k)}</span></button>`).join('');
+  $('#palList').innerHTML=Object.entries(FURN).map(([k,v])=>`<button class="pal" data-pal="${k}" aria-pressed="${palSel===k}" ${free(k)>0?'':'disabled'}><span class="pal-spr">${spriteFor({f:k,w:v.w,h:v.h},newStyle)}</span><div>${k} <span class="pal-k k-${fKind(k)}">${KIND_N[fKind(k)]}</span><small>보유 ${v.n} · 배치 ${placedCount(k)}</small></div><span class="tag">${free(k)}</span></button>`).join('');
 }
 function cellClick(x,y){
   if(!deco) return;

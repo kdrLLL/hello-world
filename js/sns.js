@@ -39,7 +39,7 @@ async function load(reset){
     const rows=data||[];
     FEED=reset||!Array.isArray(FEED)?rows:FEED.concat(rows.filter(r=>!FEED.some(x=>x.id===r.id)));
     MORE=rows.length===PAGE;
-    await loadLikes(rows.map(r=>r.id));
+    await loadLikes(rows.map(r=>r.id)); wantNames(rows.map(r=>r.user_id));
   }catch(e){ FEED={error:e.message||String(e)} }
   live(); render();
 }
@@ -81,7 +81,12 @@ function badge(){ document.querySelectorAll('[data-go="sns"]').forEach(b=>{ if(u
 
 /* ---------- 그리기 ---------- */
 const canDel=uid=>HW.isAdmin||(me()&&uid===me());
-const who=(uid,nick,title)=>`<button class="hwf-who" data-plprof="${esc(uid||'')}">${title?`<span class="hw-title">${esc(title)}</span>`:''}<b>${esc(nick||'이름 없는 시드')}</b></button>`;
+/* 지금 닉네임으로 보여 주기: 글을 쓴 뒤 이름을 바꿔도 피드에 새 이름이 보임 */
+const NM={}; let nmT=0;
+function wantNames(ids){ const need=[...new Set(ids)].filter(u=>u&&!(u in NM)); if(!need.length||!online()) return; need.forEach(u=>NM[u]=null);
+  HW.sb.from('hw_profiles').select('user_id,nick,title').in('user_id',need).then(({data})=>{ (data||[]).forEach(r=>NM[r.user_id]={nick:r.nick,title:r.title}); clearTimeout(nmT); nmT=setTimeout(()=>render(),50) }) }
+const who=(uid,nick,title)=>{ const n=NM[uid]; if(uid&&!(uid in NM)) wantNames([uid]); if(uid===me()&&API.name){ nick=API.name } else if(n){ nick=n.nick||nick; title=n.title||title }
+  return `<button class="hwf-who" data-plprof="${esc(uid||'')}">${title?`<span class="hw-title">${esc(title)}</span>`:''}<b>${esc(nick||'이름 없는 시드')}</b></button>` };
 const text=s=>esc(s).replace(/\n/g,'<br>');
 function commentsHTML(p){
   const c=OPEN[p.id]; if(c===undefined) return '';

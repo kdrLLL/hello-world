@@ -82,11 +82,15 @@ function start(co){
      ally:Object.fromEntries(others.map(p=>[p.uid,{name:p.name,lv:p.lv,role:p.role||'딜러',look:p.look,hp:100,mhp:100,sp:100,msp:100,down:false}])),
      bossMax:Math.round((CTX.coop.hp||100)*100),boss:0,tele:null,cancel:false,slow:0,taunt:null,hit:0,total:0,
      sel:null,busy:false,extra:false,dots:{burn:0,poison:0},t0:Date.now(),lastNet:Date.now(),timer:null,mod:co===5&&window.HW_DAILY?window.HW_DAILY.mod:null};
+  /* 인원수 보정: 체력 1인 ×1 · 2인 ×1.7 · 3인 ×2.35 · 4인 ×3 / 보스 피해 +10%·인 / 3인 이상이면 보스가 추가 행동 */
+  S.n=Math.max(1,S.order.length); const HPM=[1,1,1.7,2.35,3][S.n]||3;
+  S.bossMax=Math.round(S.bossMax*HPM); S.dmgMul=1+.1*(S.n-1);
   S.boss=S.bossMax;
   if(co===5&&window.HW_PX&&window.HW_PX.dailyTry) window.HW_PX.dailyTry();
   build(); render();
   log(`${CTX.coop.n} 전투 시작${coop?' — 협동: 각자 차례대로 턴을 진행해요':''}`,'sys');
   if(S.mod) log(`오늘의 변이 · ${MODS[S.mod].n}: ${MODS[S.mod].d}`,'sys');
+  if(S.n>1) log(`파티 ${S.n}인 보정 — 보스 체력 ×${([1,1,1.7,2.35,3][S.n]||3)} · 보스 피해 +${(S.n-1)*10}%${S.n>=4?' · 매 라운드 추가 행동':S.n===3?' · 짝수 라운드 추가 행동':''}`,'sys');
   if(coop){ sendHp(); if(window.HW_API.chatTab) window.HW_API.chatTab('party'); log('파티 채팅: Enter를 눌러 대화해요','sys');
     window.HW_IMGNET&&window.HW_IMGNET.imgsOf(Object.keys(S.ally)).then(m=>{ if(!S) return; Object.entries(m).forEach(([u,v])=>{ if(S.ally[u]) S.ally[u].img=v }); render() }) }
   if(S.lead){ S.tele=pickPat(); setTele(S.tele); setTimeout(()=>{ if(S&&S.active) beginRound() },900) }
@@ -140,7 +144,7 @@ function endMyTurn(){
 function pickPat(){
   const p2=S.boss<=S.bossMax*.5;
   const pool=Object.entries(PAT).filter(([,p])=>p2||!p.p2);
-  const w=pool.map(([k])=>k==='spore'&&S.mod==='spore'?4:k==='regen'?.6:k==='charge'?.9:1);
+  const w=pool.map(([k,p])=>(k==='spore'&&S.mod==='spore'?4:k==='regen'?.6:k==='charge'?.9:1)*(p.all?1+.3*((S.n||1)-1):1));
   let r=Math.random()*w.reduce((a,b)=>a+b,0); for(let i=0;i<pool.length;i++){ if((r-=w[i])<0) return {k:pool[i][0],...pool[i][1]} }
   return {k:'slam',...PAT.slam};
 }
@@ -155,6 +159,10 @@ async function bossTurn(){       /* 파티장(또는 솔로)만 */
   const msg={t:'boss',pat:P.k,tgt,face,cancel:S.cancel,round:S.round};
   net(msg); await applyBoss(msg);
   if(!S||!S.active) return;
+  if(S.n>=4||(S.n===3&&S.round%2===0)){   /* 인원이 많으면 추가 행동 (피해 70%) */
+    await sleep(500); const P2=pickPat(); if(!P2.heal){ const ups2=S.order.filter(alive); if(ups2.length){
+      const t2=P2.all?'all':ups2[Math.floor(Math.random()*ups2.length)], m2={t:'boss',pat:P2.k,tgt:t2,face:rnd(1,6),cancel:false,round:S.round,weak:1};
+      net(m2); await applyBoss(m2); if(!S||!S.active) return } } }
   if(S.taunt) S.taunt.turns--;
   if(S.mod==='regen'&&S.boss>0){ bossHeal(Math.round(S.bossMax*.02)); net({t:'bhp',v:S.boss}) }
   S.round++; S.cancel=false; S.slow=0; S.tele=pickPat();
@@ -167,35 +175,38 @@ async function applyBoss(m){
   const P=PAT[m.pat]||PAT.slam, fig=$('#tbBossFig');
   setTele(null); S.cur='boss'; render();
   showDice([m.face],1,6,'BOSS');
-  if(m.cancel){ banner('INTERRUPTED',`${P.n} 시전 차단! 보스가 흐트러졌어요`); float('boss','흐트러짐!','gold'); await sleep(1100); return afterBoss() }
-  banner('BOSS',`${P.n}${m.face===6?' — 강타!':''}`);
+  if(m.cancel){ banner('INTERRUPTED',`${P.n} 시전 차단! 보스가 흐트러졌어요`); float('boss','흐트러짐!','gold'); await sleep(1100); return afterBoss(m) }
+  banner(m.weak?'BOSS · 추가 행동':'BOSS',`${P.n}${m.face===6?' — 강타!':''}`);
   fig&&fig.classList.remove('lunge'); void (fig&&fig.offsetWidth); fig&&fig.classList.add('lunge'); SFX('hit');
   await sleep(500);
-  if(P.heal){ const v=Math.round(S.bossMax*P.heal); bossHeal(v); float('boss',`+${fmt(v)}`,'heal'); await sleep(700); return afterBoss() }
+  if(P.heal){ const v=Math.round(S.bossMax*P.heal); bossHeal(v); float('boss',`+${fmt(v)}`,'heal'); await sleep(700); return afterBoss(m) }
   const mine=m.tgt==='all'||m.tgt===meId();
   if(m.tgt==='all') banner('BOSS',`${P.n} — 파티 전체 공격`); else { float(m.tgt,m.tgt===meId()?'나를 노린다!':'보스의 표적','tgt'); const f=$(`.tb-fig[data-u="${CSS.escape(m.tgt)}"]`); if(f){ f.classList.add('aimed'); setTimeout(()=>f.classList.remove('aimed'),1400) } }
   if(mine&&!S.me.down){
     const hits=P.hits||1;
-    for(let h=0;h<hits;h++){ hurtMe(P,m.face); await sleep(320) }
+    weakHit=!!m.weak; for(let h=0;h<hits;h++){ hurtMe(P,m.face); await sleep(320) } weakHit=false;
     if(P.sp){ S.me.sp=Math.max(0,S.me.sp-P.sp); float('me',`SP -${P.sp}`,'bad') }
     if(P.pois&&!S.me.down){ S.me.buff.pois=S.mod==='spore'?4:P.pois; float('me','중독!','bad') }
     sendHp();
   }
   await sleep(500);
-  return afterBoss();
+  return afterBoss(m);
 }
-function afterBoss(){
+function afterBoss(m){
+  if(m&&m.weak){ render(); return }
   /* 내가 건 화상·중독이 보스에게 들어감 */
   if(S.dots.burn>0){ dealBoss(Math.round(S.dots.burnV),'화상',true); S.dots.burn-- }
   if(S.dots.poison>0){ dealBoss(Math.round(S.dots.poisV),'중독',true); S.dots.poison-- }
   render();
 }
+let weakHit=false;
 function hurtMe(P,face){
   const M=S.me, b=M.buff;
   let d=(P.d[0]+(P.d[1]-P.d[0])*(face-1)/5)*.7*M.mhp/100;
   if(face===6) d*=1.25;
   if(S.boss<=S.bossMax*.25) d*=1.3;
   if(S.mod==='rage') d*=1.2;
+  d*=(S.dmgMul||1)*(weakHit?.7:1);
   if(!P.nod&&b.dodge){ b.dodge=0; float('me','회피!','gold'); SFX('ok'); return }
   if(b.iron){ b.iron=0; float('me','철벽!','gold'); return }
   if(b.shield){ b.shield=0; float('me','보호막!','gold'); return }

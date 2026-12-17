@@ -2250,7 +2250,7 @@ document.addEventListener('click',e=>{ const t=e.target.closest('#hs3d,#hsViewL,
   if(t.id==='hs3d') HS3D=!HS3D; else HSVIEW=(HSVIEW+(t.id==='hsViewR'?1:3))%4;
   try{ localStorage.setItem('hw-hs3d',HS3D?'1':'0'); localStorage.setItem('hw-hsview',HSVIEW) }catch(x){} SFX('tap'); renderHouse() });
 /* 예전에 1칸 높이로 놓인 키 큰 벽 가구를 새 크기로 맞춤 (아래쪽 끝은 그대로) */
-function hwFixTall(){ try{ const hs=H(); (layout[room]||[]).forEach(o=>{ const b=FURN[o.f]; if(!b||b.kind!=='wall'||(o.w===b.w&&o.h===b.h)) return; const bot=o.y+o.h; o.r=0; o.w=b.w; o.h=b.h; o.y=Math.max(-WR,bot-b.h); o.x=Math.max(0,Math.min(o.x,hs.w-b.w)) }) }catch(e){} }
+function hwFixTall(){ try{ const hs=H(); (layout[room]||[]).forEach(o=>{ const b=FURN[o.f]; if(!b||b.kind!=='wall'||(o.w===b.w&&o.h===b.h)||(o.r!=null&&+o.r%4!==0&&o.w===b.h&&o.h===b.w)) return;   /* 회전해 둔 것은 그대로 */ const bot=o.y+o.h; o.r=0; o.w=b.w; o.h=b.h; o.y=Math.max(-WR,bot-b.h); o.x=Math.max(0,Math.min(o.x,hs.w-b.w)) }) }catch(e){} }
 function renderHouse(){ hwFixTall();
   const hs=H(); ROOMS=hs.rooms; layout=LAYOUTS[curHouse]; if(!ROOMS.includes(room)) room=ROOMS[0];
   $('#hsAddr').textContent=`HOUSE · ${hs.area}${curHouse===mainHouse?' · 대표 집':''}`; $('#hsName').textContent=hs.n;
@@ -3055,7 +3055,6 @@ document.addEventListener('click',e=>{
   if(t.id==='cfOk'){ const fn=pending; pending=null; close(); fn&&fn(); return }
   if(t.id==='byOk'){ doBuy(); return }
   if(t.id==='decoBtn'){ deco=!deco; palSel=null; fuSel=null; if(!deco) toast('배치를 저장했습니다 (동거인에게도 반영)'); renderHouse(); return }
-  if(t.id==='rotBtn'&&fKind(layout[room][fuSel].f)==='wall'){ toast('벽에 붙는 가구는 회전하지 않아요'); return }
   if(t.id==='rotBtn'){ const o=layout[room][fuSel], b=FURN[o.f], r0=o.r!=null?(+o.r%4):(o.w!==b.w?1:0), r=(r0+1)%4, nw=r%2?b.h:b.w, nh=r%2?b.w:b.h; if(fits(o,o.x,o.y,nw,nh,o)){ o.r=r; o.w=nw; o.h=nh; renderHouse(); toast(`${o.f} — ${['정면','오른쪽','뒤','왼쪽'][r]} 방향`) } else toast('공간이 부족해 회전할 수 없습니다'); return }
   if(t.id==='stashBtn'){ layout[room].splice(fuSel,1); fuSel=null; renderHouse(); return }
   if(t.id==='coDeco'){ coDeco=!coDeco; renderHouse(); toast(coDeco?'동거인도 방을 꾸밀 수 있습니다':'집주인만 방을 꾸밀 수 있습니다'); return }

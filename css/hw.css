@@ -1428,3 +1428,23 @@ body.hw-maint-on{overflow:hidden}
   .hdr .icon-btn{width:34px;height:34px;min-width:34px}
   .hdr .icon-btn[data-open="mail"]~.icon-btn[data-go="char"]{display:inline-grid}
 }
+
+/* =====================================================
+   v19b — 협동 전투(보스 선택) · 하우징: 화면 전체가 길게 늘어나지 않고 각 칸만 스크롤바로 내려감
+===================================================== */
+@media (min-width:761px){
+  #coop.on,#house.on{height:calc(100vh - var(--bar));min-height:0;overflow:hidden}
+  #coop .co-body,#house .hs-body{flex:1 1 auto;min-height:0;overflow:hidden;padding-bottom:0;grid-template-rows:minmax(0,1fr)}
+  #coop .co-list,#coop .co-main,#coop .co-rooms,#house .hs-side,#house .hs-main,#house .palette{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding-bottom:84px}
+  #coop .co-list::-webkit-scrollbar,#coop .co-main::-webkit-scrollbar,#coop .co-rooms::-webkit-scrollbar,#house .hs-side::-webkit-scrollbar,#house .hs-main::-webkit-scrollbar,#house .palette::-webkit-scrollbar{width:8px}
+  #coop .co-list::-webkit-scrollbar-thumb,#coop .co-main::-webkit-scrollbar-thumb,#coop .co-rooms::-webkit-scrollbar-thumb,#house .hs-side::-webkit-scrollbar-thumb,#house .hs-main::-webkit-scrollbar-thumb,#house .palette::-webkit-scrollbar-thumb{background:var(--line);border-radius:4px}
+  #coop .co-list .co-item{flex:none}
+}
+@media (min-width:761px) and (max-width:1100px){
+  #coop .co-body,#house .hs-body{grid-template-rows:minmax(0,1fr) minmax(0,34vh)}
+}
+@media (max-width:760px){
+  /* 휴대폰: 가구 보관함 · 협동 방 목록만 따로 스크롤 */
+  #house .palette{max-height:46vh;overflow-y:auto;overscroll-behavior:contain}
+  #coop .co-rooms{max-height:40vh;overflow-y:auto;overscroll-behavior:contain}
+}

@@ -45,6 +45,9 @@ const PLACES=[
   {k:'trade',  n:'물자 교환대', en:'EXCHANGE DOCK', no:'09', lv:'L03', y:740, side:'R', s:11, ic:'scale',
    sub:'거래 · 판매글',
    d:'화물 엘리베이터가 닿는 하역장 옆의 교환대. 시드끼리 물자를 맞바꾸고 판매글을 올려요. 거래소에 올린 물건이 팔리면 대금이 우편함으로 와요.'},
+  {k:'pet',    n:'펫 보육실', en:'PET NURSERY', no:'13', lv:'L06', y:538, side:'R', s:10, ic:'paw',
+   sub:'펫 맞이하기 · 꾸미기 · 간식 · 유대감',
+   d:'거주 구획 아래층, 행성에서 처음 태어난 작은 생명들을 돌보는 보육실. 나만의 펫을 맞이해 종 · 색 · 무늬 · 눈 · 장신구를 마음대로 꾸미고, 간식을 주며 유대감을 쌓아요. 유대가 깊어질수록 탐사가 빨라져요.'},
   {k:'survey', n:'지표 관측소', en:'SURVEY DECK', no:'12', lv:'SURF', y:858, side:'R', s:12, ic:'compass',
    sub:'탐사 성도 · 탐사대 보내기 · 단체 원정 · 친구 구조',
    d:'아크 발치, 지표로 나가는 에어록 옆의 관측소. 벽 한 면을 차지한 원형 성도에 탐사지와 원정지가 고리처럼 그려져 있어요. 안쪽 고리일수록 가까운 곳. 여기서 탐사대를 보내고, 친구들과 단체 원정을 꾸리고, 조난된 친구의 구조 요청을 받아요.'},
@@ -55,12 +58,13 @@ const PLACES=[
 const lvOf=y=>'L'+String(Math.round((800-y)/57)+1).padStart(2,'0');
 PLACES.forEach(p=>{ if(p.k==='sns') p.lv='MAST'; else if(p.y<800) p.lv=lvOf(p.y) });
 /* 화면이 따로 없는 시설은 여기서 여는 법을 정함 (지표 관측소 → 생활 › 탐사 창) */
-const goPlace=k=>{ if(k==='survey'){ API.openLife?API.openLife('explore'):API.go('life'); return } API.go(k) };
+const goPlace=k=>{ if(k==='pet'){ window.HW_PET&&window.HW_PET.open(); return } if(k==='survey'){ API.openLife?API.openLife('explore'):API.go('life'); return } API.go(k) };
 window.HW_MAP_PLACES=PLACES.map(p=>p.k);
 let sel=PLACES[0].k;
 
 /* 선으로만 그린 작은 아이콘 (24×24) */
 const ICON={
+  paw:'<circle cx="12" cy="15" r="4"/><circle cx="6.5" cy="10" r="2"/><circle cx="10" cy="6.5" r="2"/><circle cx="14" cy="6.5" r="2"/><circle cx="17.5" cy="10" r="2"/>',
   compass:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M10 10l5-1-1 5-5 1z"/>',
   bell:'<path d="M12 3v2M7 17V11a5 5 0 0 1 10 0v6M5 17h14M10 20h4M9 8h6"/>',
   fountain:'<path d="M4 18h16M6 18v-3h12v3M9 15c0-4 3-5 3-9M15 15c0-4-3-5-3-9M12 6c-2 0-3 1-3 2M12 6c2 0 3 1 3 2"/>',
@@ -134,6 +138,7 @@ function status(p){
     const s=API.getState();
     if(p.k==='plaza'){ const c=window.HW_COMM&&window.HW_COMM.get(); const att=c&&c.att&&c.att.last===today(); return `오늘 출석 ${att?'완료':'아직 안 함'}${c&&c.att?` · ${c.att.streak||0}일 연속`:''}` }
     if(p.k==='shop') return `가진 글라디 ${fmt(s.gold)}`;
+    if(p.k==='pet'){ const P=window.HW_PET&&window.HW_PET.get(); return P?`${P.nm||'이름 없는 펫'} · 유대 Lv.${window.HW_PET.lv()} · 탐사 ${window.HW_PET.lv()}% 단축`:'아직 맞이한 펫이 없어요' }
     if(p.k==='survey'){ const R=(API.exRuns&&API.exRuns())||[], st=R.filter(r=>r.stuck).length; return R.length?`나가 있는 탐사대 ${R.length}팀${st?` · 조난 ${st}팀 — 구조가 필요해요`:''}`:'나가 있는 탐사대 없음' }
     if(p.k==='ach'){ const A=window.HW_ACH; if(!A) return ''; const done=Object.keys(A.get().done||{}).length, all=(A.list||[]).length; return `달성 ${done}${all?' / '+all:''}${window.HW_TITLE&&window.HW_TITLE()?` · 호칭 「${window.HW_TITLE()}」`:''}` }
     if(p.k==='sns'||p.k==='trade') return online()?'':'로그인한 계정에서 이용할 수 있어요';
@@ -144,7 +149,7 @@ function status(p){
 function detailHTML(){
   const p=PLACES.find(x=>x.k===sel)||PLACES[0], st=status(p);
   return `<div class="hwmap-det"><small class="mono hwmap-no">${p.no} · ${esc(p.en)}</small><h3 class="serif">${esc(p.n)}</h3>
-    <p>${esc(p.d)}</p>${p.k==='survey'&&window.HW_EXUI&&window.HW_EXUI.chart?`<div class="hwmap-chart">${window.HW_EXUI.chart()}</div>`:''}<p class="hwmap-sub"><b>할 수 있는 것</b> ${esc(p.sub)}</p>${st?`<p class="hwmap-st mono">${esc(st)}</p>`:''}
+    <p>${esc(p.d)}</p>${p.k==='pet'&&window.HW_PET&&window.HW_PET.get()?`<div class="hwmap-pet">${window.HW_PET.svg(window.HW_PET.get())}</div>`:''}${p.k==='survey'&&window.HW_EXUI&&window.HW_EXUI.chart?`<div class="hwmap-chart">${window.HW_EXUI.chart()}</div>`:''}<p class="hwmap-sub"><b>할 수 있는 것</b> ${esc(p.sub)}</p>${st?`<p class="hwmap-st mono">${esc(st)}</p>`:''}
     <button class="btn solid hwmap-go" data-mapgo="${p.k}">${esc(p.n)} 들어가기 →</button></div>`;
 }
 function listHTML(){

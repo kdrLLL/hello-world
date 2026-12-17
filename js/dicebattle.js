@@ -272,7 +272,7 @@ function hurtMe(P,face){
   d=Math.max(1,Math.round(d-(stat('vit')*.4+(CTX.eq.def||0)*.6)));
   if(b.absorb>0){ const a=Math.min(b.absorb,d); b.absorb-=a; d-=a; float('me',`흡수 ${a}`,'gold'); if(d<=0){ render(); return } }
   M.hp=Math.max(0,M.hp-d); M.ult=Math.min(100,M.ult+8);
-  float('me',`-${d}`,'bad'); shake('me');
+  float('me',`-${d}`,'bad'); shake('me'); hitFx('me','hurt');
   if(M.hp>0&&isJob('성기사')){ const h=Math.round(M.mhp*.04); M.hp=Math.min(M.mhp,M.hp+h); setTimeout(()=>float('me',`+${h} 성기사`,'heal'),300) }
   if(M.hp<=0) meDown();
   render();
@@ -419,7 +419,7 @@ function dealBoss(d,tag,silentHit){
   if(!S||!S.active||S.boss<=0) return;
   S.boss=Math.max(0,S.boss-d); S.total+=d; if(!silentHit) S.hit++; S.dmgBy[meId()]=(S.dmgBy[meId()]||0)+d;
   float('boss',`-${fmt(d)}${tag?' '+tag:''}`,tag==='치명타!'?'crit':'');
-  shake('boss'); SFX(tag==='치명타!'?'crit':'hit');
+  shake('boss'); hitFx('boss',tag==='치명타!'?'crit':'slash'); SFX(tag==='치명타!'?'crit':'hit');
   if(S.coop){ S.dq=(S.dq||0)+d; S.dqh=(S.dqh||0)+(silentHit?0:1); clearTimeout(S.dqt); S.dqt=setTimeout(flushDmg,140) }
   render();
   if(S.boss<=0){ flushDmg(); bossDead() }
@@ -469,7 +469,7 @@ function onNet(p){
     case 'turn': if(from!==S.order[0]&&!S.lead) break; S.round=p.round; S.cancel=!!p.cancel; S.tele=p.tele?{k:p.tele,...PAT[p.tele]}:null; setTele(S.tele); onTurn(p.who); break;
     case 'done': if(S.lead&&from===S.cur){ clearTimeout(S.timer); nextTurn() } break;
     case 'act': if(S.lead&&p.cat) (S.rc=S.rc||{})[from]=p.cat; banner(p.n&&p.faces?'ALLY':'ALLY ITEM',`${nameOf(from)} · ${p.n}`); if(p.faces) showDice(p.faces,null,null,nameOf(from)); { const f=$(`.tb-fig[data-u="${CSS.escape(from)}"]`); f&&f.classList.remove('lunge'); void (f&&f.offsetWidth); f&&f.classList.add('lunge') } break;
-    case 'dmg': if(p.dt>0&&(S.dmgBy[from]||0)+p.d>p.dt+1){ reconcile(from,p.dt); break } if(S.active&&S.boss>0){ S.boss=Math.max(0,S.boss-p.d); S.total+=p.d; S.dmgBy[from]=(S.dmgBy[from]||0)+p.d; if(p.hit) S.hit++; float('boss',`-${fmt(p.d)}`,''); shake('boss'); render(); if(S.boss<=0) bossDead() } break;
+    case 'dmg': if(p.dt>0&&(S.dmgBy[from]||0)+p.d>p.dt+1){ reconcile(from,p.dt); break } if(S.active&&S.boss>0){ S.boss=Math.max(0,S.boss-p.d); S.total+=p.d; S.dmgBy[from]=(S.dmgBy[from]||0)+p.d; if(p.hit) S.hit++; float('boss',`-${fmt(p.d)}`,''); shake('boss'); hitFx('boss','ally'); render(); if(S.boss<=0) bossDead() } break;
     case 'bhp': if(from===S.order[0]&&!S.lead){ S.boss=p.v; render() } break;
     case 'hb': if(p.dt) reconcile(from,p.dt); if(p.bhp!=null&&from===S.order[0]&&!S.lead&&S.active&&p.bhp<S.boss){ S.boss=p.bhp; render(); if(S.boss<=0) bossDead() } break;
     case 'hp': if(p.dt) reconcile(from,p.dt); { const was=!!(A.jail||A.stun); Object.assign(A,{hp:p.hp,mhp:p.mhp,sp:p.sp,msp:p.msp,down:!!p.down,jail:!!p.jail,stun:+p.stun||0}); if(!was&&(A.jail||A.stun)) log(`${nameOf(from)}님이 ${A.jail?'감금':'행동 불능'}! 회복 · 버프 스킬을 ${nameOf(from)}님에게 써서 구해 주세요`,'bad') } if(p.look) A.look=p.look; if(p.lv) A.clv=p.lv; render(); if(S.lead&&S.order.every(u=>!alive(u))) setTimeout(()=>lose(true),900); break;
@@ -570,9 +570,12 @@ function placeSide(){
       const te=$('#tbTele'), hd=host.querySelector('.tb-bhead'); let up=H.top+60; [hd,te].forEach(e=>{ if(e&&!e.hidden&&e.offsetParent) up=Math.max(up,e.getBoundingClientRect().bottom+6) });
       const room=sr.top-6-up; if(room<70) sd.style.visibility='hidden'; else { sd.style.bottom=Math.round(H.bottom-sr.top+6)+'px'; sd.style.maxHeight=Math.round(Math.min(150,room))+'px' } }
     return }
-  const hd=host.querySelector('.tb-bhead'), te=$('#tbTele'); let top=0; [hd,te].forEach(e=>{ if(e&&!e.hidden&&e.offsetParent){ const r=e.getBoundingClientRect(); top=Math.max(top,r.bottom-H.top) } });
-  top=Math.max(top+10,90); const room=bottomLimit-top;
-  sd.style.cssText=`left:auto;right:clamp(14px,2.5vw,32px);top:${Math.round(top)}px;bottom:auto;transform:none;width:min(330px,30vw);max-height:${Math.max(120,Math.round(room))}px`;
+  /* 넓은 화면: 가운데 칸(주사위 아래 ~ 파티 카드 위)에 둠 — 보스 그림 · 보스 정보 · 내 캐릭터를 가리지 않게. 스킬 창은 항상 이 창보다 위에 그려짐 */
+  const mid=host.querySelector('.tb-mid'), M=mid&&mid.getBoundingClientRect(), dice=$('#tbDice'), Dr=dice&&dice.getBoundingClientRect();
+  const cx=M&&M.width?M.left+M.width/2-H.left:H.width/2, w=Math.min(600,Math.max(380,M&&M.width?M.width+120:H.width*.44),H.width*.46);
+  const floor=bottomLimit, diceB=Dr&&Dr.height?Dr.bottom-H.top+10:H.height*.55;
+  const top=sd.classList.contains('min')?floor-34:Math.min(floor-130,Math.max(diceB+215,floor-280)), h=floor-top;   /* 주사위 아래 스킬 창(약 210px) 자리는 비워 둠 · 공간이 모자라면 스킬 창 밑으로 살짝 들어감 */
+  sd.style.cssText=`left:${Math.round(cx-w/2)}px;right:auto;top:${Math.round(top)}px;bottom:auto;transform:none;width:${Math.round(w)}px;max-height:${Math.round(h)}px`;
 }
 addEventListener('resize',()=>{ if(S) placeSide() });
 document.addEventListener('click',e=>{ if(e.target.closest('[data-tblog]')) toggleLog() });
@@ -612,6 +615,20 @@ function float(who,t,cls){
   const f=document.createElement('span'); f.className='tb-float '+(cls||''); f.textContent=t; f.style.left=(35+Math.random()*30)+'%';
   host.appendChild(f); setTimeout(()=>f.remove(),1100);
 }
+/* 타격 이펙트: 보스를 때리면 베기 + 불꽃 · 치명타는 금색 폭발 + 화면 번쩍 · 내가 맞으면 붉은 할퀴기 자국 */
+function hitFx(who,kind){
+  const host=who==='boss'?$('#tbBossFig'):who==='me'?$('.tb-fig.me'):$(`.tb-fig[data-u="${CSS.escape(who)}"]`); if(!host) return;
+  const rot=Math.round(Math.random()*360), x=(38+Math.random()*24).toFixed(1), y=(who==='boss'?36+Math.random()*26:40+Math.random()*16).toFixed(1);
+  const C={slash:['#ffffff','#9fdcff'],ally:['#e9ecf7','#7dd3c0'],crit:['#fff4c2','#ffd54a'],hurt:['#ffd0d6','#ff5a6e']}[kind]||['#fff','#9fdcff'];
+  const n=kind==='crit'?14:kind==='hurt'?0:8;
+  const rays=Array.from({length:n},(_,i)=>{ const a=i/n*Math.PI*2+Math.random()*.3, r1=kind==='crit'?16:12, r2=(kind==='crit'?54:36)+Math.random()*14; return `<line x1="${(50+Math.cos(a)*r1).toFixed(1)}" y1="${(50+Math.sin(a)*r1).toFixed(1)}" x2="${(50+Math.cos(a)*r2).toFixed(1)}" y2="${(50+Math.sin(a)*r2).toFixed(1)}"/>` }).join('');
+  const body=kind==='hurt'
+    ?`<g class="cl">${[-12,0,12].map(o=>`<path d="M${30+o} 20 Q${46+o} 50 ${36+o} 82"/>`).join('')}</g>`
+    :`<circle cx="50" cy="50" r="${kind==='crit'?20:13}" class="rg"/><g class="ry">${rays}</g><path d="M8 62 L92 38" class="sl"/>${kind==='crit'?'<path d="M14 30 L86 70" class="sl s2"/>':''}`;
+  const el=document.createElement('span'); el.className='tb-hfx k-'+kind; el.style.cssText=`left:${x}%;top:${y}%;--r:${rot}deg;--c1:${C[0]};--c2:${C[1]}`;
+  el.innerHTML=`<svg viewBox="0 0 100 100" aria-hidden="true">${body}</svg>`; host.appendChild(el); setTimeout(()=>el.remove(),620);
+  if(kind==='crit'){ const tb=$('#hwTB'); if(tb){ tb.classList.remove('tb-critflash'); void tb.offsetWidth; tb.classList.add('tb-critflash'); setTimeout(()=>tb.classList.remove('tb-critflash'),260) } }
+}
 function shake(who){ const h=who==='boss'?$('#tbBossFig'):$('.tb-fig.me'); if(!h) return; h.classList.remove('hurt'); void h.offsetWidth; h.classList.add('hurt') }
 function showDice(faces,lo,hi,label){
   const el=$('#tbDice'); if(!el) return;
@@ -630,7 +647,7 @@ function fig(u,me){
   const A=me?{name:CTX.name,look:CTX.look,down:S.me.down}:S.ally[u]||{};
   const av=avatar(A.look,u);
   const tg=S.coop&&(isAlly(S.sel)||S.itemOpen)&&((S.target||meId())===u||(S.target==='*'&&isAllOk(S.sel)&&alive(u)));
-  return `<div class="tb-fig ${me?'me':''} ${S.cur===u?'turn':''} ${A.down?'down':''} ${tg?'tgt':''}" data-u="${esc(u)}"><div class="tb-av">${av}</div><span class="tb-ring"></span><b>${esc(A.name||'')}</b>${me?radial():''}</div>`;
+  return `<div class="tb-fig ${me?'me':''} ${S.cur===u?'turn':''} ${A.down?'down':''} ${tg?'tgt':''}" data-u="${esc(u)}"><div class="tb-av">${av}</div><span class="tb-ring"></span>${A.look&&A.look.pet&&window.HW_PET?`<span class="tb-pet" aria-hidden="true">${window.HW_PET.svg(A.look.pet,{shadow:false})}</span>`:''}<b>${esc(A.name||'')}</b>${me?radial():''}</div>`;
 }
 function radial(){
   if(S.cur!==meId()||S.busy||S.me.down||!S.active) return '';

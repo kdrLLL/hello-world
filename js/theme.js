@@ -11,7 +11,7 @@
 'use strict';
 if(window.HW_XMAS) return;
 const KEY='hw_theme_v1';
-const THEMES=[['auto','자동'],['base','기본'],['soft','차분한 파랑'],['dark','다크'],['xmas','크리스마스']];   /* 차분한 파랑: 파란색 채도를 낮춘 기본 테마 (낚시 화면은 원래 색) */
+const THEMES=[['auto','자동'],['base','기본'],['soft','차분한 회색'],['dark','다크'],['xmas','크리스마스']];   /* 차분한 회색: 파란색을 회색으로 바꾼 기본 테마 (낚시 화면은 원래 색) */
 const SNOWS=[['auto','자동'],['off','끄기'],['low','조금'],['mid','보통'],['high','펑펑']];
 const COUNT={low:55,mid:120,high:240};
 const FONT_HREF='https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,400;1,700&family=Pinyon+Script&family=Mountains+of+Christmas:wght@700&display=swap';

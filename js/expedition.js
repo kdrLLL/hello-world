@@ -164,13 +164,17 @@ const zoneOf=n=>ZONES.find(z=>z.n===n)||ZONES[0];
 const XP={list:null,err:null,at:0,busy:false,line:{}};
 const myLv=()=>window.HW_PX?window.HW_PX.lv:1;
 const myJob=()=>{ try{ return window.HW_PX.jobs().c||'' }catch(e){ return '' } };
+const myCut=()=>{ try{ const c=+API.exCut(); return c>0?Math.max(.4,Math.min(1,Math.round(c*1000)/1000)):1 }catch(e){ return 1 } };
+const cutTxt=c=>c<.999?`${Math.round((1-c)*100)}% 단축`:'단축 없음';
+/* SQL 22(시간 단축)가 있으면 내 단축 배율도 같이 보내고, 없으면 예전 방식으로 */
+async function rpcCut(fn,args){ try{ return await rpc(fn,{...args,p_cut:myCut()}) }catch(e){ if(noSql(e)) return await rpc(fn,args); throw e } }
 async function xpLoad(){
   if(!online()){ XP.err='login'; return }
   try{ XP.list=await rpc('hw_exped_list')||[]; XP.err=null; XP.at=Date.now() }catch(e){ XP.err=noSql(e)?'sql':'net' }
 }
 async function xpDo(fn,args,okMsg){
   if(XP.busy) return; XP.busy=true;
-  try{ const r=await rpc(fn,args); if(r&&r.ok){ okMsg&&say(okMsg); SFX('ok') } else say(({busy:'이미 다른 원정에 참여 중이에요',full:'원정대가 가득 찼어요 (4명)',gone:'이미 출발했거나 해산된 원정이에요',few:'2명 이상 모여야 출발할 수 있어요',host:'대장만 출발할 수 있어요',running:'출발한 원정에서는 나갈 수 없어요',member:'원정대원만 구할 수 있어요',none:'구할 대원이 없어요',login:'로그인해야 해요'})[r&&r.reason]||'처리하지 못했어요'); return r }
+  try{ const r=(fn==='hw_exped_create'||fn==='hw_exped_join')?await rpcCut(fn,args):await rpc(fn,args); if(r&&r.ok){ okMsg&&say(okMsg); SFX('ok') } else say(({busy:'이미 다른 원정에 참여 중이에요',full:'원정대가 가득 찼어요 (4명)',gone:'이미 출발했거나 해산된 원정이에요',few:'2명 이상 모여야 출발할 수 있어요',host:'대장만 출발할 수 있어요',running:'출발한 원정에서는 나갈 수 없어요',member:'원정대원만 구할 수 있어요',none:'구할 대원이 없어요',login:'로그인해야 해요'})[r&&r.reason]||'처리하지 못했어요'); return r }
   catch(e){ say(noSql(e)?SQL_MSG:'서버에 연결하지 못했어요') }
   finally{ XP.busy=false; await xpLoad(); refresh() }
 }
@@ -197,7 +201,7 @@ function xpLine(E){ const mem=(E.mem||[]).filter(m=>!m.me); if(!mem.length) retu
 function xpCard(E){
   const Z=zoneOf(E.zone), now=Date.now(), end=E.ends_at?Date.parse(E.ends_at):0, trap=E.trap_at?Date.parse(E.trap_at):0, done=E.state==='run'&&now>=end;
   const trapped=E.state==='run'&&trap&&now>=trap&&!E.rescued_by&&E.trap_nick;
-  const mem=(E.mem||[]).map(m=>`<span class="xp-mem ${m.me?'me':''} ${trapped&&m.nick===E.trap_nick?'sos':''}"><b>${esc(m.nick||'시드')}</b><small>${esc(jobN(m.job))}</small></span>`).join('')+Array.from({length:Math.max(0,4-(E.mem||[]).length)},()=>'<span class="xp-mem empty">빈 자리</span>').join('');
+  const mem=(E.mem||[]).map(m=>`<span class="xp-mem ${m.me?'me':''} ${trapped&&m.nick===E.trap_nick?'sos':''}"><b>${esc(m.nick||'시드')}</b><small>${esc(jobN(m.job))}${m.cut&&m.cut<.999?` · ${cutTxt(+m.cut)}`:''}</small></span>`).join('')+Array.from({length:Math.max(0,4-(E.mem||[]).length)},()=>'<span class="xp-mem empty">빈 자리</span>').join('');
   let st='', acts='';
   if(E.state==='open'){ st=`대원 모집 중 · ${(E.mem||[]).length}/4 · 2명부터 출발`;
     acts=E.host?`<button class="btn solid sm" data-xp="start:${E.id}" ${(E.mem||[]).length<2?'disabled':''}>출발</button><button class="btn ghost sm" data-xp="leave:${E.id}">해산</button>`:`<button class="btn ghost sm" data-xp="leave:${E.id}">나가기</button>` }
@@ -205,9 +209,10 @@ function xpCard(E){
   else { st=`원정 중 · 남은 시간 <span class="mono" data-xpleft="${E.id}">${mmss(end-now)}</span>`; }
   const sos=trapped?`<div class="xp-sos"><small class="eyebrow">SOS · 조난</small><p>${E.trapped_me?'크레바스에 빠졌어요! 원정대원이 구하러 와 줘야 해요. 아무도 오지 않으면 귀환 보상이 절반이 돼요.':`${esc(E.trap_nick)}님이 크레바스에 빠졌어요! 구하면 모두 보너스 전리품을 받아요.`}</p>${E.trapped_me?'':`<button class="btn solid sm" data-xp="rescue:${E.id}">구하러 가기</button>`}</div>`
     :E.rescued_by?`<p class="xp-ok">${esc(E.rescued_by)}님이 조난된 대원을 구해 냈어요 — 구조 보너스 확정</p>`:'';
-  return `<div class="xp-card ${trapped?'trap':''}"><div class="xp-h"><div><small class="eyebrow">EXPEDITION · ${Z.m}분</small><b>${esc(Z.n)}</b></div><span>${st}</span></div>
+  const cut=Math.min(1,+E.cut||1,...(E.mem||[]).map(m=>+m.cut||1)), eff=E.eff||Math.max(1,Math.ceil(Z.m*cut));
+  return `<div class="xp-card ${trapped?'trap':''}"><div class="xp-h"><div><small class="eyebrow">EXPEDITION · ${eff<Z.m?`${Z.m}분 → ${eff}분 (가장 빠른 대원 기준 ${cutTxt(cut)})`:`${Z.m}분`}</small><b>${esc(Z.n)}</b></div><span>${st}</span></div>
     <div class="xp-mems">${mem}</div>${sos}
-    ${E.state==='run'&&!done?`<p class="ex-radio mono">${esc(xpLine(E)||'[원정대 무전] 모두 무사히 전진 중')}</p><div class="meter"><i style="width:${Math.min(100,(now-(end-E.mins*60000))/(E.mins*60000)*100)}%"></i></div>`:''}
+    ${E.state==='run'&&!done?`<p class="ex-radio mono">${esc(xpLine(E)||'[원정대 무전] 모두 무사히 전진 중')}</p><div class="meter"><i style="width:${Math.min(100,(now-(end-eff*60000))/(eff*60000)*100)}%"></i></div>`:''}
     <div class="ex-acts">${acts}</div></div>`;
 }
 function xpHTML(){
@@ -216,7 +221,7 @@ function xpHTML(){
   if(!XP.list) return '<p class="lg-note">원정 목록을 불러오는 중…</p>';
   const mine=xpMine(), open=XP.list.filter(e=>!e.mine&&e.state==='open');
   return `${mine?xpCard(mine):''}
-    ${mine?'':`<div class="xp-zones">${ZONES.map(Z=>{ const lock=myLv()<Z.lv; return `<div class="ex-r xp-z" id="xpz-${Z.k}"><div class="ex-h"><b>${Z.n}</b><span class="mono">${Z.m}분 · 2~4명</span></div><p>${Z.d}</p><div class="mats">${Z.loot.map(([n])=>`<span class="tag">${esc(n)}</span>`).join('')}<span class="tag inv">${fmt(Z.g)} 글라디~</span></div>
+    ${mine?'':`<div class="xp-zones">${ZONES.map(Z=>{ const lock=myLv()<Z.lv; return `<div class="ex-r xp-z" id="xpz-${Z.k}"><div class="ex-h"><b>${Z.n}</b><span class="mono">${Z.m}분${myCut()<.999?` → 나만 가도 ${Math.ceil(Z.m*myCut())}분`:''} · 2~4명</span></div><p>${Z.d}</p><div class="mats">${Z.loot.map(([n])=>`<span class="tag">${esc(n)}</span>`).join('')}<span class="tag inv">${fmt(Z.g)} 글라디~</span></div>
       <button class="btn sm ${lock?'':'solid'}" data-xp="create:${Z.k}" ${lock?'disabled':''}>${lock?`캐릭터 Lv.${Z.lv}부터`:'대원 모집하기'}</button></div>` }).join('')}</div>`}
     <div class="xp-open"><small class="eyebrow">모집 중인 원정</small>${open.length?open.map(E=>{ const Z=zoneOf(E.zone); return `<div class="xp-row"><div><b>${esc(Z.n)}</b><small>${(E.mem||[]).map(m=>esc(m.nick||'시드')).join(' · ')} · ${(E.mem||[]).length}/4</small></div><button class="btn sm solid" data-xp="join:${E.id}" ${mine||myLv()<Z.lv||(E.mem||[]).length>=4?'disabled':''}>${myLv()<Z.lv?`Lv.${Z.lv}부터`:'합류'}</button></div>` }).join(''):'<p class="lg-note">지금 모집 중인 원정이 없어요. 직접 대원을 모아 보세요.</p>'}</div>`;
 }
@@ -260,7 +265,7 @@ function sosHTML(){
 function after(root){
   if(!root) return; ROOT=root;
   root.insertAdjacentHTML('afterbegin',chartHTML());
-  root.insertAdjacentHTML('beforeend',`<section class="xp-sec" id="xpSec"><div class="xp-sec-h"><small class="eyebrow">GROUP EXPEDITION · 단체 원정</small><span class="mono">2~4명 · 대원이 많을수록 보상 ↑ · 도중에 한 명이 조난될 수 있어요</span></div><div id="xpBody">${xpHTML()}</div></section><div id="sosBox">${sosHTML()}</div>`);
+  root.insertAdjacentHTML('beforeend',`<section class="xp-sec" id="xpSec"><div class="xp-sec-h"><small class="eyebrow">GROUP EXPEDITION · 단체 원정</small><span class="mono">2~4명 · 대원이 많을수록 보상 ↑ · 시간은 단축이 가장 큰 대원 기준 · 도중에 한 명이 조난될 수 있어요</span></div><div id="xpBody">${xpHTML()}</div></section><div id="sosBox">${sosHTML()}</div>`);
   if(Date.now()-XP.at>8000) xpLoad().then(refresh);
   if(Date.now()-SOS.at>15000) sosLoad().then(refresh);
 }

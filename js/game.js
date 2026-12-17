@@ -719,7 +719,7 @@ const ROUTES=[
   {n:'안개 협곡',m:50,rope:1,loot:[['금광석',1,2],['고대 파편',1,2],['지도 조각',1,2],['딸기 씨앗',0,1]],d:'밧줄 없이는 내려갈 수 없는 협곡.'},
   {n:'별이 지는 언덕',m:60,rope:1,loot:[['별가루',1,2],['홍옥 원석',0,1],['고대 파편',1,1],['수박 씨앗',0,1]],d:'밤마다 별 조각이 떨어지는 언덕.'}
 ];
-const exMs=r=>r.m*60000*(has('탐사용 랜턴')?.8:1)*(window.HW_PX&&window.HW_PX.job&&window.HW_PX.job('탐험가')?.8:1)*(1-Math.min(20,(window.HW_PX&&window.HW_PX.ls?window.HW_PX.ls('sense'):0))/100);
+const exMs=r=>r.m*60000*(has('탐사용 랜턴')?.8:1)*(window.HW_PX&&window.HW_PX.job&&window.HW_PX.job('탐험가')?.8:1)*(1-Math.min(20,(window.HW_PX&&window.HW_PX.ls?window.HW_PX.ls('sense'):0))/100)*(window.HW_PET&&window.HW_PET.cut?window.HW_PET.cut():1);
 const exSlots=()=>Math.min(4,1+Math.floor(ACTS.explore.lv/5));
 function exList(){ if(LGS.ex){ LGS.exs=(LGS.exs||[]).concat([LGS.ex]); LGS.ex=null } if(!Array.isArray(LGS.exs)) LGS.exs=[]; return LGS.exs }
 /* v20 탐사 중 무전 선택지 — 탐사가 30% 진행되면 한 번 나옴. risk: 조난 확률 (조난되면 친구 구조를 기다리거나 30분 뒤 혼자 탈출 · 전리품 절반) */
@@ -2442,18 +2442,28 @@ function renderCohab(){
 function refreshSocial(){ if($('#house').classList.contains('on')) renderHouse(); if($('#rel').classList.contains('on')) renderRel(); if($('#cohab').classList.contains('on')) renderCohab() }
 
 /* ======================= ARCHIVE ======================= */
-let arTab=0,arSel=0;
+let arTab=0,arSel=0,arQ='',arSort='get';
+/* 검색: 열린 항목은 이름 · 분류 · 장소 · 설명 · 대사까지, 잠긴 항목은 분류 · 장소만 (스포일러 방지) */
+const arNorm=s=>String(s==null?'':s).toLowerCase().replace(/\s+/g,'');
+const arHit=(it,q)=>{ if(!q) return true; const f=it.locked?[it.type,it.place,it.found]:[it.name,it.type,it.place,it.found,it.desc,it.quote,...(it.lines||[])]; return f.some(v=>arNorm(v).includes(q)) };
+document.addEventListener('input',e=>{ if(e.target&&e.target.id==='arQ'){ arQ=e.target.value; arSel=-1; renderArchive() } });
+document.addEventListener('click',e=>{ const b=e.target.closest('[data-arsort]'); if(!b) return; arSort=b.dataset.arsort; document.querySelectorAll('[data-arsort]').forEach(x=>x.setAttribute('aria-pressed',String(x===b))); renderArchive() });
 function renderArchive(){
   window.HW_PX&&window.HW_PX.archiveSync(AR);
   if(arTab>=AR.length) arTab=0;
-  $('.ar-tabs').innerHTML=AR.map((t,i)=>`<button role="tab" aria-selected="${i===arTab}" data-artab="${i}" data-hwbind="archive.${i}.name">${esc(t.name)}<span>${pad(t.items.length)}</span></button>`).join('')+
+  const q=arNorm(arQ);
+  $('.ar-tabs').innerHTML=AR.map((t,i)=>{ const hit=q?t.items.filter(x=>arHit(x,q)).length:t.items.length; return `<button role="tab" aria-selected="${i===arTab}" data-artab="${i}" data-hwbind="archive.${i}.name" class="${q&&!hit?'ar-nohit':''}">${esc(t.name)}<span>${pad(hit)}</span></button>` }).join('')+
     `<svg class="ring" viewBox="0 0 100 100" aria-hidden="true"><defs><path id="cp" d="M50 10a40 40 0 1 1 0 80a40 40 0 1 1 0-80"/></defs><circle cx="50" cy="50" r="30" fill="none" stroke="#999" stroke-dasharray="2 3"/><text font-size="7" font-family="IBM Plex Mono" fill="#555"><textPath href="#cp">ARCHIVE · RECORD · MEMORY · ARCHIVE · RECORD ·</textPath></text></svg>`;
   const tab=AR[arTab];
   if(!tab){ $('#arCount').textContent='분류가 없습니다'; $('#arGrid').innerHTML=''; return }
   const n=tab.items.length, opened=tab.items.filter(x=>!x.locked).length;
-  $('#arCount').textContent=`${tab.name} — ${opened} / ${n} UNLOCKED`;
-  $('#arGrid').innerHTML=tab.items.map((it,i)=>{const lock=!!it.locked;
-    return `<button class="card ${lock?'lock':''}" aria-pressed="${i===arSel}" data-card="${i}" ${lock?'data-locked':''}><div class="ph"${!lock&&it.img?` data-hwimg="${esc(it.img)}"`:''}><span>${lock?'LOCKED':'IMG'}</span></div><small>No.${String(i+1).padStart(3,'0')}</small><b ${lock?'':`data-hwbind="archive.${arTab}.items.${i}.name"`}>${lock?'???':esc(it.name)}</b></button>`}).join('')||'<span class="mono">항목이 없습니다</span>';
+  let list=tab.items.map((it,i)=>({it,i})).filter(x=>arHit(x.it,q));
+  if(arSort==='name') list.sort((a,b)=>(!!a.it.locked-!!b.it.locked)||String(a.it.name).localeCompare(String(b.it.name),'ko'));
+  $('#arCount').textContent=q?`「${arQ.trim()}」 검색 — ${tab.name}에서 ${list.length}개 · 전체 ${AR.reduce((s,t)=>s+t.items.filter(x=>arHit(x,q)).length,0)}개`:`${tab.name} — ${opened} / ${n} UNLOCKED`;
+  if(q&&!list.length){ const other=AR.findIndex(t=>t.items.some(x=>arHit(x,q))); if(other>=0&&other!==arTab){ arTab=other; return renderArchive() } }
+  if(arSel<0||!list.some(x=>x.i===arSel)) arSel=list.length?list[0].i:0;
+  $('#arGrid').innerHTML=list.map(({it,i})=>{const lock=!!it.locked;
+    return `<button class="card ${lock?'lock':''}" aria-pressed="${i===arSel}" data-card="${i}" ${lock?'data-locked':''}><div class="ph"${!lock&&it.img?` data-hwimg="${esc(it.img)}"`:''}><span>${lock?'LOCKED':'IMG'}</span></div><small>No.${String(i+1).padStart(3,'0')}</small><b ${lock?'':`data-hwbind="archive.${arTab}.items.${i}.name"`}>${lock?'???':esc(it.name)}</b></button>`}).join('')||`<span class="mono">${q?'검색 결과가 없어요':'항목이 없습니다'}</span>`;
   if(arSel>=n) arSel=0;
   showDetail(arSel,false);
 }
@@ -3312,7 +3322,7 @@ window.HW_API={
   addItems(o){ Object.entries(o||{}).forEach(([k,v])=>INV[k]=(INV[k]||0)+(+v||0)); window.HW_PX&&window.HW_PX.gotItems&&window.HW_PX.gotItems(o); try{ refreshInvViews() }catch(e){} },
   cast:()=>ST_CAST, invAll:()=>({...INV}), startBattle(co){ coSel=Math.max(0,Math.min(COOP.length-1,+co||0)); go('battle') },
   mails:MAILS, refreshMail(){ renderMailBadge(); if($('#mail').classList.contains('on')) renderMail() },
-  addGold(n){ WALLET.gold=Math.max(0,WALLET.gold+(+n||0)); renderWallet() }, stories:()=>ST_ALL.map(e=>({id:e.id,type:e.type,ch:e.ch,lock:e.chLock,t:e.t})), coopNames:()=>COOP.map(c=>c.n), exRuns:()=>exList().map(E=>({r:E.r,n:(ROUTES[E.r]||{}).n,at:E.at,dur:E.dur,stuck:!!E.stuck,sos:E.sos||null})), exSetSos(j,id){ const E=exList()[j]; if(E){ E.sos=id; lgSave(); try{ if(lgOpen()&&lgMode==='explore') renderExplore() }catch(e){} } }, exRescued:(id,n)=>hwExRescued(id,n), routes:()=>ROUTES.map((r,i)=>({i,n:r.n,m:r.m,d:r.d,rope:!!r.rope,loot:r.loot.map(x=>x[0])})), exGo:i=>exGo(i), exMs:i=>exMs(ROUTES[i]), exSlots:()=>exSlots(), exBusy:i=>exList().some(E=>E.r===i), openLife:k=>{ try{ go('life'); setTimeout(()=>{ const b=document.querySelector(`[data-act="${k}"]`); b&&b.click(); if(b&&k!=='craft') setTimeout(()=>{ const d=document.getElementById('lfDo'); d&&d.click() },60) },60) }catch(e){} }, coHidden:i=>hwCoHidden(i), evOn:c=>hwEvOn(c), loot:co=>hwLootTable(co),
+  addGold(n){ WALLET.gold=Math.max(0,WALLET.gold+(+n||0)); renderWallet() }, stories:()=>ST_ALL.map(e=>({id:e.id,type:e.type,ch:e.ch,lock:e.chLock,t:e.t})), coopNames:()=>COOP.map(c=>c.n), exRuns:()=>exList().map(E=>({r:E.r,n:(ROUTES[E.r]||{}).n,at:E.at,dur:E.dur,stuck:!!E.stuck,sos:E.sos||null})), exSetSos(j,id){ const E=exList()[j]; if(E){ E.sos=id; lgSave(); try{ if(lgOpen()&&lgMode==='explore') renderExplore() }catch(e){} } }, exRescued:(id,n)=>hwExRescued(id,n), routes:()=>ROUTES.map((r,i)=>({i,n:r.n,m:r.m,d:r.d,rope:!!r.rope,loot:r.loot.map(x=>x[0])})), exGo:i=>exGo(i), exMs:i=>exMs(ROUTES[i]), exCut:()=>exMs({m:1})/60000, exSlots:()=>exSlots(), exBusy:i=>exList().some(E=>E.r===i), openLife:k=>{ try{ go('life'); setTimeout(()=>{ const b=document.querySelector(`[data-act="${k}"]`); b&&b.click(); if(b&&k!=='craft') setTimeout(()=>{ const d=document.getElementById('lfDo'); d&&d.click() },60) },60) }catch(e){} }, coHidden:i=>hwCoHidden(i), evOn:c=>hwEvOn(c), loot:co=>hwLootTable(co),
   farmFig:()=>hwFarmFig(), closeAll:()=>closeAll(), get coSel(){ return coSel }, qName:(b,q)=>hwQName(b,q),
   renderParty:()=>{ try{ renderParty() }catch(e){} try{ renderPartyView() }catch(e){} },
   setCharImg:u=>{ CHARIMG=u||null; window.HW_CHARIMG=CHARIMG; try{ if(u) localStorage.setItem('hw-charimg',u) }catch(e){} try{ renderCiSlot() }catch(e){} window.HW_refreshArt&&window.HW_refreshArt() },
@@ -3354,6 +3364,14 @@ Object.assign(ITEM,{
  '백화 결정':{cat:'재료',d:'백화가 굳어 생긴 하얀 결정. 만지면 차갑게 저려요.',price:460},
  '철 단검':{cat:'장비',slot:'weapon',st:{atk:7,agi:2},d:'가볍게 휘두르는 짧은 단검.',price:260},
  '은빛 장검':{cat:'장비',slot:'weapon',st:{atk:15},d:'은으로 날을 세운 균형 잡힌 장검.',price:520},
+ '견습 지팡이':{cat:'장비',slot:'weapon',st:{atk:3,int:3},d:'마른 가지를 다듬은 연습용 지팡이. 공명을 처음 배우는 시드에게.',price:90},
+ '이끼 덩굴 지팡이':{cat:'장비',slot:'weapon',st:{atk:5,int:5,vit:1},d:'살아 있는 이끼가 감긴 지팡이. 쥐고 있으면 숨이 편해져요.',price:300},
+ '은방울 지팡이':{cat:'장비',slot:'weapon',st:{atk:8,int:7},d:'끝에 매단 은방울이 주사위가 구를 때마다 맑게 울려요.',price:620},
+ '흑요석 공명 지팡이':{cat:'장비',slot:'weapon',st:{atk:12,int:9,agi:-1},d:'검은 유리 속에서 소리가 몇 번이고 되울리는 무거운 지팡이.',price:1250},
+ '월장석 지팡이':{cat:'장비',slot:'weapon',st:{atk:14,int:12},d:'달빛을 머금은 월장석이 밤마다 희미하게 빛나요.',price:1900},
+ '백화 결정 지팡이':{cat:'장비',slot:'weapon',st:{atk:16,int:14,luk:2},d:'백화를 굳혀 만든 지팡이. 차갑지만 이상하게 손에 익어요.',price:2600},
+ '쌍성 지팡이':{cat:'장비',slot:'weapon',st:{atk:20,int:18,agi:2},d:'두 개의 별이 서로를 도는 지팡이. 듀오 레이드의 증표.',price:4200},
+ '군주의 산호 지팡이':{cat:'장비',slot:'weapon',st:{atk:26,int:24,vit:3},d:'하얀 바다 깊은 곳의 산호와 군주의 비늘로 엮은 지팡이. 가장 강한 공명.',price:9200},
  '별빛 지팡이':{cat:'장비',slot:'weapon',st:{atk:9,int:6},d:'별빛 수정을 박은 지팡이. 마법 주사위가 커져요.',price:980},
  '흑요석 도끼':{cat:'장비',slot:'weapon',st:{atk:20,str:2,agi:-2},d:'묵직한 흑요석 날의 전투 도끼.',price:1100},
  '미스릴 세검':{cat:'장비',slot:'weapon',st:{atk:22,agi:3},d:'가볍고 날카로운 미스릴 세검.',price:1600},
@@ -3372,6 +3390,9 @@ Object.assign(ITEM,{
 });
 ITEM['각성 수액']={cat:'소모품',d:'정신을 맑게 깨우는 푸른 수액. 전투 중 「아이템」으로 사용 — SP를 최대치의 60% 회복 (턴 소모).',price:160};
 RECIPES.push(['각성 수액',{'약초':1,'버섯':1}]);
+RECIPES.push(['견습 지팡이',{'목재':2}],['이끼 덩굴 지팡이',{'목재':3,'약초':2}],['은방울 지팡이',{'은광석':3,'목재':2}],['흑요석 공명 지팡이',{'흑요석':3,'목재':2,'석탄':1}],
+  ['월장석 지팡이',{'월장석 원석':2,'은광석':2,'목재':2}],['백화 결정 지팡이',{'백화 결정':2,'별가루':2,'목재':2}],['쌍성 지팡이',{'쌍성 결정':2,'미스릴광석':2}],['군주의 산호 지팡이',{'군주의 비늘':2,'금강석 원석':1,'별빛 수정':2}]);
+Object.assign(SELL,{'견습 지팡이':40,'이끼 덩굴 지팡이':130,'은방울 지팡이':280,'흑요석 공명 지팡이':560,'월장석 지팡이':850,'백화 결정 지팡이':1150,'쌍성 지팡이':1900,'군주의 산호 지팡이':4100});
 Object.assign(SELL,{'각성 수액':80,'흑요석':90,'미스릴광석':160,'월장석 원석':210,'금강석 원석':450,'별빛 수정':260,'백화 결정':230});
 RECIPES.push(['철 단검',{'철광석':3,'목재':1}],['은빛 장검',{'은광석':4,'목재':2,'석탄':1}],['은 투구',{'은광석':4}],['사슬 갑옷',{'철광석':6,'석탄':2}],
   ['흑요석 도끼',{'흑요석':3,'철광석':3,'목재':2}],['흑요석 갑주',{'흑요석':4,'철광석':4}],['별빛 지팡이',{'별빛 수정':2,'목재':3,'별가루':1}],['백화 로브',{'백화 결정':2,'약초':3,'밧줄':1}],

@@ -7,8 +7,8 @@
 <meta name="description" content="HELLO WORLD — 온라인 협동 생활 어드벤처 웹게임">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=Noto+Serif+KR:wght@400;700;900&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=12171856">
-<link rel="stylesheet" href="css/hw.css?v=12171856">
+<link rel="stylesheet" href="css/style.css?v=12171905">
+<link rel="stylesheet" href="css/hw.css?v=12171905">
 </head>
 <body class="gridbg">
 
@@ -109,6 +109,7 @@
       <div class="co-acts" data-anno="매칭/준비/출발. 2인 이상 + 전원 준비 시 출발 활성화">
         <button class="btn" id="matchBtn">빠른 매칭</button>
         <button class="btn ghost" id="coFrBtn" data-cofr>친구 초대</button>
+        <button class="btn ghost co-leave" id="coLeave" data-coleave hidden>파티 나가기</button>
         <button class="btn ghost" data-go="skillwin">스킬 편성</button>
         <span class="grow mono" id="matchState">대기 중</span>
         <button class="btn" id="readyBtn" aria-pressed="false">준비</button>
@@ -560,6 +561,6 @@
 
 <!-- 설정(Supabase 키) → 코어(콘텐츠 로드 후 game.js · art.js를 순서대로 불러옴) -->
 <script src="js/config.js"></script>
-<script src="js/hw-core.js?v=12171856"></script>
+<script src="js/hw-core.js?v=12171905"></script>
 </body>
 </html>

@@ -95,6 +95,7 @@ function tbDesc(s){
 
 /* ---------------- 시작 · 종료 ---------------- */
 function start(co){
+  LOG=[];   /* 새 전투마다 기록을 비움 (지난 전투 기록이 남아 있던 문제) */
   stop(true);
   try{ CTX=API.tbCtx() }catch(e){ console.error('[TB] ctx',e); return }
   const N=NET(), coop=!!(N&&N.live&&N.live()&&co!==5), lead=!coop||N.isLeader();
@@ -560,8 +561,14 @@ function toast(m){ try{ API.toast(m) }catch(e){} }
 /* 전투 기록 창: 접기 상태는 이 브라우저에 기억 · 위치는 보스 정보 아래 ~ 파티 카드 위 빈 곳에 맞춤 (스킬 창 · 카드와 안 겹치게) */
 const logMin=()=>{ try{ return localStorage.getItem('hw-tblog-min')==='1' }catch(e){ return false } };
 function toggleLog(){ const m=!logMin(); try{ localStorage.setItem('hw-tblog-min',m?'1':'0') }catch(e){} const sd=$('#tbSide'); if(!sd) return; sd.classList.toggle('min',m); const b=sd.querySelector('[data-tblog]'); b.setAttribute('aria-expanded',String(!m)); b.querySelector('span').textContent=m?'펼치기 ▴':'접기 ▾'; placeSide(); const L=$('#tbLog'); if(L) L.scrollTop=L.scrollHeight }
+const POSK='hw-tblog-pos';
+const savedPos=()=>{ try{ const v=JSON.parse(localStorage.getItem(POSK)||'null'); return v&&isFinite(v.x)&&isFinite(v.y)?v:null }catch(e){ return null } };
 function placeSide(){
   const host=$('#hwTB'), sd=$('#tbSide'); if(!host||!sd) return;
+  const P=savedPos();
+  if(P){ const H=host.getBoundingClientRect(), w=Math.min(innerWidth<=820?H.width-16:420,H.width-16), x=Math.max(8,Math.min(H.width-w-8,P.x*H.width)), y=Math.max(8,Math.min(H.height-60,P.y*H.height));
+    sd.style.cssText=`left:${Math.round(x)}px;right:auto;top:${Math.round(y)}px;bottom:auto;transform:none;width:${Math.round(w)}px;max-height:${Math.round(Math.max(120,Math.min(H.height*.5,H.height-y-8)))}px`; sd.classList.add('moved'); return }
+  sd.classList.remove('moved');
   const H=host.getBoundingClientRect(), cards=$('#tbCards'), C=cards&&cards.getBoundingClientRect(), bottomLimit=(C&&C.height?C.top:H.bottom-70)-H.top-10;
   if(innerWidth<=820){ sd.style.cssText=`left:8px;right:8px;top:auto;bottom:${Math.max(8,H.bottom-(C&&C.height?C.top:H.bottom-190)+8)}px;transform:none;width:auto`;
     /* 휴대폰: 스킬 고르는 창이 열려 있으면 그동안만 기록 창을 숨김 (좁아서 겹침) */
@@ -574,11 +581,28 @@ function placeSide(){
   const mid=host.querySelector('.tb-mid'), M=mid&&mid.getBoundingClientRect(), dice=$('#tbDice'), Dr=dice&&dice.getBoundingClientRect();
   const cx=M&&M.width?M.left+M.width/2-H.left:H.width/2, w=Math.min(600,Math.max(380,M&&M.width?M.width+120:H.width*.44),H.width*.46);
   const floor=bottomLimit, diceB=Dr&&Dr.height?Dr.bottom-H.top+10:H.height*.55;
-  const top=sd.classList.contains('min')?floor-34:Math.min(floor-130,Math.max(diceB+215,floor-280)), h=floor-top;   /* 주사위 아래 스킬 창(약 210px) 자리는 비워 둠 · 공간이 모자라면 스킬 창 밑으로 살짝 들어감 */
-  sd.style.cssText=`left:${Math.round(cx-w/2)}px;right:auto;top:${Math.round(top)}px;bottom:auto;transform:none;width:${Math.round(w)}px;max-height:${Math.round(h)}px`;
+  /* 스킬 창(주사위 아래 약 210px) 자리는 절대 덮지 않음 — 공간이 좁으면 턴 순서 · 피해 기여를 숨기고 기록만 작게 */
+  const top=sd.classList.contains('min')?floor-34:Math.max(diceB+215,floor-280,floor-Math.max(64,floor-diceB-215)), h=Math.max(34,floor-top);
+  sd.classList.toggle('compact',!sd.classList.contains('min')&&h<150);   /* 주사위 아래 스킬 창(약 210px) 자리는 비워 둠 · 공간이 모자라면 스킬 창 밑으로 살짝 들어감 */
+  /* 채팅창 · 보스 그림 · 보스 정보 · 파티 캐릭터와 세로로 겹치는 곳이면 그만큼 좌우를 깎아 피함 */
+  let L=cx-w/2, R=cx+w/2; const T=top+H.top, B=top+h+H.top;
+  [document.querySelector('.chat'),$('#tbBossFig'),host.querySelector('.tb-bhead'),$('#tbTele'),$('#tbParty')].forEach(o=>{ if(!o||o.hidden||!o.offsetParent) return; const r=o.getBoundingClientRect(); if(!r.width||r.bottom<=T||r.top>=B) return;
+    const ol=r.left-H.left, or=r.right-H.left; if(or<=L||ol>=R) return; if(ol+(or-ol)/2>cx) R=Math.min(R,ol-8); else L=Math.max(L,or+8) });
+  if(R-L<300){ L=cx-150; R=cx+150 }
+  sd.style.cssText=`left:${Math.round(L)}px;right:auto;top:${Math.round(top)}px;bottom:auto;transform:none;width:${Math.round(R-L)}px;max-height:${Math.round(h)}px`;
 }
 addEventListener('resize',()=>{ if(S) placeSide() });
-document.addEventListener('click',e=>{ if(e.target.closest('[data-tblog]')) toggleLog() });
+/* 「전투 기록」 막대를 끌어서 원하는 곳에 둠 (위치는 화면 비율로 기억) · 막대를 두 번 누르면 자동 위치로 */
+let drag=null;
+document.addEventListener('pointerdown',e=>{ const h=e.target.closest('.tb-side-tg'); if(!h||e.target.closest('[data-tblog] span')) return; const sd=$('#tbSide'), host=$('#hwTB'); if(!sd||!host) return;
+  const r=sd.getBoundingClientRect(); drag={dx:e.clientX-r.left,dy:e.clientY-r.top,moved:false,id:e.pointerId}; try{ h.setPointerCapture(e.pointerId) }catch(x){} });
+document.addEventListener('pointermove',e=>{ if(!drag) return; const sd=$('#tbSide'), host=$('#hwTB'); if(!sd||!host) return; const H=host.getBoundingClientRect();
+  const x=e.clientX-H.left-drag.dx, y=e.clientY-H.top-drag.dy; if(!drag.moved&&Math.abs(e.movementX)+Math.abs(e.movementY)<2) return; drag.moved=true;
+  sd.style.left=Math.round(Math.max(0,Math.min(H.width-sd.offsetWidth,x)))+'px'; sd.style.top=Math.round(Math.max(0,Math.min(H.height-40,y)))+'px'; sd.style.right='auto'; sd.style.bottom='auto'; sd.classList.add('moved') });
+document.addEventListener('pointerup',()=>{ if(!drag) return; const d=drag; drag=null; if(!d.moved) return; const sd=$('#tbSide'), host=$('#hwTB'); if(!sd||!host) return; const H=host.getBoundingClientRect(), r=sd.getBoundingClientRect();
+  try{ localStorage.setItem(POSK,JSON.stringify({x:(r.left-H.left)/H.width,y:(r.top-H.top)/H.height})) }catch(x){} placeSide(); window.__tbDragged=Date.now() });
+document.addEventListener('dblclick',e=>{ if(!e.target.closest('.tb-side-tg')) return; try{ localStorage.removeItem(POSK) }catch(x){} placeSide(); toast&&toast('전투 기록 창을 원래 자리로 돌렸어요') });
+document.addEventListener('click',e=>{ const t=e.target.closest('[data-tblog]'); if(!t) return; if(window.__tbDragged&&Date.now()-window.__tbDragged<300) return; toggleLog() });
 function build(){
   let el=$('#hwTB'); if(el) el.remove();
   el=document.createElement('div'); el.id='hwTB'; el.className='tb'; el.setAttribute('role','region'); el.setAttribute('aria-label','턴제 다이스 전투');

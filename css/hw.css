@@ -1490,3 +1490,22 @@ body.hw-maint-on{overflow:hidden}
 @media (max-width:1000px){ .sc-mid{height:68vh;min-height:0} }
 @media (max-width:760px){ .sc-mid{height:calc(100dvh - 200px);min-height:360px} #plLounge.pl-feed{max-height:58vh} }
 @media (min-width:1001px){ #social.on{height:calc(100vh - var(--bar));overflow:hidden} #social .sc-body{flex:1 1 auto;height:auto;min-height:0;grid-template-rows:minmax(0,1fr)} .sc-left,.sc-right,.sc-mid{min-height:0} }
+
+/* v19g — 몬스터 그림(협동 목록) · 제작 목록 내부 스크롤 */
+.co-item .ph{position:relative;overflow:hidden}
+.co-item .ph .co-cr{position:absolute;inset:2px;background-size:contain;background-repeat:no-repeat;background-position:center;background-color:#2a2f42;filter:none}
+.co-item[aria-pressed=true] .ph .co-cr{background-color:#1b1f2d}
+html.th-xmas .co-item .ph:has(.co-cr){filter:none}
+.recipes{max-height:min(58vh,620px);overflow-y:auto;overscroll-behavior:contain;padding-right:4px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.recipes::-webkit-scrollbar{width:8px}.recipes::-webkit-scrollbar-thumb{background:var(--line);border-radius:4px}
+@media (min-width:1001px){
+  #life.on{height:calc(100vh - var(--bar));overflow:hidden}
+  #life .lf-body{flex:1 1 auto;min-height:0;grid-template-rows:minmax(0,1fr);padding-bottom:0}
+  #life .lf-cards,#life .lf-side{min-height:0;overflow-y:auto}
+  #life .lf-det{min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:84px}
+  #life .lf-det:has(.recipes){overflow:hidden;padding-bottom:16px}
+  #life .lf-det .recipes{flex:1 1 auto;min-height:0;max-height:none;padding-bottom:70px}
+}
+/* FIG.01(가짜 주간 보스 진행도)을 없앤 자리로 농장 카드를 옮김 — 크리스마스 카드와 겹치지 않게 */
+#lobby .fig.f2{right:42%;top:16%}
+#lobby .fig.f2::before{right:-60px;left:auto;transform:none;transform-origin:left}

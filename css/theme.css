@@ -219,6 +219,8 @@ html.th-xmas .hw-loot{background:rgba(22,11,9,.62)}
 html.th-xmas .hw-ip{background:rgba(22,11,9,.5)}
 html.th-xmas .xe-flake{color:#d44c53}
 html.th-xmas .xe-cur .xe-flake{color:#f2ebdc}
+html.th-xmas .co-item .ph .co-cr{background-color:#362223}
+html.th-xmas .co-item[aria-pressed=true] .ph .co-cr{background-color:#361b16}
 
 /* ---------------------------------------------------------------
    2부 — 손으로 만든 크리스마스 테마

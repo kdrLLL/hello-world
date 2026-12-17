@@ -255,7 +255,8 @@ const ACT={
   /* 스토리 */
   stSub(b){ A.stSub=b.dataset.s; render() },
   stChSel(b){ A.stCh=+b.dataset.id; render() },
-  stChAdd(){ const S=ensureRoot('story'); const id=S.reduce((m,c)=>Math.max(m,+c.id||0),0)+1; S.push({id,t:'새 챕터',q:'— 한 줄 인용구',syn:'챕터 줄거리를 적어 주세요.',eps:[]}); A.stCh=id; commitRoot('story'); render() },
+  stChAdd(b){ const S=ensureRoot('story'); const id=S.reduce((m,c)=>Math.max(m,+c.id||0),0)+1, k=(b&&b.dataset.kind)||'main'; const td=new Date(Date.now()+9*3600e3), d0=td.toISOString().slice(0,10), d1=new Date(td.getTime()+14*864e5).toISOString().slice(0,10);
+    S.push({id,t:k==='side'?'새 사이드 스토리':k==='event'?'새 이벤트 스토리':'새 챕터',q:'— 한 줄 인용구',syn:'줄거리를 적어 주세요.',eps:[],...(k==='main'?{}:{kind:k}),...(k==='event'?{from:d0,until:d1}:{})}); A.stCh=id; commitRoot('story'); render() },
   stEpAdd(b){ const S=ensureRoot('story'), c=S.find(x=>x.id===A.stCh); if(!c) return; const n=(c.eps||[]).reduce((m,e)=>Math.max(m,+(String(e.id).split('-')[1])||0),0)+1; const type=b.dataset.type||'story';
     const ep={id:`${c.id}-${n}`,type,t:'새 에피소드',sum:'에피소드 요약',bg:'plaza'}; if(type==='story') ep.lines=[{s:'',t:'이야기가 시작된다.'}]; else { ep.co=0; ep.pre=[{s:'',t:'전투 전 대사'}]; ep.post=[{s:'',t:'전투 후 대사'}] }
     (c.eps=c.eps||[]).push(ep); A.open.add('ep-'+ep.id); commitRoot('story'); render() },
@@ -440,9 +441,13 @@ R.story=()=>{
   const ci=S.findIndex(c=>c.id===A.stCh), c=S[ci];
   const bgOpts=[...new Set([...Object.keys(API.ST_BG),...Object.keys(C().bgs)])].map(k=>[k,k]);
   const coOpts=API.COOP.map((x,i)=>[i,`${x.n} (${x.type})`]);
-  return sub+sec('챕터',`<div class="hwa-list">${S.map((x,i)=>`<div class="hwa-li ${x.id===A.stCh?'on':''}" data-row><button class="hwa-ib" data-a="stChSel" data-id="${x.id}">${x.id===A.stCh?'●':'○'}</button><span class="hwa-badge">CH ${String(x.id).padStart(2,'0')}</span><button class="hwa-lnk" data-a="stChSel" data-id="${x.id}">${esc(x.t)}</button>${x.lock?'<span class="hwa-badge">잠김</span>':''}${moveBtns('story',i,S.length)}${delBtn('story',i,'챕터(에피소드 포함)')}</div>`).join('')}</div>
-    <div class="hwa-acts"><button class="hwa-btn" data-a="stChAdd">+ 챕터 추가</button></div>`)
-  +(c?sec(`챕터 ${String(c.id).padStart(2,'0')} 설정`,row('제목',fIn(`story.${ci}.t`,c.t))+row('인용구',fIn(`story.${ci}.q`,c.q))+row('줄거리',fTa(`story.${ci}.syn`,c.syn,'',3))
+  return sub+sec('챕터',`<div class="hwa-list">${S.map((x,i)=>`<div class="hwa-li ${x.id===A.stCh?'on':''}" data-row><button class="hwa-ib" data-a="stChSel" data-id="${x.id}">${x.id===A.stCh?'●':'○'}</button>${x.kind==='side'?'<span class="hwa-badge pg">사이드</span>':x.kind==='event'?`<span class="hwa-badge pg">이벤트${x.until?` ~${esc(String(x.until).slice(5))}`:''}</span>`:`<span class="hwa-badge">CH ${String(x.id).padStart(2,'0')}</span>`}<button class="hwa-lnk" data-a="stChSel" data-id="${x.id}">${esc(x.t)}</button>${x.lock?'<span class="hwa-badge">잠김</span>':''}${moveBtns('story',i,S.length)}${delBtn('story',i,'챕터(에피소드 포함)')}</div>`).join('')}</div>
+    <div class="hwa-acts"><button class="hwa-btn" data-a="stChAdd" data-kind="main">+ 메인 챕터</button><button class="hwa-btn" data-a="stChAdd" data-kind="side">+ 사이드 스토리</button><button class="hwa-btn" data-a="stChAdd" data-kind="event">+ 이벤트 스토리</button></div>
+    <p class="hwa-p">메인은 순서대로 진행돼요. 사이드는 정한 메인 에피소드를 끝내면 열리고(비우면 처음부터), 이벤트는 정한 기간에만 보여요(한국 날짜 기준, 끝난 뒤에는 이미 읽은 사람에게만 보임). 사이드·이벤트는 메인 진행과 따로 진행돼요.</p>`)
+  +(c?sec(`${c.kind==='side'?'사이드 스토리':c.kind==='event'?'이벤트 스토리':'챕터 '+String(c.id).padStart(2,'0')} 설정`,row('종류',fSel(`story.${ci}.kind`,c.kind||'main',[['main','메인 스토리'],['side','사이드 스토리'],['event','이벤트 스토리']]))
+      +(c.kind==='side'?row('열리는 조건',fSel(`story.${ci}.req`,c.req||'',[['','처음부터 열림'],...S.filter(x=>!x.kind||x.kind==='main').flatMap(x=>(x.eps||[]).map(e=>[e.id,`메인 EP ${e.id} 「${e.t}」을(를) 끝내면`]))]),'메인 에피소드를 끝낸 사람에게만 열려요'):'')
+      +(c.kind==='event'?row('기간',`${fIn(`story.${ci}.from`,c.from||'','','date')} ~ ${fIn(`story.${ci}.until`,c.until||'','','date')}`,'한국 날짜 기준 · 비우면 제한 없음 · 관리자에게는 기간 밖에서도 보여요'):'')
+      +row('제목',fIn(`story.${ci}.t`,c.t))+row('인용구',fIn(`story.${ci}.q`,c.q))+row('줄거리',fTa(`story.${ci}.syn`,c.syn,'',3))
       +row('잠금',`<input class="hwa-in" data-f="story.${ci}.lock" value="${esc(c.lock||'')}" placeholder="비우면 공개 · 적으면 잠금(안내 문구)">`))
     +sec(`에피소드 <em>${(c.eps||[]).length}</em>`,(c.eps||[]).map((e,j)=>{ const P=`story.${ci}.eps.${j}`;
       return det(`ep-${e.id}`,`<span class="hwa-badge ${e.type!=='story'?'pg':''}">${e.id} · ${{story:'스토리',battle:'전투',boss:'보스'}[e.type]||e.type}</span><b>${esc(e.t)}</b>`,

@@ -2521,29 +2521,45 @@ const ST_REWARD={story:300,battle:800,boss:2000};
 function hwStRw(e){ const items={}; String(e.rwItems||'').split(/[,\n]/).forEach(s=>{ const m=s.trim().match(/^(.+?)\s*[x×*]\s*(\d+)$/i); if(m) items[m[1].trim()]=(items[m[1].trim()]||0)+Math.min(999,+m[2]); else if(s.trim()) items[s.trim()]=(items[s.trim()]||0)+1 });
   return {gold:e.rwGold!=null&&e.rwGold!==''?Math.max(0,+e.rwGold||0):ST_REWARD[e.type]||0,items,exp:Math.max(0,+e.rwExp||0)} }
 const ST_TYPE={story:'STORY',battle:'BATTLE',boss:'BOSS'};
-const ST_ALL=[]; const stRebuild=()=>{ ST_ALL.splice(0,ST_ALL.length,...STORY.flatMap(c=>(c.eps||[]).map(e=>({...e,ch:c.id,chLock:!!c.lock})))) }; stRebuild();
+const ST_KIND={main:'메인',side:'사이드',event:'이벤트'};
+const stKindOf=c=>c&&ST_KIND[c.kind]?c.kind:'main';
+const stToday=()=>new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
+const stEvOpen=c=>{ const d=stToday(); return (!c.from||d>=c.from)&&(!c.until||d<=c.until) };
+function stChAvail(c){ if(!c||c.lock) return false; const k=stKindOf(c); if(k==='event') return stEvOpen(c)||!!(window.HW&&window.HW.isAdmin); if(k==='side') return !c.req||(typeof SP!=='undefined'&&SP.done.includes(c.req)); return true }
+const stChWhy=c=>{ if(!c) return ''; if(c.lock) return typeof c.lock==='string'&&c.lock.length>1?c.lock:'준비 중'; const k=stKindOf(c); if(k==='side'&&c.req&&!SP.done.includes(c.req)) return `메인 EP ${c.req}를 끝내면 열려요`; if(k==='event'&&!stEvOpen(c)) return c.from&&stToday()<c.from?`${c.from.slice(5).replace('-','.')}부터 열려요`:'이벤트가 끝났어요'; return '' };
+const ST_ALL=[]; const stRebuild=()=>{ ST_ALL.splice(0,ST_ALL.length,...STORY.flatMap(c=>(c.eps||[]).map(e=>({...e,ch:c.id,kind:stKindOf(c),chLock:!!c.lock})))) }; stRebuild();
+let stKind='main';
 const ST_DEF={done:['1-1','1-2','1-3','2-1','2-2','2-3','3-1'],flags:{motive:'world',echo:'stay'}};
 let SP=(()=>{try{const v=JSON.parse(localStorage.getItem('hw-story1'));return v&&Array.isArray(v.done)?v:structuredClone(ST_DEF)}catch(e){return structuredClone(ST_DEF)}})();
 const stSave=()=>{try{localStorage.setItem('hw-story1',JSON.stringify(SP))}catch(e){}};
-const stCur=()=>ST_ALL.find(e=>!e.chLock&&!SP.done.includes(e.id))||null;
-const stState=e=>e.chLock?'lock':SP.done.includes(e.id)?'done':(stCur()&&stCur().id===e.id)?'cur':'lock';
+const stCur=()=>ST_ALL.find(e=>e.kind==='main'&&!e.chLock&&!SP.done.includes(e.id))||null;
+const stChOfEp=e=>STORY.find(c=>c.id===e.ch)||STORY.find(c=>(c.eps||[]).some(x=>x.id===e.id));
+const stState=e=>{ if(e.chLock) return 'lock'; if(SP.done.includes(e.id)) return 'done'; const c=stChOfEp(e); if(!c||stKindOf(c)==='main') return (stCur()&&stCur().id===e.id)?'cur':'lock';
+  if(!stChAvail(c)) return 'lock'; const first=(c.eps||[]).find(x=>!SP.done.includes(x.id)); return first&&first.id===e.id?'cur':'lock' };
 const stChPct=c=>Math.round(c.eps.filter(e=>SP.done.includes(e.id)).length/(c.eps.length||1)*100);
-const stLastCh=()=>(STORY.filter(c=>!c.lock).slice(-1)[0]||STORY[0]||{}).id;
+const stLastCh=()=>(STORY.filter(c=>!c.lock&&stKindOf(c)==='main').slice(-1)[0]||STORY[0]||{}).id;
 let stCh=(stCur()?.ch)||stLastCh(), stSel=stCur()?.id||((STORY.find(c=>c.id===stCh)||{eps:[]}).eps.slice(-1)[0]||{}).id;
 const ST_ICON={story:`<circle cx="12" cy="12" r="7" fill="none" stroke="currentColor" stroke-width="2"/>`,
   battle:`<path d="M12 4L20 12L12 20L4 12Z" fill="none" stroke="currentColor" stroke-width="2"/>`,
   boss:`<path d="M12 3L20 7.5V16.5L12 21L4 16.5V7.5Z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="currentColor"/>`};
 
 function renderStory(){
-  $('#stRail').innerHTML=STORY.map(c=>{const p=c.lock?0:stChPct(c);return `<button class="st-ch ${c.id===stCh?'on':''} ${c.lock?'lk':''}" data-stch="${c.id}" aria-pressed="${c.id===stCh}">
-    <span class="n">${pad(c.id)}</span><span class="tx"><small>CHAPTER ${pad(c.id)}</small><b>${esc(c.t)}</b><span class="meter"><i style="width:${p}%"></i></span><em>${c.lock?'LOCKED':p+'%'}</em></span></button>`}).join('')
+  { const cc=STORY.find(x=>x.id===stCh); if(cc) stKind=stKindOf(cc) }
+  const vis=c=>stKindOf(c)===stKind&&(stKind!=='event'||stEvOpen(c)||(window.HW&&window.HW.isAdmin)||c.eps&&c.eps.some(e=>SP.done.includes(e.id)));
+  const cnt=k=>STORY.filter(c=>stKindOf(c)===k&&(k!=='event'||stEvOpen(c)||(window.HW&&window.HW.isAdmin))).length;
+  $('#stRail').innerHTML=`<div class="st-kinds" role="tablist">${Object.entries(ST_KIND).map(([k,n])=>`<button role="tab" class="${stKind===k?'on':''}" aria-selected="${stKind===k}" data-stkind="${k}">${n}${cnt(k)?` <i>${cnt(k)}</i>`:''}</button>`).join('')}</div>`
+    +(STORY.filter(vis).map(c=>{const av=stChAvail(c), p=av?stChPct(c):0, k=stKindOf(c), lab=k==='main'?`CHAPTER ${pad(c.id)}`:k==='side'?'SIDE STORY':`EVENT${c.until?` · ~${c.until.slice(5).replace('-','.')}`:''}`;
+      return `<button class="st-ch k-${k} ${c.id===stCh?'on':''} ${av?'':'lk'}" data-stch="${c.id}" aria-pressed="${c.id===stCh}">
+    <span class="n">${k==='main'?pad(c.id):k==='side'?'S':'E'}</span><span class="tx"><small>${lab}</small><b>${esc(c.t)}</b><span class="meter"><i style="width:${p}%"></i></span><em>${av?p+'%':esc(stChWhy(c)||'LOCKED')}</em></span></button>`}).join('')||`<p class="mono st-none">${stKind==='event'?'지금 진행 중인 이벤트 스토리가 없어요':'아직 공개된 사이드 스토리가 없어요'}</p>`)
     +`<div class="st-rail-f"><button class="btn sm ghost" data-streset>처음부터 다시</button></div>`;
-  let c=STORY.find(x=>x.id===stCh);
+  let c=STORY.find(x=>x.id===stCh&&vis(x)); if(!c){ const f=STORY.find(vis); if(f){ c=f; stCh=f.id } }
+  if(!c&&stKind!=='main'){ $('#stHero').innerHTML=`<small class="eyebrow">${ST_KIND[stKind]} 스토리</small><h2>${stKind==='event'?'진행 중인 이벤트가 없어요':'사이드 스토리가 아직 없어요'}</h2><p class="syn">새 이야기가 열리면 여기에 나타나요.</p>`; $('#stTrack').innerHTML=''; $('#stRecap').innerHTML=''; $('#stDet').innerHTML=''; return }
   if(!c){ c=STORY[0]; if(!c){ $('#stHero').innerHTML='<h2>공개된 이야기가 없습니다</h2>'; $('#stTrack').innerHTML=''; $('#stRecap').innerHTML=''; $('#stDet').innerHTML=''; return } stCh=c.id }
   c.eps=c.eps||[];
-  $('#stHero').innerHTML=`<small class="eyebrow">CHAPTER ${pad(c.id)}${c.lock?' · COMING SOON':''}</small><h2>${esc(c.t)}</h2><p class="q">${esc(hwName(c.q))}</p><p class="syn">${esc(hwName(c.syn))}</p>`;
+  const ck=stKindOf(c), why=stChWhy(c);
+  $('#stHero').innerHTML=`<small class="eyebrow">${ck==='main'?`CHAPTER ${pad(c.id)}`:ck==='side'?'SIDE STORY':`EVENT STORY${c.from||c.until?` · ${c.from?c.from.replace(/-/g,'.'):''} ~ ${c.until?c.until.replace(/-/g,'.'):''}`:''}`}${why?` · ${esc(why)}`:''}</small><h2>${esc(c.t)}</h2><p class="q">${esc(hwName(c.q))}</p><p class="syn">${esc(hwName(c.syn))}</p>`;
   $('#stHero').style.setProperty('--stbg',stBgUrl(c.eps[0]?.bg));
-  $('#stTrack').innerHTML=`<div class="st-line" aria-hidden="true"></div>`+c.eps.map((e,i)=>{const s=stState({...e,chLock:!!c.lock});
+  $('#stTrack').innerHTML=`<div class="st-line" aria-hidden="true"></div>`+c.eps.map((e,i)=>{const s=stState({...e,ch:c.id,chLock:!!c.lock});
     return `<button class="st-node ${s} t-${e.type} ${e.id===stSel?'sel':''}" data-step="${e.id}" style="--i:${i}" aria-label="${e.id} ${esc(e.t)} · ${s==='done'?'완료':s==='cur'?'진행 가능':'잠김'}">
       <span class="ic"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">${ST_ICON[e.type]}</svg></span>
       <span class="cd">${e.id}</span><b>${c.lock?'???':esc(e.t)}</b><small>${ST_TYPE[e.type]}${s==='done'?' · CLEAR':s==='cur'?' · NEW':''}</small></button>`}).join('');
@@ -2646,7 +2662,8 @@ function renderStLobby(){
 document.addEventListener('click',e=>{
   const t=e.target.closest('button'); if(!t||!t.closest('#story,#reader')) { if(e.target.closest('#rdStage')&&RD&&!e.target.closest('#rdLog')) rdNext(); return }
   const d=t.dataset;
-  if(d.stch){ stCh=+d.stch; const c=STORY.find(x=>x.id===stCh); stSel=(c.eps.find(x=>stState({...x,chLock:!!c.lock})==='cur')||c.eps[c.eps.length-1]||{}).id; renderStory() }
+  if(d.stkind){ stKind=d.stkind; const f=STORY.find(c=>stKindOf(c)===stKind&&(stKind!=='event'||stEvOpen(c)||(window.HW&&window.HW.isAdmin))); if(f){ stCh=f.id; stSel=((f.eps||[]).find(x=>stState({...x,ch:f.id})==='cur')||(f.eps||[]).slice(-1)[0]||{}).id } else stCh=-1; renderStory(); return }
+  if(d.stch){ stCh=+d.stch; const c=STORY.find(x=>x.id===stCh); stSel=((c.eps||[]).find(x=>stState({...x,ch:c.id,chLock:!!c.lock})==='cur')||(c.eps||[])[c.eps.length-1]||{}).id; renderStory() }
   else if(d.step){ stSel=d.step; renderStory() }
   else if(d.stplay){ stPlay(d.stplay,d.stpost?'post':undefined) }
   else if('streset' in d){ ask('스토리 진행도와 선택 기록을 초기화하고 1-1부터 다시 시작합니다. (이미 받은 글라디는 유지)',()=>{SP={done:[],flags:{}};stSave();stCh=1;stSel='1-1';renderStory();renderStLobby()}) }

@@ -221,6 +221,30 @@ html.th-xmas .xe-flake{color:#d44c53}
 html.th-xmas .xe-cur .xe-flake{color:#f2ebdc}
 html.th-xmas .co-item .ph .co-cr{background-color:#362223}
 html.th-xmas .co-item[aria-pressed=true] .ph .co-cr{background-color:#361b16}
+html.th-xmas .tb-log{background:rgba(26,13,11,.72);border:1px solid rgba(229,214,185,.22)}
+html.th-xmas .tb-dmg{background:rgba(26,13,11,.62)}
+html.th-xmas .tb-dmg div em{background:#dcc9a2}
+html.th-xmas .hw-raid-tag.duo{background:#883438}
+html.th-xmas .sc-wrap{background:#22110e;color:#f5f2eb;border:1px solid #46181a}
+html.th-xmas .sc-h .eyebrow{color:#e5d6b9}
+html.th-xmas .sc-h .mono{color:#a26669}
+html.th-xmas .sc-tick line{stroke:#e5d6b9}
+html.th-xmas .sc-ring{stroke:#e5d6b9}
+html.th-xmas .sc-spoke{stroke:#e5d6b9}
+html.th-xmas .sc-rl{fill:#a26669}
+html.th-xmas .sc-core{fill:#42211b}
+html.th-xmas .sc-ray{stroke:#f5f2eb}
+html.th-xmas .sc-dot{fill:#dcc9a2;stroke:#22110e}
+html.th-xmas .sc-dia{stroke:#22110e}
+html.th-xmas .sc-lb{fill:#f5f2eb;stroke:#22110e}
+html.th-xmas .sc-sub{fill:#a26669;stroke:#22110e}
+html.th-xmas .sc-halo{stroke:#dcc9a2}
+html.th-xmas .sc-legend{color:#d9d0be}
+html.th-xmas .sc-legend i{background:#dcc9a2}
+html.th-xmas .ex-radio{border-left:3px solid #dcc9a2;background:rgba(220,201,162,.08)}
+html.th-xmas .xp-mem.me{border-color:var(--blue,#ae2128)}
+html.th-xmas .dm-top li em{background:var(--blue,#ae2128)}
+html.th-xmas .duo-exmap i.done{background:#dcc9a2;border-color:#dcc9a2}
 
 /* ---------------------------------------------------------------
    2부 — 손으로 만든 크리스마스 테마
@@ -341,6 +365,7 @@ html.th-xmas #lobby .lb-ov{background:var(--paper);border-top:1px solid var(--go
 
 /* 파란 아이콘 그림(아이템 · 생활 · 협동 목록)을 크림슨으로 — 가구 그림 · 사진은 그대로 */
 html.th-xmas .ph[data-art^="IT|"],html.th-xmas .act .ph,html.th-xmas .co-item .ph,html.th-xmas .ph[data-art^="LOCKED|"]{filter:hue-rotate(125deg) saturate(.7) brightness(.95)}
+html.th-xmas .tb-order span.on{background:#ffd54a;color:#2a1c00}html.th-xmas .tb-order span.boss.on{background:#ff5a6e;color:#fff}
 
 
 /* ================= 다크 모드 ================= */
@@ -676,6 +701,38 @@ html.th-dark .co-drop-list li.rare b{color:#cdc3ac}
 html.th-dark .hw-upd-card{box-shadow:0 20px 50px -16px rgba(158,158,158,.55),0 0 0 1px var(--blue)}
 html.th-dark .hw-frreq-card{box-shadow:0 20px 50px -16px rgba(158,158,158,.5),0 0 0 1px var(--blue)}
 html.th-dark .co-leave{color:#c59ea0!important}
+html.th-dark .tb-log{border:1px solid rgba(55,80,95,.22)}
+html.th-dark .tb-log>div{border-bottom:1px dashed rgba(51,51,51,.07)}
+html.th-dark .tb-dmg{border:1px solid rgba(122,110,70,.25)}
+html.th-dark .tb-dmg div i{background:rgba(19,20,24,.12)}
+html.th-dark .tb-dmg div em{background:#2c3d46}
+html.th-dark .tb-dmg div.me em{background:#585037}
+html.th-dark .tb-fig.jailed .tb-ring{background-image:repeating-linear-gradient(90deg,rgba(45,41,31,.75) 0 3px,transparent 3px 14px)}
+html.th-dark .tb-fig.stunned::after{background:#585037;color:#e9e4da}
+html.th-dark .sc-core{fill:#cacedf}
+html.th-dark .sc-dot{stroke:#d9dce8}
+html.th-dark .sc-dia{stroke:#d9dce8}
+html.th-dark .sc-lb{stroke:#d9dce8}
+html.th-dark .sc-sub{stroke:#d9dce8}
+html.th-dark .sc-legend i{background:#2c3d46}
+html.th-dark .sc-legend i.z{background:#585037}
+html.th-dark .sc-legend i.s{background:#523438}
+html.th-dark .ex-radio{color:var(--mid,#a5a9b4);border-left:3px solid #3d5a69;background:rgba(44,61,70,.08)}
+html.th-dark .xp-sec-h .mono{color:var(--mid,#a5a9b4)}
+html.th-dark .xp-z.flash{outline:3px solid #7a6e46}
+html.th-dark .xp-card{background:var(--paper,#131418)}
+html.th-dark .xp-h>span{color:var(--mid,#a5a9b4)}
+html.th-dark .xp-mem small{color:var(--mid,#a5a9b4)}
+html.th-dark .xp-mem.empty{color:var(--mid,#a5a9b4)}
+html.th-dark .xp-ok{color:#a9cbb9}
+html.th-dark .xp-row small{color:var(--mid,#a5a9b4)}
+html.th-dark .co-dmg{background:var(--paper,#131418)}
+html.th-dark .dm-note{color:var(--mid,#a5a9b4)}
+html.th-dark .dm-me small{color:var(--mid,#a5a9b4)}
+html.th-dark .dm-top li.dm-empty{color:var(--mid,#a5a9b4)}
+html.th-dark .duo-exmap i.done{background:#2c3d46;border-color:#3d5a69}
+html.th-dark .duo-exmap i.on{border-color:#7a6e46;box-shadow:0 0 0 3px rgba(122,110,70,.3)}
+html.th-dark .hwpx-jlore{color:var(--mid,#a5a9b4)}
 
 /* ---------------------------------------------------------------
    다크 모드 — 손으로 정한 색 (짙은 남색 바탕 · 밝은 회청색 글자 · 밝은 울트라마린 포인트)

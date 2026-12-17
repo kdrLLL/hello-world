@@ -388,7 +388,7 @@ document.addEventListener('click',e=>{ const b=e.target.closest('[data-maint]');
 /* =====================================================
    게임 스크립트 로드
 ===================================================== */
-const HW_VER='12171323';   /* 새 버전을 올리면 이 값이 바뀌어 브라우저가 예전 파일을 쓰지 않음 */
+const HW_VER='12171331';   /* 새 버전을 올리면 이 값이 바뀌어 브라우저가 예전 파일을 쓰지 않음 */
 function loadScript(src){ return new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=src+(src.includes('?')?'&':'?')+'v='+HW_VER; s.onload=res; s.onerror=()=>rej(new Error(src+' 로드 실패')); document.body.appendChild(s) }) }
 function loadCss(href){ if($(`link[href="${href}"]`)) return; const l=document.createElement('link'); l.rel='stylesheet'; l.href=href; document.head.appendChild(l) }
 
@@ -795,6 +795,7 @@ async function boot(){
     await loadScript('js/wedding.js').catch(e=>console.warn('[HW] 결혼 스크립트 로드 실패',e));
     await loadScript('js/friendwin.js').catch(e=>console.warn('[HW] 친구 창 스크립트 로드 실패',e));
     await loadScript('js/duo.js').catch(e=>console.warn('[HW] 2인 콘텐츠 스크립트 로드 실패',e));
+    await loadScript('js/reports.js').catch(e=>console.warn('[HW] 제보 스크립트 로드 실패',e));
     await loadScript('js/dicebattle.js').catch(e=>console.warn('[HW] 다이스 전투 로드 실패',e));
     await loadScript('js/noticepop.js').catch(e=>console.warn('[HW] 공지 알림 스크립트 로드 실패',e));
     await loadScript('js/tutorial.js').catch(e=>console.warn('[HW] 튜토리얼 스크립트 로드 실패',e));

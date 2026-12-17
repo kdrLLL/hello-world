@@ -13,7 +13,7 @@ const C=()=>HW.content;
 
 const SCREEN_NAMES={map:'지도',sns:'피드',title:'타이틀',lobby:'로비',coop:'협동 전투',life:'생활',house:'하우징',rel:'관계',shop:'상점',archive:'아카이브',battle:'전투',custom:'캐릭터 꾸미기',skillwin:'스킬',char:'스탯·인벤',trade:'거래',social:'소셜',story:'스토리',mini:'미니게임',ach:'업적',plaza:'광장',cpage:'관리자 페이지'};
 const SCENES=[['town','마을 (로비·생활 등 대부분)'],['story','스토리 · 타이틀'],['battle','전투'],['mini','미니게임']];
-const TABS=[['home','홈'],['text','텍스트'],['menu','메뉴·페이지'],['shop','상점'],['archive','아카이브'],['notice','공지'],['story','스토리'],['image','이미지'],['sound','사운드'],['users','유저'],['codes','접속코드'],['start','시작값'],['plaza','광장']];
+const TABS=[['home','홈'],['text','텍스트'],['menu','메뉴·페이지'],['shop','상점'],['archive','아카이브'],['notice','공지'],['story','스토리'],['image','이미지'],['sound','사운드'],['users','유저'],['codes','접속코드'],['reports','건의·제보'],['start','시작값'],['plaza','광장']];
 const A=window.HWA={tab:'home',open:new Set(),shopCat:'',arTab:0,page:null,stCh:null,stSub:'ep',q:''};
 
 /* ---------------- 경로 유틸 (content.a.b.0.c) ---------------- */
@@ -146,6 +146,7 @@ function render(){
   body.scrollTop=st; filterRows();
   if(A.tab==='users') loadUsers();
   if(A.tab==='codes') loadCodes();
+  if(A.tab==='reports') loadReports();
   if(A.tab==='plaza') loadPlazaAdmin();
 }
 HW.adminRender=render;
@@ -186,6 +187,14 @@ function onPanelClick(e){
 }
 function listOf(path){ ensureRoot(splitPath(path)[0]); return getPath(path) }
 const ACT={
+  repFilter(b){ RP[b.dataset.k]=b.dataset.v; render() },
+  repRefresh(){ loadReports(true) },
+  async repStatus(b){ const id=+b.dataset.id, st=b.dataset.v; const {error}=await HW.sb.from('hw_reports').update({status:st}).eq('id',id); if(error) return toast('실패: '+error.message); const r=RP.rows.find(x=>x.id===id); if(r) r.status=st; render() },
+  async repReply(b){ const id=+b.dataset.id, ta=document.getElementById('hwaRep'+id); if(!ta) return; const v=ta.value.trim().slice(0,1000);
+    const r=RP.rows.find(x=>x.id===id), patch={reply:v||null,replied_at:v?new Date().toISOString():null}; if(v&&r&&r.status==='new') patch.status='check';
+    const {error}=await HW.sb.from('hw_reports').update(patch).eq('id',id); if(error) return toast('실패: '+error.message); if(r) Object.assign(r,patch); toast(v?'답변을 저장했어요 — 유저의 「내 제보」에 보여요':'답변을 지웠어요'); render() },
+  async repDel(b){ const id=+b.dataset.id; const ok=await dialog(`<h3>제보 삭제</h3><p class="hwa-p">이 제보를 지울까요? 되돌릴 수 없어요.</p><div class="hwa-dlg-acts"><button class="hwa-btn" data-dlg="cancel">취소</button><button class="hwa-btn danger" data-dlg="ok">삭제</button></div>`); if(!ok) return;
+    const {error}=await HW.sb.from('hw_reports').delete().eq('id',id); if(error) return toast('실패: '+error.message); RP.rows=RP.rows.filter(x=>x.id!==id); render() },
   closePanel(){ togglePanel(false) },
   edit(){ setEdit(!HW.editMode) },
   async pick(b){ const v=await pickMedia(b.dataset.kind||'image',getPath(b.dataset.f),{off:!!b.dataset.off}); if(v==null) return; setPath(b.dataset.f,v); commitPath(b.dataset.f); render() },
@@ -475,6 +484,31 @@ R.sound=()=>{
 };
 /* 유저 */
 const U={players:[],bans:[],loaded:0,err:''};
+/* ---------------- 건의 · 버그 제보 ---------------- */
+const RP={rows:[],loaded:0,err:'',st:'open',kind:'all'};
+const RP_KIND={bug:'버그',idea:'건의',etc:'기타'}, RP_ST={new:'접수',check:'확인 중',done:'해결',hold:'보류'};
+async function loadReports(force){
+  if(!HW.sb||HW.localAdmin) return; if(!force&&Date.now()-RP.loaded<15000) return; RP.loaded=Date.now();
+  try{ const {data,error}=await HW.sb.from('hw_reports').select('*').order('created_at',{ascending:false}).limit(300); if(error) throw error; RP.rows=data||[]; RP.err='' }
+  catch(e){ RP.err=/hw_reports/.test(e.message||'')?'제보 표가 아직 없어요 — Supabase SQL Editor에서 setup.sql(18번)을 실행해 주세요.':'불러오기 실패: '+(e.message||e) }
+  if(A.tab==='reports'&&!$('#hwaPanel').hidden) render();
+}
+R.reports=()=>{
+  if(HW.localAdmin||!HW.online||!HW.sb) return sec('건의 · 버그 제보','<p class="hwa-p">Supabase를 연결해야 쓸 수 있어요.</p>');
+  const cnt=k=>RP.rows.filter(r=>r.status===k).length;
+  const L=RP.rows.filter(r=>(RP.st==='all'||(RP.st==='open'?(r.status==='new'||r.status==='check'):r.status===RP.st))&&(RP.kind==='all'||r.kind===RP.kind));
+  const chip=(k,v,l)=>`<button class="hwa-btn sm ${RP[k]===v?'pri':''}" data-a="repFilter" data-k="${k}" data-v="${v}">${l}</button>`;
+  const fmt=t=>new Date(t).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
+  return sec(`건의 · 버그 제보 <em>새 제보 ${cnt('new')}</em>`,`<p class="hwa-p">유저가 도움말(?) 창이나 설정 › 계정의 「건의 · 버그 제보」로 보낸 내용이에요. 답변을 저장하면 유저의 「내 제보」에 보여요.</p>
+    <div class="hwa-line">${chip('st','open','처리 전 '+(cnt('new')+cnt('check')))}${chip('st','new','접수 '+cnt('new'))}${chip('st','check','확인 중 '+cnt('check'))}${chip('st','done','해결 '+cnt('done'))}${chip('st','hold','보류 '+cnt('hold'))}${chip('st','all','전체 '+RP.rows.length)}</div>
+    <div class="hwa-line">${chip('kind','all','모든 종류')}${chip('kind','bug','버그')}${chip('kind','idea','건의')}${chip('kind','etc','기타')}<button class="hwa-btn sm" data-a="repRefresh">새로고침</button></div>
+    ${RP.err?`<p class="hwa-err">${esc(RP.err)}</p>`:''}
+    <div class="hwa-reps">${L.length?L.map(r=>det('rep-'+r.id,`<span class="hwa-badge ${r.kind==='bug'?'pg':''}">${RP_KIND[r.kind]||r.kind}</span><b>${esc(r.title)}</b><span class="hwa-badge">${RP_ST[r.status]||r.status}</span><span class="hwa-mut">${esc(r.nick||'')} · ${fmt(r.created_at)}</span>`,
+      `<p class="hwa-rep-body">${esc(r.body)}</p><p class="hwa-mut">화면 ${esc(r.page||'—')} · 버전 ${esc(r.ver||'—')} · ${esc((r.ua||'').slice(0,90))}</p>
+      <div class="hwa-line">${Object.entries(RP_ST).map(([k,l])=>`<button class="hwa-btn sm ${r.status===k?'pri':''}" data-a="repStatus" data-id="${r.id}" data-v="${k}">${l}</button>`).join('')}</div>
+      <textarea class="hwa-in" id="hwaRep${r.id}" rows="3" maxlength="1000" placeholder="유저에게 보일 답변 (비우고 저장하면 답변 삭제)">${esc(r.reply||'')}</textarea>
+      <div class="hwa-line end"><button class="hwa-btn pri sm" data-a="repReply" data-id="${r.id}">답변 저장</button><button class="hwa-btn danger sm" data-a="repDel" data-id="${r.id}">삭제</button></div>`)).join(''):'<p class="hwa-p">해당하는 제보가 없어요.</p>'}</div>`);
+};
 R.users=()=>{
   if(HW.localAdmin||!HW.online||!HW.sb) return sec('유저 관리',`<p class="hwa-p">유저 목록·추방은 Supabase를 연결해야 쓸 수 있어요. README의 「Supabase 연결」을 따라 config.js에 주소와 키를 넣은 뒤, Supabase 관리자 계정으로 로그인하세요.</p>`);
   return `<div id="hwaUsersLive">${usersLive()}</div>`

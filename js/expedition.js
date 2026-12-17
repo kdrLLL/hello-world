@@ -280,8 +280,9 @@ document.addEventListener('click',e=>{
   const d=x.dataset;
   if(d.dmg==='reload'){ dmgLoad(true).then(()=>coop()); return }
   if(d.dmg==='reset'){ dmgReset(); return }
-  if(d.scr!=null){ const i=+d.scr; if(API.exBusy(i)) return say('이미 탐사대가 가 있는 곳이에요'); API.exGo(i); return }
-  if(d.scz){ const el=document.getElementById('xpz-'+d.scz)||document.getElementById('xpSec'); el&&el.scrollIntoView({behavior:'smooth',block:'center'}); el&&el.classList.add('flash'); setTimeout(()=>el&&el.classList.remove('flash'),1200); return }
+  if(d.scr!=null){ const i=+d.scr; if(API.exBusy(i)) return say('이미 탐사대가 가 있는 곳이에요'); API.exGo(i); if(x.closest('#map')) setTimeout(()=>{ const c=document.querySelector('#map .hwmap-chart'); if(c) c.innerHTML=chartSVG() },80); return }
+  if(d.scz){ const show=()=>{ const el=document.getElementById('xpz-'+d.scz)||document.getElementById('xpSec'); if(!el) return false; el.scrollIntoView({behavior:'smooth',block:'center'}); el.classList.add('flash'); setTimeout(()=>el.classList.remove('flash'),1200); return true };
+    if(!show()){ API.openLife('explore'); let n=0; const t=setInterval(()=>{ if(show()||++n>20) clearInterval(t) },150) } return }
   const [k,v]=String(d.xp||'').split(':');
   if(k==='create'){ const Z=ZONES.find(z=>z.k===v); if(Z) xpDo('hw_exped_create',{p_zone:Z.n,p_mins:Z.m,p_job:myJob()},`「${Z.n}」 원정대원을 모집해요 — 친구가 탐사 화면에서 합류할 수 있어요`) }
   else if(k==='join') xpDo('hw_exped_join',{p_id:+v,p_job:myJob()},'원정대에 합류했어요');
@@ -294,5 +295,5 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('keydown',e=>{ if((e.key==='Enter'||e.key===' ')&&e.target.closest&&e.target.closest('[data-scr],[data-scz]')){ e.preventDefault(); e.target.dispatchEvent(new MouseEvent('click',{bubbles:true})) } });
 
-window.HW_EXUI={after,coop,sos:sosPost,refresh,ZONES,_dm:DM,_xp:XP,_sos:SOS};
+window.HW_EXUI={chart:()=>chartSVG(),after,coop,sos:sosPost,refresh,ZONES,_dm:DM,_xp:XP,_sos:SOS};
 })();

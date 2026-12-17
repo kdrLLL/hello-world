@@ -45,17 +45,23 @@ const PLACES=[
   {k:'trade',  n:'물자 교환대', en:'EXCHANGE DOCK', no:'09', lv:'L03', y:740, side:'R', s:11, ic:'scale',
    sub:'거래 · 판매글',
    d:'화물 엘리베이터가 닿는 하역장 옆의 교환대. 시드끼리 물자를 맞바꾸고 판매글을 올려요. 거래소에 올린 물건이 팔리면 대금이 우편함으로 와요.'},
+  {k:'survey', n:'지표 관측소', en:'SURVEY DECK', no:'12', lv:'SURF', y:858, side:'R', s:12, ic:'compass',
+   sub:'탐사 성도 · 탐사대 보내기 · 단체 원정 · 친구 구조',
+   d:'아크 발치, 지표로 나가는 에어록 옆의 관측소. 벽 한 면을 차지한 원형 성도에 탐사지와 원정지가 고리처럼 그려져 있어요. 안쪽 고리일수록 가까운 곳. 여기서 탐사대를 보내고, 친구들과 단체 원정을 꾸리고, 조난된 친구의 구조 요청을 받아요.'},
   {k:'archive',n:'기억 저장고', en:'MEMORY VAULT', no:'10', lv:'B02', y:930, side:'L', s:12, ic:'book',
    sub:'아카이브 · 인물 · 기록 · 도감',
    d:'아크 지하 깊은 곳, 멸망한 지구의 기록과 이 행성에서 새로 발견한 것들을 보관하는 저장고. 인물과 기록, 도감을 열람할 수 있어요.'},
 ];
 const lvOf=y=>'L'+String(Math.round((800-y)/57)+1).padStart(2,'0');
 PLACES.forEach(p=>{ if(p.k==='sns') p.lv='MAST'; else if(p.y<800) p.lv=lvOf(p.y) });
+/* 화면이 따로 없는 시설은 여기서 여는 법을 정함 (지표 관측소 → 생활 › 탐사 창) */
+const goPlace=k=>{ if(k==='survey'){ API.openLife?API.openLife('explore'):API.go('life'); return } API.go(k) };
 window.HW_MAP_PLACES=PLACES.map(p=>p.k);
 let sel=PLACES[0].k;
 
 /* 선으로만 그린 작은 아이콘 (24×24) */
 const ICON={
+  compass:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M10 10l5-1-1 5-5 1z"/>',
   bell:'<path d="M12 3v2M7 17V11a5 5 0 0 1 10 0v6M5 17h14M10 20h4M9 8h6"/>',
   fountain:'<path d="M4 18h16M6 18v-3h12v3M9 15c0-4 3-5 3-9M15 15c0-4-3-5-3-9M12 6c-2 0-3 1-3 2M12 6c2 0 3 1 3 2"/>',
   tower:'<path d="M9 21V9l3-5 3 5v12M7 21h10M10 13h4M12 4V2M5 8c-1 1-1 3 0 4M19 8c1 1 1 3 0 4"/>',
@@ -128,6 +134,7 @@ function status(p){
     const s=API.getState();
     if(p.k==='plaza'){ const c=window.HW_COMM&&window.HW_COMM.get(); const att=c&&c.att&&c.att.last===today(); return `오늘 출석 ${att?'완료':'아직 안 함'}${c&&c.att?` · ${c.att.streak||0}일 연속`:''}` }
     if(p.k==='shop') return `가진 글라디 ${fmt(s.gold)}`;
+    if(p.k==='survey'){ const R=(API.exRuns&&API.exRuns())||[], st=R.filter(r=>r.stuck).length; return R.length?`나가 있는 탐사대 ${R.length}팀${st?` · 조난 ${st}팀 — 구조가 필요해요`:''}`:'나가 있는 탐사대 없음' }
     if(p.k==='ach'){ const A=window.HW_ACH; if(!A) return ''; const done=Object.keys(A.get().done||{}).length, all=(A.list||[]).length; return `달성 ${done}${all?' / '+all:''}${window.HW_TITLE&&window.HW_TITLE()?` · 호칭 「${window.HW_TITLE()}」`:''}` }
     if(p.k==='sns'||p.k==='trade') return online()?'':'로그인한 계정에서 이용할 수 있어요';
     if(p.k==='house'){ const n=Object.values(s.furn||{}).reduce((a,v)=>a+(+v||0),0); return n?`가진 가구 ${n}개`:'' }
@@ -137,7 +144,7 @@ function status(p){
 function detailHTML(){
   const p=PLACES.find(x=>x.k===sel)||PLACES[0], st=status(p);
   return `<div class="hwmap-det"><small class="mono hwmap-no">${p.no} · ${esc(p.en)}</small><h3 class="serif">${esc(p.n)}</h3>
-    <p>${esc(p.d)}</p><p class="hwmap-sub"><b>할 수 있는 것</b> ${esc(p.sub)}</p>${st?`<p class="hwmap-st mono">${esc(st)}</p>`:''}
+    <p>${esc(p.d)}</p>${p.k==='survey'&&window.HW_EXUI&&window.HW_EXUI.chart?`<div class="hwmap-chart">${window.HW_EXUI.chart()}</div>`:''}<p class="hwmap-sub"><b>할 수 있는 것</b> ${esc(p.sub)}</p>${st?`<p class="hwmap-st mono">${esc(st)}</p>`:''}
     <button class="btn solid hwmap-go" data-mapgo="${p.k}">${esc(p.n)} 들어가기 →</button></div>`;
 }
 function listHTML(){
@@ -174,11 +181,11 @@ function watch(){ const m=$('#mapMain'); if(m) mo.observe(m,{subtree:true,attrib
 
 document.addEventListener('click',e=>{
   if(HW.editMode) return;
-  const g=e.target.closest('[data-mapgo]'); if(g&&g.closest('#map')){ API.go(g.dataset.mapgo); return }
-  const s=e.target.closest('[data-mapsel]'); if(s&&s.closest('#map')){ if(s.dataset.mapsel===sel&&s.tagName!=='BUTTON'){ API.go(sel); return } select(s.dataset.mapsel) }
+  const g=e.target.closest('[data-mapgo]'); if(g&&g.closest('#map')){ goPlace(g.dataset.mapgo); return }
+  const s=e.target.closest('[data-mapsel]'); if(s&&s.closest('#map')){ if(s.dataset.mapsel===sel&&s.tagName!=='BUTTON'){ goPlace(sel); return } select(s.dataset.mapsel) }
 });
-document.addEventListener('dblclick',e=>{ const s=e.target.closest('#map [data-mapsel]'); if(s) API.go(s.dataset.mapsel) });
-document.addEventListener('keydown',e=>{ const s=e.target.closest&&e.target.closest('#map g[data-mapsel]'); if(s&&(e.key==='Enter'||e.key===' ')){ e.preventDefault(); if(s.dataset.mapsel===sel) API.go(sel); else select(s.dataset.mapsel) } });
+document.addEventListener('dblclick',e=>{ const s=e.target.closest('#map [data-mapsel]'); if(s) goPlace(s.dataset.mapsel) });
+document.addEventListener('keydown',e=>{ const s=e.target.closest&&e.target.closest('#map g[data-mapsel]'); if(s&&(e.key==='Enter'||e.key===' ')){ e.preventDefault(); if(s.dataset.mapsel===sel) goPlace(sel); else select(s.dataset.mapsel) } });
 
 if(HW.on){
   HW.on('screen',id=>{ if(id==='map'){ const d=$('#mapDet'); if(d) d.innerHTML=detailHTML(); } setTimeout(sumBadge,50) });

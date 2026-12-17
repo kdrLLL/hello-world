@@ -1371,6 +1371,42 @@ create trigger hw_gift_aff after insert on public.hw_gifts for each row execute 
 revoke execute on function public.hw_gift_aff() from public, anon, authenticated;
 
 -- =====================================================
+-- 20) 크리스마스 비밀 산타 — 무작위 시드에게 이름을 숨긴 편지(+선물)를 보냄 (2026-12-31 한국 날짜까지 · 하루 3통)
+--     받는 사람 우편함에는 「비밀 산타」로만 보이고, 보낸 사람 정보는 남기지 않아요(from_id 비움)
+-- =====================================================
+create table if not exists public.hw_xmas_santa_log (
+  id bigserial primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+create index if not exists hw_xmas_santa_log_idx on public.hw_xmas_santa_log(user_id, created_at);
+alter table public.hw_xmas_santa_log enable row level security;
+revoke all on public.hw_xmas_santa_log from anon, authenticated;
+create or replace function public.hw_xmas_santa(p_msg text, p_gold integer, p_items jsonb) returns json language plpgsql volatile security definer set search_path = public as $$
+declare g integer := coalesce(p_gold, 0); it jsonb := coalesce(p_items, '{}'::jsonb); n integer; bad integer; m text := nullif(btrim(coalesce(p_msg, '')), ''); to_u uuid; sent integer;
+begin
+  if not public.hw_is_user() or not public.hw_can_play() or public.hw_banned() then return json_build_object('ok', false, 'reason', 'login'); end if;
+  if public.hw_kst_day() > date '2026-12-31' then return json_build_object('ok', false, 'reason', 'over'); end if;
+  if m is null or char_length(m) > 80 then return json_build_object('ok', false, 'reason', 'msg'); end if;
+  if jsonb_typeof(it) <> 'object' or g < 0 or g > 100000 then return json_build_object('ok', false, 'reason', 'bad'); end if;
+  select count(*), count(*) filter (where jsonb_typeof(value) <> 'number' or (value)::text::numeric < 1 or (value)::text::numeric > 999 or (value)::text::numeric <> floor((value)::text::numeric)) into n, bad from jsonb_each(it);
+  if bad > 0 or n > 3 then return json_build_object('ok', false, 'reason', 'bad'); end if;
+  select count(*) into sent from public.hw_xmas_santa_log where user_id = auth.uid() and created_at >= (public.hw_kst_day()::timestamp at time zone 'Asia/Seoul');
+  if sent >= 3 then return json_build_object('ok', false, 'reason', 'limit'); end if;
+  select user_id into to_u from public.hw_profiles where user_id <> auth.uid()
+    order by (updated_at > now() - interval '14 days') desc, random() limit 1;
+  if to_u is null then return json_build_object('ok', false, 'reason', 'nobody'); end if;
+  insert into public.hw_gifts (to_id, from_id, nick, title, gold, items, msg) values (to_u, null, '비밀 산타', null, g, it, m);
+  insert into public.hw_xmas_santa_log (user_id) values (auth.uid());
+  return json_build_object('ok', true, 'left', 2 - sent);
+end; $$;
+create or replace function public.hw_xmas_santa_count() returns integer language sql stable security definer set search_path = public as $$
+  select count(*)::int from public.hw_xmas_santa_log where user_id = auth.uid() and created_at >= (public.hw_kst_day()::timestamp at time zone 'Asia/Seoul');
+$$;
+revoke execute on function public.hw_xmas_santa(text, integer, jsonb), public.hw_xmas_santa_count() from public, anon;
+grant execute on function public.hw_xmas_santa(text, integer, jsonb), public.hw_xmas_santa_count() to authenticated;
+
+-- =====================================================
 -- 6) 관리자 등록 — Authentication → Users → [Add user] 로 계정을 만든 뒤,
 --    아래 이메일을 그 계정 이메일로 바꿔서 이 한 줄만 다시 실행하세요.
 -- =====================================================

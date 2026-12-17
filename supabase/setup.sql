@@ -1199,6 +1199,8 @@ do $$ begin
     alter table public.hw_profiles add constraint hw_profiles_lv_ck check (lv between 1 and 30);
   end if;
 end $$;
+grant insert (lv) on public.hw_profiles to authenticated;
+grant update (lv) on public.hw_profiles to authenticated;
 
 -- =====================================================
 -- 6) 관리자 등록 — Authentication → Users → [Add user] 로 계정을 만든 뒤,

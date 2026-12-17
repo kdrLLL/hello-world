@@ -1527,3 +1527,14 @@ html.th-xmas .co-item .ph:has(.co-cr){filter:none}
 .hwfr{flex-wrap:wrap}
 .hwfr-who{min-width:110px}
 .hwfr-acts{flex-wrap:wrap;justify-content:flex-end;margin-left:auto}
+/* 제작 칸 넓히기 — 제작을 고르면 오른쪽 칸을 넓히고, 위쪽 설명을 줄여 목록을 길게 */
+@media (min-width:1001px){
+  #life .lf-body:has(.lf-det .recipes){grid-template-columns:auto minmax(0,1fr) minmax(460px,46%)}
+  #life .lf-body:has(.lf-det .recipes) .lf-cards{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #life .lf-det:has(.recipes) h3{font-size:26px}
+  #life .lf-det:has(.recipes) .rc{padding:8px 10px}
+}
+@media (min-width:1001px){
+  #life .lf-det:has(.recipes)>p,#life .lf-det:has(.recipes)>dl.kv,#life .lf-det:has(.recipes)>div:has(#lfSt),#life .lf-det:has(.recipes) .cf-desc{display:none}
+  #life .lf-det:has(.recipes){gap:10px}
+}

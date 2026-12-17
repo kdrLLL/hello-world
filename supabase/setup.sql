@@ -1656,6 +1656,89 @@ revoke execute on function public.hw_exped_create(text, integer, text, real), pu
 grant execute on function public.hw_exped_create(text, integer, text, real), public.hw_exped_join(bigint, text, real) to authenticated;
 
 -- =====================================================
+-- 23) 동거 — 단짝 · 연인 · 가족 · 약혼 · 부부인 친구를 내 집(대표 집)에 초대 · 수락하면 같이 사는 사이
+--     · 한 집에 집주인 포함 4명까지 · 한 사람은 한 집에만 같이 살 수 있음
+--     · 집주인의 대표 집 모습(가구 배치)을 동거인이 볼 수 있게 서버에 올려 둠 (hw_house_pub)
+-- =====================================================
+create table if not exists public.hw_cohab (
+  owner uuid not null references auth.users(id) on delete cascade,
+  member uuid not null references auth.users(id) on delete cascade,
+  status text not null default 'wait' check (status in ('wait','ok')),
+  created_at timestamptz not null default now(),
+  primary key (owner, member), check (owner <> member)
+);
+create index if not exists hw_cohab_member_idx on public.hw_cohab(member);
+create table if not exists public.hw_house_pub (
+  owner uuid primary key references auth.users(id) on delete cascade,
+  data jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+alter table public.hw_cohab enable row level security;
+alter table public.hw_house_pub enable row level security;
+revoke all on public.hw_cohab, public.hw_house_pub from anon, authenticated;
+create or replace function public.hw_cohab_rel_ok(x uuid, y uuid) returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.hw_friends where a = least(x, y) and b = greatest(x, y) and status = 'ok' and rel in ('단짝','연인','가족','약혼','부부'));
+$$;
+create or replace function public.hw_cohab_invite(p_to uuid) returns json language plpgsql volatile security definer set search_path = public as $$
+declare n integer;
+begin
+  if not public.hw_is_user() or not public.hw_can_play() or public.hw_banned() then return json_build_object('ok', false, 'reason', 'login'); end if;
+  if p_to is null or p_to = auth.uid() then return json_build_object('ok', false, 'reason', 'self'); end if;
+  if not public.hw_cohab_rel_ok(auth.uid(), p_to) then return json_build_object('ok', false, 'reason', 'rel'); end if;
+  if exists (select 1 from public.hw_cohab where member = auth.uid() and status = 'ok') then return json_build_object('ok', false, 'reason', 'guest'); end if;
+  if exists (select 1 from public.hw_cohab where owner = auth.uid() and member = p_to) then return json_build_object('ok', false, 'reason', 'dup'); end if;
+  if exists (select 1 from public.hw_cohab where (member = p_to and status = 'ok') or (owner = p_to and status = 'ok')) then return json_build_object('ok', false, 'reason', 'busy'); end if;
+  select count(*) into n from public.hw_cohab where owner = auth.uid();
+  if n >= 3 then return json_build_object('ok', false, 'reason', 'full'); end if;
+  insert into public.hw_cohab (owner, member) values (auth.uid(), p_to);
+  return json_build_object('ok', true);
+end; $$;
+create or replace function public.hw_cohab_answer(p_owner uuid, p_ok boolean) returns json language plpgsql volatile security definer set search_path = public as $$
+declare n integer;
+begin
+  if not exists (select 1 from public.hw_cohab where owner = p_owner and member = auth.uid() and status = 'wait') then return json_build_object('ok', false, 'reason', 'gone'); end if;
+  if not coalesce(p_ok, false) then delete from public.hw_cohab where owner = p_owner and member = auth.uid(); return json_build_object('ok', true, 'joined', false); end if;
+  if exists (select 1 from public.hw_cohab where member = auth.uid() and status = 'ok') or exists (select 1 from public.hw_cohab where owner = auth.uid() and status = 'ok') then return json_build_object('ok', false, 'reason', 'busy'); end if;
+  if not public.hw_cohab_rel_ok(auth.uid(), p_owner) then return json_build_object('ok', false, 'reason', 'rel'); end if;
+  select count(*) into n from public.hw_cohab where owner = p_owner and status = 'ok';
+  if n >= 3 then return json_build_object('ok', false, 'reason', 'full'); end if;
+  update public.hw_cohab set status = 'ok' where owner = p_owner and member = auth.uid();
+  delete from public.hw_cohab where member = auth.uid() and status = 'wait';
+  delete from public.hw_cohab where owner = auth.uid() and status = 'wait';
+  return json_build_object('ok', true, 'joined', true);
+end; $$;
+create or replace function public.hw_cohab_leave(p_other uuid) returns json language plpgsql volatile security definer set search_path = public as $$
+declare n integer;
+begin
+  delete from public.hw_cohab where (owner = auth.uid() and member = p_other) or (owner = p_other and member = auth.uid());
+  get diagnostics n = row_count;
+  return json_build_object('ok', n > 0);
+end; $$;
+create or replace function public.hw_cohab_mine() returns json language sql stable security definer set search_path = public as $$
+  select json_build_object(
+    'home', (select json_build_object('owner', c.owner, 'nick', p.nick) from public.hw_cohab c left join public.hw_profiles p on p.user_id = c.owner where c.member = auth.uid() and c.status = 'ok' limit 1),
+    'house', coalesce((select json_agg(json_build_object('uid', c.member, 'nick', p.nick, 'status', c.status) order by c.created_at) from public.hw_cohab c left join public.hw_profiles p on p.user_id = c.member where c.owner = auth.uid()), '[]'::json),
+    'mates', coalesce((select json_agg(json_build_object('uid', c2.member, 'nick', p.nick) order by c2.created_at) from public.hw_cohab c join public.hw_cohab c2 on c2.owner = c.owner and c2.status = 'ok' and c2.member <> auth.uid() left join public.hw_profiles p on p.user_id = c2.member where c.member = auth.uid() and c.status = 'ok'), '[]'::json),
+    'invites', coalesce((select json_agg(json_build_object('owner', c.owner, 'nick', p.nick) order by c.created_at desc) from public.hw_cohab c left join public.hw_profiles p on p.user_id = c.owner where c.member = auth.uid() and c.status = 'wait'), '[]'::json));
+$$;
+create or replace function public.hw_house_put(p_data jsonb) returns json language plpgsql volatile security definer set search_path = public as $$
+begin
+  if not public.hw_is_user() then return json_build_object('ok', false, 'reason', 'login'); end if;
+  if p_data is null or jsonb_typeof(p_data) <> 'object' or pg_column_size(p_data) > 200000 then return json_build_object('ok', false, 'reason', 'bad'); end if;
+  insert into public.hw_house_pub (owner, data, updated_at) values (auth.uid(), p_data, now())
+  on conflict (owner) do update set data = excluded.data, updated_at = now();
+  return json_build_object('ok', true);
+end; $$;
+create or replace function public.hw_house_get(p_owner uuid) returns json language sql stable security definer set search_path = public as $$
+  select case when p_owner = auth.uid() or exists (select 1 from public.hw_cohab where owner = p_owner and member = auth.uid() and status = 'ok')
+    then (select json_build_object('data', data, 'at', updated_at) from public.hw_house_pub where owner = p_owner) else null end;
+$$;
+revoke execute on function public.hw_cohab_rel_ok(uuid, uuid), public.hw_cohab_invite(uuid), public.hw_cohab_answer(uuid, boolean), public.hw_cohab_leave(uuid),
+  public.hw_cohab_mine(), public.hw_house_put(jsonb), public.hw_house_get(uuid) from public, anon;
+grant execute on function public.hw_cohab_invite(uuid), public.hw_cohab_answer(uuid, boolean), public.hw_cohab_leave(uuid),
+  public.hw_cohab_mine(), public.hw_house_put(jsonb), public.hw_house_get(uuid) to authenticated;
+
+-- =====================================================
 -- 6) 관리자 등록 — Authentication → Users → [Add user] 로 계정을 만든 뒤,
 --    아래 이메일을 그 계정 이메일로 바꿔서 이 한 줄만 다시 실행하세요.
 -- =====================================================

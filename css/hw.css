@@ -1509,3 +1509,21 @@ html.th-xmas .co-item .ph:has(.co-cr){filter:none}
 /* FIG.01(가짜 주간 보스 진행도)을 없앤 자리로 농장 카드를 옮김 — 크리스마스 카드와 겹치지 않게 */
 #lobby .fig.f2{right:42%;top:16%}
 #lobby .fig.f2::before{right:-60px;left:auto;transform:none;transform-origin:left}
+
+/* v19h — 친구 신청 알림창 · 파티 나가기 */
+.hw-frreq{position:fixed;right:20px;bottom:calc(var(--bar,0px) + 80px);z-index:84;width:min(380px,calc(100% - 24px))}
+.hw-frreq[hidden]{display:none}
+.hw-frreq-card{background:var(--paper);box-shadow:0 20px 50px -16px rgba(0,0,0,.5),0 0 0 1px var(--blue);padding:14px 16px;display:flex;flex-direction:column;gap:10px;animation:updIn .3s ease-out}
+.hw-frreq-card>small{color:var(--blue)}
+.hw-frreq-who{display:flex;gap:12px;align-items:center}
+.hw-frreq-av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--blue);color:#fff;font:800 18px var(--serif);flex:none}
+.hw-frreq-who b{display:block;font-size:16px}.hw-frreq-who small{color:var(--ink2);font-size:13px}
+.hw-frreq-acts{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.hw-frreq-acts .grow{flex:1}
+.hw-frreq-more{margin:0;font-size:11px;color:var(--mid)}
+.co-leave{border-color:#b3262d!important;color:#b3262d!important}
+.co-leave:hover{background:#b3262d!important;color:#fff!important}
+@media (max-width:760px){ .hw-frreq{left:10px;right:10px;width:auto;bottom:calc(var(--bar,0px) + 70px)} }
+/* 친구 줄: 버튼이 많으면 이름이 세로로 찌그러지던 문제 — 버튼을 아랫줄로 */
+.hwfr{flex-wrap:wrap}
+.hwfr-who{min-width:110px}
+.hwfr-acts{flex-wrap:wrap;justify-content:flex-end;margin-left:auto}

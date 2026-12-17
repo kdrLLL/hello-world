@@ -674,6 +674,8 @@ html.th-dark .xe-hbtn{color:#c59ea0}
 html.th-dark .co-drop-list li.rare .co-dp{color:#e9e3da}
 html.th-dark .co-drop-list li.rare b{color:#cdc3ac}
 html.th-dark .hw-upd-card{box-shadow:0 20px 50px -16px rgba(158,158,158,.55),0 0 0 1px var(--blue)}
+html.th-dark .hw-frreq-card{box-shadow:0 20px 50px -16px rgba(158,158,158,.5),0 0 0 1px var(--blue)}
+html.th-dark .co-leave{color:#c59ea0!important}
 
 /* ---------------------------------------------------------------
    다크 모드 — 손으로 정한 색 (짙은 남색 바탕 · 밝은 회청색 글자 · 밝은 울트라마린 포인트)

@@ -1203,6 +1203,115 @@ grant insert (lv) on public.hw_profiles to authenticated;
 grant update (lv) on public.hw_profiles to authenticated;
 
 -- =====================================================
+-- 17) 2인 콘텐츠 — 단짝 퀘스트(주간) · 공동의 방 · 교환 일기
+--     (대결 · 요리 · 낚시 · 세공 · 농사 · 2인 스토리는 실시간 연결만 쓰므로 표가 필요 없음)
+-- =====================================================
+create table if not exists public.hw_duo (
+  a uuid not null references auth.users(id) on delete cascade,
+  b uuid not null references auth.users(id) on delete cascade,
+  week text not null default '',
+  prog jsonb not null default '{}'::jsonb,
+  claimed jsonb not null default '{}'::jsonb,
+  room jsonb not null default '{"items":[],"ret":{}}'::jsonb,
+  updated_at timestamptz not null default now(),
+  primary key (a, b), check (a < b)
+);
+alter table public.hw_duo enable row level security;
+drop policy if exists "duo read" on public.hw_duo;
+create policy "duo read" on public.hw_duo for select to authenticated using (auth.uid() in (a, b));
+grant select on public.hw_duo to authenticated;
+create table if not exists public.hw_duo_letters (
+  id bigint generated always as identity primary key,
+  a uuid not null references auth.users(id) on delete cascade,
+  b uuid not null references auth.users(id) on delete cascade,
+  from_id uuid not null references auth.users(id) on delete cascade,
+  body text not null check (char_length(body) between 1 and 300),
+  created_at timestamptz not null default now()
+);
+create index if not exists hw_duo_letters_ab on public.hw_duo_letters(a, b, created_at desc);
+alter table public.hw_duo_letters enable row level security;
+drop policy if exists "duo letters read" on public.hw_duo_letters;
+create policy "duo letters read" on public.hw_duo_letters for select to authenticated using (auth.uid() in (a, b));
+grant select on public.hw_duo_letters to authenticated;
+create or replace function public.hw_duo_week() returns text language sql stable as $$ select to_char((now() at time zone 'Asia/Seoul'), 'IYYY-IW') $$;
+create or replace function public.hw_duo_row(p_other uuid) returns public.hw_duo language plpgsql volatile security definer set search_path = public as $$
+declare x uuid := least(auth.uid(), p_other); y uuid := greatest(auth.uid(), p_other); r public.hw_duo;
+begin
+  if not exists (select 1 from public.hw_friends where a = x and b = y and status = 'ok') then return null; end if;
+  insert into public.hw_duo (a, b, week) values (x, y, public.hw_duo_week()) on conflict (a, b) do nothing;
+  update public.hw_duo set week = public.hw_duo_week(), prog = '{}'::jsonb, claimed = '{}'::jsonb where a = x and b = y and week <> public.hw_duo_week();
+  select * into r from public.hw_duo where a = x and b = y;
+  return r;
+end; $$;
+create or replace function public.hw_duo_get(p_other uuid) returns json language plpgsql volatile security definer set search_path = public as $$
+declare r public.hw_duo;
+begin
+  if not public.hw_is_user() or p_other is null or p_other = auth.uid() then return json_build_object('ok', false, 'reason', 'login'); end if;
+  r := public.hw_duo_row(p_other);
+  if r.a is null then return json_build_object('ok', false, 'reason', 'notfriend'); end if;
+  return json_build_object('ok', true, 'week', r.week, 'prog', r.prog, 'claimed', r.claimed, 'room', r.room, 'at', r.updated_at);
+end; $$;
+-- 퀘스트 진행 (같이 한 일 · 한 번에 1씩 · 항목당 최대 99)
+create or replace function public.hw_duo_bump(p_other uuid, p_key text) returns json language plpgsql volatile security definer set search_path = public as $$
+declare r public.hw_duo; n integer;
+begin
+  if not public.hw_is_user() or p_key not in ('duel','play','raid','letter') then return json_build_object('ok', false, 'reason', 'bad'); end if;
+  r := public.hw_duo_row(p_other);
+  if r.a is null then return json_build_object('ok', false, 'reason', 'notfriend'); end if;
+  n := least(99, coalesce((r.prog ->> p_key)::int, 0) + 1);
+  update public.hw_duo set prog = jsonb_set(prog, array[p_key], to_jsonb(n)), updated_at = now() where a = r.a and b = r.b;
+  return json_build_object('ok', true, 'n', n);
+end; $$;
+-- 보상 받기 (목표를 채웠고 이번 주에 내가 아직 안 받았을 때만 ok)
+create or replace function public.hw_duo_claim(p_other uuid, p_key text, p_need integer) returns json language plpgsql volatile security definer set search_path = public as $$
+declare r public.hw_duo; k text := p_key || ':' || auth.uid()::text;
+begin
+  if not public.hw_is_user() or p_key not in ('duel','play','raid','letter','all') or p_need not between 1 and 20 then return json_build_object('ok', false, 'reason', 'bad'); end if;
+  r := public.hw_duo_row(p_other);
+  if r.a is null then return json_build_object('ok', false, 'reason', 'notfriend'); end if;
+  if r.claimed ? k then return json_build_object('ok', false, 'reason', 'done'); end if;
+  if p_key = 'all' then
+    if (select count(*) from jsonb_object_keys(r.claimed) j where j like '%:' || auth.uid()::text) < 4 then return json_build_object('ok', false, 'reason', 'need'); end if;
+  elsif coalesce((r.prog ->> p_key)::int, 0) < p_need then return json_build_object('ok', false, 'reason', 'need'); end if;
+  update public.hw_duo set claimed = claimed || jsonb_build_object(k, true) where a = r.a and b = r.b;
+  return json_build_object('ok', true);
+end; $$;
+-- 공동의 방 (연인 · 가족 · 약혼 · 부부만 · 내용 2만 자 이하)
+create or replace function public.hw_duo_room_set(p_other uuid, p_room jsonb) returns json language plpgsql volatile security definer set search_path = public as $$
+declare r public.hw_duo; rel text;
+begin
+  if not public.hw_is_user() or p_room is null or length(p_room::text) > 20000 or jsonb_typeof(p_room -> 'items') <> 'array' then return json_build_object('ok', false, 'reason', 'bad'); end if;
+  select f.rel into rel from public.hw_friends f where f.a = least(auth.uid(), p_other) and f.b = greatest(auth.uid(), p_other) and f.status = 'ok';
+  if rel is null or rel not in ('연인','가족','약혼','부부') then return json_build_object('ok', false, 'reason', 'rel'); end if;
+  r := public.hw_duo_row(p_other);
+  update public.hw_duo set room = p_room, updated_at = now() where a = r.a and b = r.b;
+  return json_build_object('ok', true);
+end; $$;
+-- 교환 일기 (300자 · 하루에 친구마다 처음 쓴 일기는 친밀도 +15)
+create table if not exists public.hw_duo_letter_days (a uuid not null, b uuid not null, user_id uuid not null references auth.users(id) on delete cascade, day date not null, primary key (a, b, user_id, day));
+alter table public.hw_duo_letter_days enable row level security;
+create or replace function public.hw_duo_letter(p_to uuid, p_body text) returns json language plpgsql volatile security definer set search_path = public as $$
+declare x uuid := least(auth.uid(), p_to); y uuid := greatest(auth.uid(), p_to); t text := left(btrim(coalesce(p_body, '')), 300); n integer; recent integer;
+begin
+  if not public.hw_is_user() or public.hw_banned() then return json_build_object('ok', false, 'reason', 'login'); end if;
+  if t = '' then return json_build_object('ok', false, 'reason', 'empty'); end if;
+  if not exists (select 1 from public.hw_friends where a = x and b = y and status = 'ok') then return json_build_object('ok', false, 'reason', 'notfriend'); end if;
+  select count(*) into recent from public.hw_duo_letters where a = x and b = y and from_id = auth.uid() and created_at > now() - interval '1 day';
+  if recent >= 20 then return json_build_object('ok', false, 'reason', 'slow'); end if;
+  insert into public.hw_duo_letters (a, b, from_id, body) values (x, y, auth.uid(), t);
+  insert into public.hw_duo_letter_days (a, b, user_id, day) values (x, y, auth.uid(), (now() at time zone 'Asia/Seoul')::date) on conflict do nothing;
+  get diagnostics n = row_count;
+  if n > 0 then update public.hw_friends set aff = aff + 15 where a = x and b = y; end if;
+  return json_build_object('ok', true, 'aff', n > 0);
+end; $$;
+grant execute on function public.hw_duo_get(uuid) to authenticated;
+grant execute on function public.hw_duo_bump(uuid, text) to authenticated;
+grant execute on function public.hw_duo_claim(uuid, text, integer) to authenticated;
+grant execute on function public.hw_duo_room_set(uuid, jsonb) to authenticated;
+grant execute on function public.hw_duo_letter(uuid, text) to authenticated;
+revoke execute on function public.hw_duo_row(uuid) from public, anon, authenticated;
+
+-- =====================================================
 -- 6) 관리자 등록 — Authentication → Users → [Add user] 로 계정을 만든 뒤,
 --    아래 이메일을 그 계정 이메일로 바꿔서 이 한 줄만 다시 실행하세요.
 -- =====================================================

@@ -59,6 +59,32 @@ const COOP=[
   COOP.push({n:`오늘의 보스 · ${COOP[b].n}`,type:'일일 보스',lv:1,size:'1인',min:1,diff:'★★★★',hp:Math.round(COOP[b].hp*1.6),daily:true,base:b,mod:m});
   window.HW_DAILY={base:b,mod:m,day}; })();
 COOP.push({n:'쌍둥이 감시자',type:'듀오 던전',lv:10,size:'2인 전용',min:2,max:2,diff:'★★★',hp:190,duo:true,base:0});
+/* v19 — 스토리 전용 적 (story:true): 관리자 패널 › 스토리 › 에피소드 「전투」에서만 고를 수 있어요. 협동 전투 목록에는 관리자에게만 보여요.
+   art: 그림 번호(0 아르케 · 1 갑각충 · 2 유충 · 3 포식자 · 4 아귀왕) · tint: 색 돌리기(도) · atk: 보스 피해 배율 · pats: 쓰는 패턴 */
+COOP.push(
+ {n:'백화 포자충',type:'스토리 몹',lv:2,size:'1~4인',min:1,diff:'★☆☆',hp:55,story:true,art:2,tint:0,atk:.75,pats:['slam','sweep','spore']},
+ {n:'녹청 갑각 유충',type:'스토리 몹',lv:4,size:'1~4인',min:1,diff:'★☆☆',hp:70,story:true,art:2,tint:110,atk:.8,pats:['slam','sweep','spore']},
+ {n:'유리날개 나방 무리',type:'스토리 몹',lv:6,size:'1~4인',min:1,diff:'★☆☆',hp:75,story:true,art:1,tint:160,atk:.8,pats:['sweep','roar','spore']},
+ {n:'안개 늑대',type:'스토리 몹',lv:8,size:'1~4인',min:1,diff:'★★☆',hp:90,story:true,art:3,tint:30,atk:.9,pats:['slam','sweep','charge']},
+ {n:'폐광 골렘 파편',type:'스토리 몹',lv:10,size:'1~4인',min:1,diff:'★★☆',hp:110,story:true,art:0,tint:-40,sat:.6,atk:.9,pats:['slam','quake','charge']},
+ {n:'심해 빛물고기 떼',type:'스토리 몹',lv:12,size:'1~4인',min:1,diff:'★★☆',hp:95,story:true,art:4,tint:120,atk:.9,pats:['sweep','roar','spore']},
+ {n:'서리 도마뱀',type:'스토리 몹',lv:14,size:'1~4인',min:1,diff:'★★☆',hp:105,story:true,art:3,tint:180,atk:.95,pats:['slam','sweep','roar','charge']},
+ {n:'별똥 반딧불이',type:'스토리 몹',lv:16,size:'1~4인',min:1,diff:'★★☆',hp:90,story:true,art:1,tint:230,sat:1.3,atk:.95,pats:['sweep','roar','regen']},
+ {n:'녹슨 감시병 V-04',type:'스토리 보스',lv:10,size:'1~4인',min:1,diff:'★★★',hp:240,story:true,art:0,tint:200,atk:1,pats:['slam','charge','quake','regen']},
+ {n:'백화 여왕 「모르페」',type:'스토리 보스',lv:14,size:'1~4인',min:1,diff:'★★★',hp:280,story:true,art:1,tint:300,atk:1.05},
+ {n:'안개 협곡의 주인',type:'스토리 보스',lv:18,size:'1~4인',min:1,diff:'★★★',hp:300,story:true,art:3,tint:260,atk:1.1},
+ {n:'심해의 노래꾼',type:'스토리 보스',lv:22,size:'1~4인',min:1,diff:'★★★',hp:320,story:true,art:4,tint:60,atk:1.1,pats:['roar','sweep','spore','quake','regen']},
+ {n:'별을 삼킨 뱀 「우로보스」',type:'스토리 보스',lv:26,size:'1~4인',min:1,diff:'★★★★',hp:360,story:true,art:2,tint:40,sat:1.4,atk:1.15},
+ {n:'잠든 거인 「아틀라스」',type:'스토리 보스',lv:30,size:'1~4인',min:1,diff:'★★★★',hp:400,story:true,art:0,tint:120,atk:1.2},
+ {n:'시드 원형 「제로」',type:'스토리 보스',lv:35,size:'1~4인',min:1,diff:'★★★★★',hp:440,story:true,art:0,tint:0,sat:.2,atk:1.25}
+);
+/* 극한 레이드 — 아주아주 강한 보스 (캐릭터 Lv.30부터 · 보스 피해 ×1.7 · 매 라운드 추가 행동 · 전용 패턴) */
+COOP.push({n:'원초의 백화 「에덴」',type:'극한 레이드',lv:40,size:'1~4인',min:1,diff:'★★★★★★',hp:700,art:1,tint:290,sat:1.5,atk:1.7,extreme:true,minLv:30});
+/* 크리스마스 보스 — 이벤트 기간(한국 날짜)에만 목록에 보여요 */
+COOP.push({n:'눈보라 순록왕 「노엘」',type:'크리스마스 보스',lv:12,size:'1~4인',min:1,diff:'★★★',hp:300,art:3,tint:-15,sat:.5,atk:1,event:'xmas',from:'2026-12-01',until:'2026-12-31'});
+const hwKday=()=>{ const k=new Date(Date.now()+9*3600e3); return k.toISOString().slice(0,10) };
+const hwEvOn=c=>!c||!c.event||((!c.from||hwKday()>=c.from)&&(!c.until||hwKday()<=c.until));
+const hwCoHidden=i=>{ const c=COOP[i]; if(!c) return true; if(c.story) return !(window.HW&&window.HW.isAdmin); return !hwEvOn(c) };
 const NAMES=['리아','노아','세라','카이','루카','미오'];
 const ROLES=['탱커','딜러','서포터'];
 const AR_TABS=[['인물',12],['사건 기록',18],['물고기',20],['광물',14],['작물',16]];
@@ -220,7 +246,7 @@ function renderHeaders(){
         <button class="icon-btn" data-go="custom" aria-label="캐릭터 꾸미기"><svg width="18" height="20" viewBox="0 0 9 10" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M2 0h5v1h1v4H7v1H2V5H1V1h1zM3 3h1v1H3zM5 3h1v1H5zM1 7h7v3H1z" fill-rule="evenodd"/></svg></button><button class="icon-btn" data-hwfwin aria-label="친구 목록" title="친구"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 20C3 16.4 5.7 14 9 14S15 16.4 15 20"/><circle cx="16.6" cy="9" r="2.6"/><path d="M15.8 14.1C18.8 14.3 21 16.6 21 20"/></g></svg></button><button class="icon-btn" data-go="social" aria-label="채팅·친구"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5H20V16H10L5 20V16H4Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 10H16M8 13H13" stroke="currentColor" stroke-width="1.6"/></svg></button><button class="icon-btn" data-go="skillwin" aria-label="스킬창"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3L5 13H11L10 21L19 10H13Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button><button class="icon-btn" data-open="mail" aria-label="우편" data-anno="우편함(공지와 분리). 받지 않은 보상 수 배지"><svg width="20" height="16" viewBox="0 0 20 16" aria-hidden="true"><rect x=".75" y=".75" width="18.5" height="14.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M1 1.5l9 7 9-7" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span class="badge" data-mailbadge></span></button><button class="icon-btn" data-go="char" data-chtab="inv" aria-label="인벤토리">가방</button><button class="icon-btn" data-sndbtn aria-label="사운드 설정">${sndIcon()}</button><button class="icon-btn" data-hwhelp aria-label="도움말" title="도움말">?</button><button class="icon-btn" data-open="settings" aria-label="설정"><span class="gear">⚙</span></button></div>
     </header>`;
   });
-  $('#drawer').innerHTML='<small class="mono">MENU</small>'+navBtns('')+'<button data-open="mail">우편</button><button data-sndbtn>사운드</button><button data-hwhelp>도움말</button><button data-open="settings">설정</button><button data-go="title">타이틀로</button>';
+  $('#drawer').innerHTML='<small class="mono">MENU</small>'+navBtns('')+'<button data-go="char" data-chtab="inv">가방 · 캐릭터</button><button data-hwfwin>친구</button><button data-go="social">채팅</button><button data-go="skillwin">스킬</button><button data-open="mail">우편</button><button data-sndbtn>사운드</button><button data-hwhelp>도움말</button><button data-open="settings">설정</button><button data-go="title">타이틀로</button>';
 }
 
 /* ======================= ROUTER ======================= */
@@ -456,14 +482,14 @@ function craft(kind,i){
   const r=CF_LIST(kind)[i]; if(!r) return; const [name,req]=r; const P=PROF[kind];
   if(P&&P.lv<r[2]) return; if(!canCraft(req)) return;
   Object.entries(req).forEach(([k,v])=>INV[k]-=v);
-  if(kind==='craft'){ let made=name; if(r[2]) FURN[r[2]].n++; else if(hwQable(name)){ ACTS.craft.exp+=12; levelCheck('craft'); hwCraftDice(name); return } else { const ex=/수액$/.test(made)&&window.HW_PX&&window.HW_PX.job&&window.HW_PX.job('연금술사')?1:0; INV[made]=(INV[made]||0)+1+ex; if(ex) toast('연금술사 — 하나 더 만들었어요'); window.HW_PX&&window.HW_PX.gotItems&&window.HW_PX.gotItems({[made]:1}) } ACTS.craft.exp+=12; levelCheck('craft'); toast(`${made} 제작 완료 (+1)`) }
+  if(kind==='craft'){ let made=name; if(r[2]) FURN[r[2]].n++; else if(hwQable(name)){ ACTS.craft.exp+=12; levelCheck('craft'); hwCraftDice(name); window.HW_ev&&window.HW_ev('craft_craft',1,{item:name,gear:1}); return } else { const ex=/수액$/.test(made)&&window.HW_PX&&window.HW_PX.job&&window.HW_PX.job('연금술사')?1:0; INV[made]=(INV[made]||0)+1+ex; if(ex) toast('연금술사 — 하나 더 만들었어요'); window.HW_PX&&window.HW_PX.gotItems&&window.HW_PX.gotItems({[made]:1}) } ACTS.craft.exp+=12; levelCheck('craft'); toast(`${made} 제작 완료 (+1)`) }
   else{
     let got=name;
     if(kind==='jewel'&&!ITEM[name]) got=name==='상급 원석 감정'?(Math.random()<.5?'홍옥 원석':'비취 원석'):(Math.random()<.55?'자수정 원석':'청옥 원석');
     INV[got]=(INV[got]||0)+1; P.exp+=P.lv>=LV_CAP?0:(kind==='cook'?14:16);
     if(P.exp>=100){P.exp-=100;P.lv++;toast(`${P.n} 숙련도 Lv.${P.lv} 달성! 새 레시피가 열렸습니다`)} else toast(`${got} ${kind==='cook'?'요리':'획득'} 완료 (+1)`);
   }
-  SFX('craft'); refreshInvViews(); window.HW_ev&&window.HW_ev('craft_'+kind,1);
+  SFX('craft'); refreshInvViews(); window.HW_ev&&window.HW_ev('craft_'+kind,1,{item:name});
 }
 function eatFood(n){
   const it=ITEM[n]; if(!it?.eat||!(INV[n]>0)) return;
@@ -815,13 +841,16 @@ document.addEventListener('keydown',e=>{
 let coSel=0,party=[{name:'하루 (나)',me:true,role:'딜러',lv:1,ready:false},null,null,null],matchT=null;
 const hwRaidNeed=()=>{ const r=(window.HW&&window.HW.content&&window.HW.content.raid)||HWC.raid||{}; return r.need==null?'3-3':String(r.need) };
 function hwRaidLock(co){
-  const c=COOP[co]; if(!c||!/레이드/.test(c.type)) return '';
+  const c=COOP[co]; if(c&&c.minLv&&(window.HW_PX?window.HW_PX.lv:1)<c.minLv) return `캐릭터 Lv.${c.minLv}부터 도전할 수 있어요`;
+  if(c&&c.event&&!hwEvOn(c)) return '이벤트 기간이 끝났어요';
+  if(!c||!/레이드/.test(c.type)||c.extreme) return '';
   const need=hwRaidNeed(); if(!need) return '';
   const ep=ST_ALL.find(e=>e.id===need); if(!ep||SP.done.includes(need)) return '';
   return `스토리 EP ${need} 「${ep.t}」을(를) 클리어하면 입장할 수 있어요`;
 }
 function renderCoop(){
-  $('#coList').innerHTML=COOP.map((c,i)=>`<button class="co-item" aria-pressed="${i===coSel}" data-co="${i}"><div class="ph"><span>${i+1}</span></div><div><b>${c.n}${hwRaidLock(i)?' <span class="hw-raid-tag">잠김</span>':''}</b><small>${c.type} · Lv.${c.lv}+ · ${c.size} · ${c.diff}</small></div></button>`).join('');
+  if(hwCoHidden(coSel)&&!(()=>{ try{ return STORY_FIGHT }catch(e){ return null } })()) coSel=0;
+  let coN=0; $('#coList').innerHTML=COOP.map((c,i)=>hwCoHidden(i)?'':`<button class="co-item ${c.story?'is-story':''} ${c.extreme?'is-ex':''} ${c.event?'is-ev':''}" aria-pressed="${i===coSel}" data-co="${i}"><div class="ph"><span>${++coN}</span></div><div><b>${c.n}${hwRaidLock(i)?' <span class="hw-raid-tag">잠김</span>':''}${c.story?' <span class="hw-raid-tag st">스토리 전용</span>':''}${c.event?' <span class="hw-raid-tag ev">~'+c.until.slice(5).replace('-','.')+'</span>':''}</b><small>${c.type} · Lv.${c.lv}+ · ${c.size} · ${c.diff}</small></div></button>`).join('');
   const c=COOP[coSel];
   $('#coName').textContent=c.n;
   const rl=hwRaidLock(coSel);
@@ -1314,9 +1343,9 @@ function hitBoss(d,ally,remote){
   if(!remote) d=d*100/Math.max(100,(COOP[coSel]||{}).hp||100);   /* 보스 체력이 클수록 한 번에 깎이는 비율이 줄어듦 */
   if(!remote&&window.HW_COOPNET) window.HW_COOPNET.dmg(d);
   boss=Math.max(0,boss-d); updateBars();
-  if(boss<=0){ stopBattle(); window.HW_COOPNET&&window.HW_COOPNET.won(remote); INV['철광석']+=2; window.HW_ev&&window.HW_ev('battle_win',1,{co:coSel,solo:!party.some(p=>p&&!p.me),t:bTime});
+  if(boss<=0){ stopBattle(); window.HW_COOPNET&&window.HW_COOPNET.won(remote); const L19=hwRollLoot(coSel); window.HW_API.addItems(L19.items); window.HW_API.addGold(L19.gold); window.HW_ev&&window.HW_ev('battle_win',1,{co:coSel,solo:!party.some(p=>p&&!p.me),t:bTime}); if(COOP[coSel]&&COOP[coSel].event) window.HW_ev&&window.HW_ev('xmas_boss',1); if(COOP[coSel]&&COOP[coSel].extreme) window.HW_ev&&window.HW_ev('extreme_win',1);
     addChat({ch:'party',w:(party.find(p=>p&&!p.me)?.name||'SYSTEM'),t:'수고하셨습니다!'});
-    ask(`${COOP[coSel].n} 클리어! (${$('#bTimer').firstChild.textContent}) 보상: 희귀 광석 ×2, 캐릭터 경험치 +${window.HW_PX?window.HW_PX.battleExp(coSel):0}`,()=>window.HW_storyWin&&window.HW_storyWin()||go('coop'),'CO-OP RESULT',true) }
+    hwShowLoot(coSel,L19,window.HW_PX?window.HW_PX.battleExp(coSel):0,$('#bTimer').firstChild.textContent,()=>window.HW_storyWin&&window.HW_storyWin()||go('coop')) }
 }
 
 /* ======================= CHARACTER INFO: 스탯 · 인벤토리 · 캐릭터 이미지 ======================= */
@@ -3056,7 +3085,7 @@ document.addEventListener('click',e=>{
   if(d.artab){ arTab=+d.artab; arSel=0; renderArchive(); return }
   if(d.card){ if('locked' in d) toast('해금 조건: 해당 활동으로 처음 획득 시'); else showDetail(+d.card); return }
   if(d.act){ lifeSel=d.act; renderLife(); return }
-  if(d.co){ coSel=+d.co; renderCoop(); return }
+  if(d.co){ coSel=+d.co; if(hwCoHidden(coSel)) coSel=0; renderCoop(); return }
   if(d.shcat){ shCat=d.shcat; renderShop(); return }
   if(d.buy){ buyI=+d.buy; buyQ=1; open('buy'); return }
   if(d.q){ const L=Math.min(left(SHOP[buyI]),99); buyQ=Math.max(1,Math.min(L,buyQ+(+d.q))); renderBuy(); return }
@@ -3220,7 +3249,7 @@ window.HW_API={
   addItems(o){ Object.entries(o||{}).forEach(([k,v])=>INV[k]=(INV[k]||0)+(+v||0)); window.HW_PX&&window.HW_PX.gotItems&&window.HW_PX.gotItems(o); try{ refreshInvViews() }catch(e){} },
   cast:()=>ST_CAST, invAll:()=>({...INV}), startBattle(co){ coSel=Math.max(0,Math.min(COOP.length-1,+co||0)); go('battle') },
   mails:MAILS, refreshMail(){ renderMailBadge(); if($('#mail').classList.contains('on')) renderMail() },
-  addGold(n){ WALLET.gold=Math.max(0,WALLET.gold+(+n||0)); renderWallet() }, stories:()=>ST_ALL.map(e=>({id:e.id,type:e.type,ch:e.ch,lock:e.chLock,t:e.t})), coopNames:()=>COOP.map(c=>c.n),
+  addGold(n){ WALLET.gold=Math.max(0,WALLET.gold+(+n||0)); renderWallet() }, stories:()=>ST_ALL.map(e=>({id:e.id,type:e.type,ch:e.ch,lock:e.chLock,t:e.t})), coopNames:()=>COOP.map(c=>c.n), coHidden:i=>hwCoHidden(i), evOn:c=>hwEvOn(c), loot:co=>hwLootTable(co),
   farmFig:()=>hwFarmFig(), closeAll:()=>closeAll(), get coSel(){ return coSel }, qName:(b,q)=>hwQName(b,q),
   renderParty:()=>{ try{ renderParty() }catch(e){} try{ renderPartyView() }catch(e){} },
   setCharImg:u=>{ CHARIMG=u||null; window.HW_CHARIMG=CHARIMG; try{ if(u) localStorage.setItem('hw-charimg',u) }catch(e){} try{ renderCiSlot() }catch(e){} window.HW_refreshArt&&window.HW_refreshArt() },
@@ -3285,6 +3314,93 @@ RECIPES.push(['철 단검',{'철광석':3,'목재':1}],['은빛 장검',{'은광
   ['흑요석 도끼',{'흑요석':3,'철광석':3,'목재':2}],['흑요석 갑주',{'흑요석':4,'철광석':4}],['별빛 지팡이',{'별빛 수정':2,'목재':3,'별가루':1}],['백화 로브',{'백화 결정':2,'약초':3,'밧줄':1}],
   ['미스릴 세검',{'미스릴광석':4,'은광석':2}],['미스릴 투구',{'미스릴광석':3,'은광석':1}],['미스릴 흉갑',{'미스릴광석':6,'금광석':2}],['금강석 대검',{'금강석 원석':1,'미스릴광석':4,'금광석':2}]);
 JEWEL.push(['월장석 반지',{'월장석 원석':1,'은광석':2},3],['흑요석 팔찌',{'흑요석':2,'철광석':2},3],['별빛 수정 귀걸이',{'별빛 수정':1,'은광석':1},4],['백화 결정 브로치',{'백화 결정':2,'금광석':1},4],['금강석 목걸이',{'금강석 원석':1,'금광석':2,'별가루':1},5]);
+
+/* ---------- v19 크리스마스 한정 (이벤트 창 › 크리스마스 상점에서 눈꽃 결정으로 교환) ---------- */
+Object.assign(FURN,{'크리스마스 트리':{w:2,h:2,n:0},'눈사람':{w:1,h:1,n:0},'선물 상자 더미':{w:1,h:1,n:0}});
+Object.assign(SPR,{
+ '크리스마스 트리':()=>{ const G1='#1f5a34',G2='#2c7a47',G3='#3f9a5c',R='#d23a3a',Y='#ffd54a',W='#f4f6fb';
+   return Q(11,26,10,6,'#6e3a1c')+Q(11,26,10,1,'#9b5a2e')+Q(12,28,8,1,'#c9a24e')+Q(15,23,2,3,'#4a2a12')
+   +Q(5,17,22,6,G1)+Q(6,17,20,5,G2)+Q(8,12,16,6,G1)+Q(9,12,14,5,G2)+Q(11,8,10,5,G1)+Q(12,8,8,4,G2)+Q(13,4,6,5,G1)+Q(14,4,4,4,G2)
+   +Q(7,18,8,1,G3)+Q(10,13,6,1,G3)+Q(12,9,4,1,G3)+Q(14,5,2,1,G3)
+   +Q(15,0,2,4,Y)+Q(14,1,4,2,Y)+Q(15,1,2,1,'#fff6c2')
+   +[[8,20,R],[20,19,Y],[13,15,R],[18,14,W],[11,21,Y],[23,21,R],[15,11,Y],[17,6,R],[10,16,W],[16,19,W]].map(([x,y,c])=>Q(x,y,2,2,c)).join('')
+   +Q(6,22,20,1,'#c9a24e')+Q(9,16,14,1,'#c9a24e') },
+ '눈사람':()=>{ const W='#f4f6fb',S='#c9d3e6'; return Q(3,9,10,6,W)+Q(2,10,12,4,W)+Q(4,15,8,1,S)+Q(2,13,12,1,S)+Q(5,3,6,6,W)+Q(4,4,8,4,W)+Q(5,8,6,1,S)
+   +Q(4,2,8,1,'#2a2a33')+Q(5,0,6,2,'#2a2a33')+Q(5,1,6,1,'#c0392b')+Q(6,5,1,1,'#2a2a33')+Q(9,5,1,1,'#2a2a33')+Q(8,6,3,1,'#f08a24')
+   +Q(4,8,8,1,'#c0392b')+Q(10,9,2,3,'#c0392b')+Q(7,11,1,1,'#2a2a33')+Q(7,13,1,1,'#2a2a33') },
+ '선물 상자 더미':()=>Q(1,7,8,8,'#c0392b')+Q(1,7,8,1,'#e05a4a')+Q(4,7,2,8,'#ffd54a')+Q(1,10,8,1,'#ffd54a')+Q(3,5,2,2,'#ffd54a')+Q(5,5,2,2,'#ffd54a')
+   +Q(8,9,7,6,'#2c7a47')+Q(8,9,7,1,'#3f9a5c')+Q(11,9,1,6,'#c0392b')+Q(8,11,7,1,'#c0392b')+Q(10,7,2,2,'#c0392b')+Q(12,7,2,2,'#c0392b')
+   +Q(4,1,6,6,'#f4f6fb')+Q(4,1,6,1,'#ffffff')+Q(6,1,2,6,'#4a7bd0')+Q(4,3,6,1,'#4a7bd0')+Q(0,15,16,1,'rgba(0,0,0,.25)')
+});
+Object.assign(ITEM,{
+ '진저 쿠키':{cat:'요리',eat:30,use:'스태미나 +30',d:'사람 모양으로 구운 생강 쿠키. 크리스마스 한정.',price:60},
+ '따뜻한 코코아':{cat:'요리',eat:45,use:'스태미나 +45',d:'마시멜로를 띄운 진한 코코아. 크리스마스 한정.',price:90},
+ '눈꽃 머리핀':{cat:'장비',slot:'acc',st:{luk:3,int:3},d:'녹지 않는 눈꽃 모양 머리핀. 크리스마스 한정.',price:1200}
+});
+/* ---------- v19 보스 희귀 광석 · 보스 재료 장비 ---------- */
+Object.assign(ITEM,{
+ '아르케 핵석':{cat:'재료',d:'수호종 아르케의 등껍질 안쪽에서 자란 광석. 아직 천천히 맥박이 뛰어요.',price:780},
+ '갑각 호박석':{cat:'재료',d:'백화 갑각충의 껍질이 굳어 생긴 노란 광석. 안에 작은 날개가 갇혀 있어요.',price:520},
+ '유충 형광석':{cat:'재료',d:'백화 유충 떼가 지나간 자리에서 나는, 어둠 속에서 초록빛으로 빛나는 광석.',price:380},
+ '포식자 혈석':{cat:'재료',d:'안개 협곡 포식자의 발톱에 박혀 있던 붉은 광석. 만지면 따뜻해요.',price:720},
+ '심연 진주석':{cat:'재료',d:'심연 아귀왕의 미끼 속에서 굳은 진주빛 광석. 깊은 물의 소리가 들려요.',price:880},
+ '쌍성 결정':{cat:'재료',d:'쌍둥이 감시자가 남긴 두 갈래 결정. 혼자서는 빛나지 않아요.',price:640},
+ '원초의 꽃잎석':{cat:'재료',d:'백화의 근원 「에덴」에게서만 나오는 꽃잎 모양 광석. 오르비스-7에서 가장 귀해요.',price:4200},
+ '눈꽃 결정':{cat:'재료',d:'크리스마스 이벤트 전용 재화. 이벤트 창 › 교환소에서 써요. 거래·판매·선물할 수 없어요.',price:0,bound:true},
+ '성야의 눈결정':{cat:'재료',d:'눈보라 순록왕의 뿔에서 떨어진 녹지 않는 눈결정. 크리스마스 한정.',price:900},
+ '심연의 진주 귀걸이':{cat:'장비',slot:'acc',st:{int:5,luk:3},d:'심연 진주석을 깎아 만든 귀걸이. 귀를 대면 물소리가 나요.',price:1900},
+ '아르케 핵 브로치':{cat:'장비',slot:'acc',st:{vit:5,def:4},d:'아르케 핵석이 천천히 맥박치는 브로치.',price:1800},
+ '혈석 반지':{cat:'장비',slot:'acc',st:{str:6,agi:1},d:'포식자 혈석을 박은 붉은 반지.',price:1700},
+ '호박 갑각 팔찌':{cat:'장비',slot:'acc',st:{def:5,vit:2},d:'갑각 호박석 구슬을 꿴 팔찌.',price:1300},
+ '형광 발찌':{cat:'장비',slot:'acc',st:{agi:4,luk:2},d:'유충 형광석이 은은하게 빛나는 발찌.',price:1000},
+ '쌍성 목걸이':{cat:'장비',slot:'acc',st:{agi:4,luk:4},d:'두 개의 결정이 서로를 비추는 목걸이.',price:1600},
+ '눈결정 펜던트':{cat:'장비',slot:'acc',st:{int:4,vit:4},d:'녹지 않는 눈결정을 담은 펜던트. 크리스마스 한정 재료.',price:1800},
+ '원초의 화관':{cat:'장비',slot:'acc',st:{str:4,int:4,vit:4,agi:3,luk:3},d:'원초의 꽃잎석으로 엮은 화관. 극한 레이드의 증표.',price:8000},
+ '혈석 대도':{cat:'장비',slot:'weapon',st:{atk:27,str:3,agi:-1},d:'포식자 혈석을 녹여 벼린 붉은 대도.',price:2600},
+ '아르케 수호갑':{cat:'장비',slot:'body',st:{def:21,vit:4},d:'아르케 핵석을 심장 자리에 박은 갑옷.',price:2900},
+ '심연 작살창':{cat:'장비',slot:'weapon',st:{atk:24,int:4},d:'심연 진주석을 촉에 단 작살창. 마력이 흘러요.',price:2700},
+ '원초의 검':{cat:'장비',slot:'weapon',st:{atk:38,str:2,int:2,agi:2},d:'원초의 꽃잎석으로 만든 검. 휘두르면 하얀 꽃잎이 흩날려요.',price:9500}
+});
+Object.assign(SELL,{'아르케 핵석':390,'갑각 호박석':260,'유충 형광석':190,'포식자 혈석':360,'심연 진주석':440,'쌍성 결정':320,'원초의 꽃잎석':2100,'성야의 눈결정':450});
+RECIPES.push(['혈석 대도',{'포식자 혈석':3,'미스릴광석':2,'석탄':2}],['아르케 수호갑',{'아르케 핵석':3,'미스릴광석':3}],['심연 작살창',{'심연 진주석':3,'은광석':3,'목재':2}],['원초의 검',{'원초의 꽃잎석':2,'금강석 원석':1,'미스릴광석':4}]);
+JEWEL.push(['형광 발찌',{'유충 형광석':2,'은광석':1},3],['호박 갑각 팔찌',{'갑각 호박석':2,'철광석':2},3],['혈석 반지',{'포식자 혈석':2,'금광석':1},4],['아르케 핵 브로치',{'아르케 핵석':2,'금광석':1},4],
+  ['심연의 진주 귀걸이',{'심연 진주석':2,'은광석':2},4],['쌍성 목걸이',{'쌍성 결정':2,'별가루':1},4],['눈결정 펜던트',{'성야의 눈결정':2,'은광석':1},4],['원초의 화관',{'원초의 꽃잎석':1,'금강석 원석':1,'별빛 수정':1},5]);
+
+/* ---------- v19 보스 드랍 — 처치하면 「획득 보상」 창에 무엇이 나왔는지 보여 줌 ----------
+   g: 글라디 [최소,최대] · ore: 꼭 나오는 광석 [이름,최소,최대] · rare: 확률로 나오는 희귀 광석 [이름,확률,최소,최대] */
+const HW_LOOT={
+ '수호종 아르케':{g:[600,900],ore:[['철광석',2,3],['은광석',1,2]],rare:[['아르케 핵석',.45,1,1],['미스릴광석',.3,1,2],['백화 결정',.25,1,1],['금강석 원석',.08,1,1]]},
+ '백화 갑각충 떼':{g:[350,550],ore:[['철광석',2,3],['구리광석',1,2]],rare:[['갑각 호박석',.45,1,2],['흑요석',.3,1,1],['백화 결정',.15,1,1]]},
+ '백화 유충 떼':{g:[250,400],ore:[['철광석',1,2],['석탄',1,2]],rare:[['유충 형광석',.5,1,2],['자수정 원석',.25,1,1],['청옥 원석',.2,1,1]]},
+ '안개 협곡 포식자':{g:[500,750],ore:[['은광석',1,2],['금광석',1,1]],rare:[['포식자 혈석',.45,1,1],['홍옥 원석',.3,1,1],['미스릴광석',.25,1,2]]},
+ '심연 아귀왕':{g:[800,1200],ore:[['금광석',1,2],['은광석',2,2]],rare:[['심연 진주석',.5,1,2],['월장석 원석',.25,1,1],['별빛 수정',.2,1,1],['금강석 원석',.1,1,1]]},
+ '쌍둥이 감시자':{g:[450,650],ore:[['은광석',1,2]],rare:[['쌍성 결정',.55,1,1],['월장석 원석',.2,1,1],['별가루',.4,1,2]]},
+ '원초의 백화 「에덴」':{g:[3000,4500],ore:[['미스릴광석',3,5],['금광석',2,3]],rare:[['원초의 꽃잎석',1,1,2],['금강석 원석',.6,1,2],['별빛 수정',.5,1,2],['월장석 원석',.5,1,2],['백화 결정',.6,1,3]]},
+ '눈보라 순록왕 「노엘」':{g:[400,600],ore:[['은광석',1,2]],rare:[['눈꽃 결정',1,8,14],['성야의 눈결정',.5,1,1],['별가루',.4,1,2]]}
+};
+const HW_LOOT_MOB={g:[80,160],ore:[['철광석',1,2]],rare:[['구리광석',.4,1,2],['자수정 원석',.12,1,1],['청옥 원석',.12,1,1]]};
+const HW_LOOT_SBOSS={g:[300,500],ore:[['은광석',1,2],['철광석',1,2]],rare:[['홍옥 원석',.25,1,1],['비취 원석',.25,1,1],['월장석 원석',.15,1,1],['흑요석',.2,1,1]]};
+const hwRnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+function hwLootTable(co){ const c=COOP[co]||{}; if(c.daily&&COOP[c.base]) return HW_LOOT[COOP[c.base].n]; return HW_LOOT[c.n]||(c.story?(/보스/.test(c.type)?HW_LOOT_SBOSS:HW_LOOT_MOB):HW_LOOT_MOB) }
+function hwRollLoot(co){
+  const T=hwLootTable(co)||HW_LOOT_MOB, items={}, rare={}; const add=(n,q)=>{ if(q>0) items[n]=(items[n]||0)+q };
+  (T.ore||[]).forEach(([n,a,b])=>add(n,hwRnd(a,b)));
+  (T.rare||[]).forEach(([n,p,a,b])=>{ if(Math.random()<p){ add(n,hwRnd(a,b)); if(p<1) rare[n]=p } });
+  return {gold:hwRnd(T.g[0],T.g[1]),items,rare};
+}
+function hwShowLoot(co,L,exp,time,done){
+  const c=COOP[co]||{n:'보스'}; let el=document.getElementById('hwLoot');
+  if(!el){ el=document.createElement('div'); el.id='hwLoot'; el.className='hw-loot'; el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true'); el.setAttribute('aria-labelledby','hwLootH'); document.body.appendChild(el) }
+  const it=Object.entries(L.items);
+  el.innerHTML=`<div class="hw-loot-card"><small class="mono">${c.story?'STORY BATTLE':c.extreme?'EXTREME RAID':'CO-OP'} RESULT${time?' · '+esc(time):''}</small><h2 id="hwLootH" class="serif">${esc(c.n)} 처치!</h2>
+    <div class="hw-loot-sub">획득 보상</div>
+    <div class="hw-loot-grid">${it.map(([n,q],i)=>`<div class="hw-loot-it ${L.rare[n]!=null?'rare':''}" style="animation-delay:${i*90}ms"><div class="ph"><span>IT</span></div><b>${esc(n)}</b><em>×${q}</em>${L.rare[n]!=null?`<i>${L.rare[n]<=.15?'아주 희귀':'희귀'} · ${Math.round(L.rare[n]*100)}%</i>`:''}</div>`).join('')}</div>
+    <div class="hw-loot-sum"><span><span class="coin"></span> ${fmt(L.gold)} 글라디</span>${exp?`<span>캐릭터 경험치 +${exp}</span>`:''}</div>
+    <button class="btn solid" data-lootok>확인</button></div>`;
+  el.hidden=false; document.body.classList.add('hw-lockdlg'); SFX('win');
+  el._done=done; setTimeout(()=>{ const b=el.querySelector('[data-lootok]'); b&&b.focus() },50);
+}
+document.addEventListener('click',e=>{ if(!e.target.closest('[data-lootok]')) return; const el=document.getElementById('hwLoot'); if(!el) return; el.hidden=true; document.body.classList.remove('hw-lockdlg'); const f=el._done; el._done=null; f&&f() });
 
 /* ---------- 장비 품질: 같은 장비라도 품질에 따라 능력치·가격이 다름 ----------
    아이템 이름 뒤에 (고급)/(희귀)/(전설)이 붙은 별도 아이템으로 관리 → 가방·거래·선물에서 그대로 오감 */

@@ -75,6 +75,7 @@ function open(){
 }
 function close(){ W.open=false; render() }
 function giftTo(uid){
+  if(window.HW_GIFT&&window.HW_INVPICK){ const f=(window.HW_FRIENDS&&window.HW_FRIENDS.list()||[]).find(x=>x.uid===uid); window.HW_GIFT.open(uid,(f&&f.nick)||'친구'); return }   /* 친구 창은 그대로 두고 작은 선물 창만 띄움 */
   close(); if(!window.HW_openProfile) return say('선물 창을 열 수 없어요');
   window.HW_openProfile(uid);
   let n=0; const t=setInterval(()=>{ const b=document.querySelector(`#hwProf [data-plgift="${CSS.escape(uid)}"]`); if(b){ clearInterval(t); b.click(); const box=$('#plGiftBox'); box&&box.scrollIntoView({block:'nearest'}) } else if(++n>30) clearInterval(t) },100);

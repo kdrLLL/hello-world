@@ -315,7 +315,10 @@ window.HW_openProfile=openProfile;
 
 /* ---------------- 선물 (받는 사람 우편함으로) ---------------- */
 const GIFT_MSG={self:'나에게는 보낼 수 없어요',nouser:'아직 광장에 온 적 없는 캐릭터예요',bad:'보낼 내용이 올바르지 않아요',limit:'오늘은 선물을 20번 모두 보냈어요',login:'로그인이 필요해요'};
+/* 선물 창: 작은 인벤토리 창(js/invpick.js)에서 아이템을 눌러 담음 — 시간이 지나도 저절로 닫히지 않음 */
 function giftForm(uid,nick){
+  if(window.HW_INVPICK){ window.HW_INVPICK.compose({title:`${nick||'시드'}에게 선물`,sub:'GIFT · 받는 사람의 우편함으로',maxKinds:5,msgMax:80,okLabel:'선물 보내기',againLabel:'한 번 더 보내기',
+      note:'하루 20번까지 · 친구에게 보내면 친밀도 +20~30',onSend:(items,g,m)=>giftCore(uid,items,g,m)}); return }
   const box=$('#plGiftBox'); if(!box) return; const s=API.getState(), own=Object.entries(s.inv||{}).filter(([k,v])=>v>0&&!(API.itemInfo&&API.itemInfo(k).bound)).sort((a,b)=>a[0].localeCompare(b[0],'ko'));
   const opt=`<option value="">아이템 선택</option>${own.map(([k,v])=>`<option value="${esc(k)}">${esc(k)} (보유 ${v})</option>`).join('')}`;
   box.innerHTML=`<form class="pl-gift" data-plgiftform data-uid="${esc(uid)}"><small class="eyebrow">GIFT → ${esc(nick)}</small>
@@ -325,6 +328,20 @@ function giftForm(uid,nick){
     <div class="pl-acts"><small class="pl-mut">받는 사람의 우편함으로 바로 도착해요 · 하루 20번까지</small><button class="btn solid">보내기</button></div></form>`;
   box.querySelector('select').focus();
 }
+async function giftCore(uid,items,g,msg){
+  const s=API.getState();
+  for(const [k,q] of Object.entries(items)){ if(!(q>=1&&q<=999)) return {ok:false,msg:'수량은 1~999개로 정해 주세요'}; if((s.inv[k]||0)<q) return {ok:false,msg:`${k}이(가) 부족해요 (보유 ${s.inv[k]||0})`} }
+  if(g<0||g>100000) return {ok:false,msg:'글라디는 0~100,000까지 보낼 수 있어요'}; if(g>(s.gold||0)) return {ok:false,msg:'글라디가 부족해요'};
+  if(!g&&!Object.keys(items).length) return {ok:false,msg:'보낼 아이템이나 글라디를 골라 주세요'};
+  const neg={}; Object.entries(items).forEach(([k,q])=>neg[k]=-q);
+  API.addItems(neg); if(g) API.addGold(-g);                         /* 먼저 빼 두고, 실패하면 돌려줌 */
+  try{ const r=await rpc('hw_gift_send',{p_to:uid,p_gold:g,p_items:items,p_msg:msg||null});
+    if(!r||!r.ok){ API.addItems(items); if(g) API.addGold(g); return {ok:false,msg:GIFT_MSG[r&&r.reason]||'보낼 수 없어요'} }
+    window.HW_ev('gift',1); setTimeout(()=>window.HW_FRIENDS&&window.HW_FRIENDS.reload&&window.HW_FRIENDS.reload(),800); save();
+    return {ok:true,msg:window.HW_FRIENDS&&window.HW_FRIENDS.rel&&window.HW_FRIENDS.rel(uid)==='friend'?'선물을 보냈어요! 친밀도가 올랐어요 (+20~30 · 같은 친구에게 하루 3번까지)':'선물을 보냈어요! 상대의 우편함에 도착했어요.'} }
+  catch(e){ API.addItems(items); if(g) API.addGold(g); return {ok:false,msg:'실패: '+(e.message||e)} }
+}
+window.HW_GIFT={send:giftCore,open:giftForm};
 async function sendGift(f){
   const uid=f.dataset.uid, s=API.getState(), items={};
   for(let i=0;i<3;i++){ const k=f['i'+i].value, q=Math.floor(+f['q'+i].value||0); if(!k) continue; if(q<1||q>999) return say('수량은 1~999개로 정해 주세요'); items[k]=(items[k]||0)+q }

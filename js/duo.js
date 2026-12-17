@@ -141,13 +141,13 @@ function apply(from,a){
     else { st.turn=other; if(st.cd[other]>0) st.cd[other]-- }
     return push();
   }
-  if(st.k==='cook'){ if(a.a!=='sc'||st.sc[from].length>=3) return; st.sc[from].push(Math.max(0,Math.min(100,Math.round(+a.v||0))));
+  if(st.k==='cook'){ if(a.a!=='sc'||st.sc[from].length>=3||(a.i!=null&&a.i!==st.sc[from].length)) return; st.sc[from].push(Math.max(0,Math.min(100,Math.round(+a.v||0))));
     if(st.sc[st.h].length>=3&&st.sc[st.g].length>=3){ const t=u=>st.sc[u].reduce((x,y)=>x+y,0), th=t(st.h), tg=t(st.g); st.over=true; st.win=th===tg?null:(th>tg?st.h:st.g); L(st,`${st.names[st.h]} ${th}점 · ${st.names[st.g]} ${tg}점`) } return push() }
-  if(st.k==='fishc'){ if(a.a!=='catch'||!st.started||st.left<=0) return; const w=Math.max(0,Math.min(12,+a.w||0)); st.w[from]=Math.round((st.w[from]+w)*10)/10; st.n[from]++; if(st.fish[from].length<5&&a.f) st.fish[from].push(String(a.f).slice(0,10)); L(st,`${nm} · ${a.f} ${w}kg`); return push() }
-  if(st.k==='fishco'){ if(a.a!=='q'||st.cur[from]!=null) return; st.cur[from]=Math.max(0,Math.min(1,+a.v||0));
+  if(st.k==='fishc'){ if(a.a!=='catch'||!st.started||st.left<=0||(a.i!=null&&a.i!==st.n[from])) return; const w=Math.max(0,Math.min(12,+a.w||0)); st.w[from]=Math.round((st.w[from]+w)*10)/10; st.n[from]++; if(st.fish[from].length<5&&a.f) st.fish[from].push(String(a.f).slice(0,10)); L(st,`${nm} · ${a.f} ${w}kg`); return push() }
+  if(st.k==='fishco'){ if(a.a!=='q'||st.cur[from]!=null||(a.i!=null&&a.i!==st.cast)) return; st.cur[from]=Math.max(0,Math.min(1,+a.v||0));
     if(st.cur[st.h]!=null&&st.cur[st.g]!=null){ const q=(st.cur[st.h]+st.cur[st.g])/2, f=q>=.85?FISH_R[rnd(0,FISH_R.length-1)]:q>=.55?FISH_C[rnd(0,FISH_C.length-1)]:null; st.res.push({q:Math.round(q*100),f}); L(st,`${st.cast}번째 · ${f?`${f}${q>=.85?' (귀한 물고기!)':''}`:'놓쳤어요'} · 호흡 ${Math.round(q*100)}`); st.cur={}; st.cast++; if(st.cast>5) st.over=true }
     return push() }
-  if(st.k==='jewel'){ if(a.a!=='q') return; const v=Math.max(0,Math.min(1,+a.v||0));
+  if(st.k==='jewel'){ if(a.a!=='q'||(a.i!=null&&a.i!==(st.phase==='finish'?st.f.length:st.p.length))) return; const v=Math.max(0,Math.min(1,+a.v||0));
     if(st.phase==='polish'&&from===st.h&&st.p.length<3){ st.p.push(v); if(st.p.length>=3){ st.phase='finish'; L(st,`${st.names[st.h]} 연마 완료 — ${st.names[st.g]}님 차례`) } }
     else if(st.phase==='finish'&&from===st.g&&st.f.length<3){ st.f.push(v); if(st.f.length>=3){ const avg=[...st.p,...st.f].reduce((x,y)=>x+y,0)/6; st.qi=avg>=.9?3:avg>=.75?2:avg>=.55?1:0; st.score=Math.round(avg*100); st.phase='done'; st.over=true; L(st,`합작 점수 ${st.score} → ${['일반','고급','희귀','전설'][st.qi]}`) } }
     return push() }
@@ -187,17 +187,25 @@ function reward(st){
 function quest(other,key,force){ if(!key||!online()||!other) return; if(!force&&!(me()<other)) return;   /* 두 사람 중 한쪽만 올려서 두 번 세지 않게 */ rpc('hw_duo_bump',{p_other:other,p_key:key}).catch(()=>{}) }
 
 /* ---------------- 타이밍 바 (요리 · 낚시 · 세공) ---------------- */
-const TM={raf:0,el:null,on:false};
-function stopTiming(){ cancelAnimationFrame(TM.raf); TM.on=false }
-function timing(host,{speed=1,width=16,label='누르기'},cb){
-  stopTiming(); const el=host; if(!el) return;
+/* 타이밍 바 — 판정 차례(key)마다 한 번만 만들고, 화면이 다시 그려져도 같은 막대를 옮겨 붙여 계속 움직이게 함
+   (예전: 방장이 1초마다 상태를 보내면 막대가 처음부터 다시 시작해서 낚시 대회 등에서 누를 수가 없었음) */
+const TM={raf:0,el:null,on:false,key:null,node:null,fired:false,act:null,retry:0};
+function stopTiming(){ cancelAnimationFrame(TM.raf); TM.on=false; clearTimeout(TM.retry) }
+function resetTiming(){ stopTiming(); TM.key=null; TM.node=null; TM.fired=false; TM.act=null }
+function timing(host,{speed=1,width=16,label='누르기'},cb,key){
+  resetTiming(); const el=host; if(!el) return;
   const c=15+Math.random()*70;
-  el.innerHTML=`<div class="duo-tm"><div class="duo-tm-bar"><i class="z" style="left:${c-width/2}%;width:${width}%"></i><i class="p" style="left:${c-width/4}%;width:${width/2}%"></i><b class="n"></b></div><button class="btn solid duo-tm-go" data-duotm>${esc(label)} <kbd>Space</kbd></button></div>`;
+  el.innerHTML=`<div class="duo-tm"><div class="duo-tm-bar"><i class="z" style="left:${c-width/2}%;width:${width}%"></i><i class="p" style="left:${c-width/4}%;width:${width/2}%"></i><b class="n"></b></div><button class="btn solid duo-tm-go" data-duotm>${esc(label)} <kbd>Space</kbd></button><small class="duo-tm-wait" hidden>판정 중…</small></div>`;
+  TM.node=el.firstElementChild; TM.key=key||null;
   const n=el.querySelector('.n'); let x=0,dir=1,last=performance.now(); TM.on=true;
   const step=t=>{ if(!TM.on) return; const dt=Math.min(50,t-last); last=t; x+=dir*dt*.06*speed; if(x>=100){x=100;dir=-1} if(x<=0){x=0;dir=1} n.style.left=x+'%'; TM.raf=requestAnimationFrame(step) };
   TM.raf=requestAnimationFrame(step);
-  TM.fire=()=>{ if(!TM.on) return; stopTiming(); const dist=Math.abs(x-c), q=dist<=width/4?1-dist/(width/4)*.1:dist<=width/2?.9-(dist-width/4)/(width/4)*.4:Math.max(0,.45-(dist-width/2)/40); SFX(q>=.9?'crit':q>=.5?'ok':'miss'); cb(Math.round(q*100)/100) };
+  TM.fire=()=>{ if(!TM.on) return; stopTiming(); TM.fired=true; const dist=Math.abs(x-c), q=dist<=width/4?1-dist/(width/4)*.1:dist<=width/2?.9-(dist-width/4)/(width/4)*.4:Math.max(0,.45-(dist-width/2)/40); SFX(q>=.9?'crit':q>=.5?'ok':'miss');
+    const go=TM.node&&TM.node.querySelector('.duo-tm-go'), w=TM.node&&TM.node.querySelector('.duo-tm-wait'); if(go) go.disabled=true; if(w){ w.hidden=false; w.textContent=`${Math.round(q*100)}점 · 판정 중…` }
+    cb(Math.round(q*100)/100) };
 }
+/* 보낸 판정이 상대(방장)에게 닿지 않았을 때를 대비해 3초마다 같은 판정을 다시 보냄 — 방장은 차례 번호(i)로 중복을 걸러냄 */
+function tmAct(a){ TM.act=a; act(a); clearTimeout(TM.retry); const k=TM.key; const again=()=>{ if(!D.sess||TM.key!==k||!TM.fired||isHost()) return; act(a); TM.retry=setTimeout(again,3000) }; TM.retry=setTimeout(again,3000) }
 document.addEventListener('click',e=>{ if(e.target.closest('[data-duotm]')&&TM.fire) TM.fire() });
 document.addEventListener('keydown',e=>{ if(e.code==='Space'&&TM.on&&$('#hwDuo')&&!$('#hwDuo').hidden&&!/INPUT|TEXTAREA/.test((document.activeElement||{}).tagName)){ e.preventDefault(); TM.fire&&TM.fire() } });
 
@@ -233,7 +241,8 @@ function stories(){ const C=HW.content&&HW.content.duoStory; return (Array.isArr
 function box(){ let el=$('#hwDuo'); if(!el){ el=document.createElement('div'); el.id='hwDuo'; el.className='hwduo'; el.hidden=true; el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true'); document.body.appendChild(el) } return el }
 function render(){
   const el=box();
-  if(D.sess){ el.hidden=false; el.innerHTML=sessHTML(); afterRender(); return }
+  if(D.sess){ const keep=TM.node&&TM.key?TM.node:null; if(keep&&keep.parentNode) keep.parentNode.removeChild(keep); el.hidden=false; el.innerHTML=sessHTML(); afterRender(keep); return }
+  resetTiming();
   if(D.hub.open){ el.hidden=false; el.innerHTML=hubHTML(); return }
   el.hidden=true; el.innerHTML='';
 }
@@ -276,15 +285,22 @@ function sessHTML(){
   const giveup=st.k==='duel'&&!st.over?'<button class="btn sm ghost" data-duoa="giveup">항복</button>':'';
   return `<div class="duo-card">${top}<div class="duo-body">${body}${res}<div class="duo-log">${st.log.slice(-5).map(t=>`<div>${esc(t)}</div>`).join('')}</div>${giveup}</div></div>`;
 }
-function afterRender(){
-  const st=D.sess&&D.sess.st, host=$('#duoTm'); if(!st||!host){ stopTiming(); return }
-  if(TM.on&&TM.host===host) return;
-  const u=me();
-  if(st.k==='cook'){ const i=(st.sc[u]||[]).length; timing(host,{speed:1+i*.4,width:18-i*3,label:['손질!','불 조절!','담기!'][i]},q=>act({a:'sc',v:q*100})) }
-  if(st.k==='fishc'){ timing(host,{speed:1.3+Math.random(),width:16,label:'낚아채기!'},q=>{ const f=FISH_C[rnd(0,FISH_C.length-1)], w=Math.round((.3+q*2.2)*rnd(1,4)*10)/10; act({a:'catch',w:q<.2?0:w,f:q<.2?null:f}); if(q<.2) say('놓쳤어요'); setTimeout(()=>{ TM.host=null; afterRender() },500) }) }
-  if(st.k==='fishco'){ timing(host,{speed:1.4,width:16,label:u===st.h?'미끼 던지기!':'릴 감기!'},q=>act({a:'q',v:q})) }
-  if(st.k==='jewel'){ timing(host,{speed:1.2+(st.phase==='finish'?st.f.length:st.p.length)*.3,width:16,label:st.phase==='polish'?'연마!':'마무리!'},q=>act({a:'q',v:q})) }
-  TM.host=host;
+function tmKey(st,u){
+  if(!st||st.over) return null;
+  if(st.k==='cook'){ const i=(st.sc[u]||[]).length; return i<3?'cook:'+i:null }
+  if(st.k==='fishc') return st.started&&st.left>0?'fishc:'+(st.n[u]||0):null;
+  if(st.k==='fishco') return st.cur[u]==null?'fishco:'+st.cast:null;
+  if(st.k==='jewel'){ if(st.phase==='polish'&&u===st.h&&st.p.length<3) return 'jewel:p:'+st.p.length; if(st.phase==='finish'&&u===st.g&&st.f.length<3) return 'jewel:f:'+st.f.length; return null }
+  return null;
+}
+function afterRender(keep){
+  const st=D.sess&&D.sess.st, host=$('#duoTm'), u=me(), key=tmKey(st,u);
+  if(!st||!host||!key){ resetTiming(); return }
+  if(keep&&TM.key===key){ host.innerHTML=''; host.appendChild(keep); return }        /* 같은 차례 — 움직이던 막대 그대로 */
+  if(st.k==='cook'){ const i=(st.sc[u]||[]).length; timing(host,{speed:1+i*.4,width:18-i*3,label:['손질!','불 조절!','담기!'][i]},q=>tmAct({a:'sc',v:q*100,i}),key) }
+  if(st.k==='fishc'){ const n=st.n[u]||0; timing(host,{speed:1.3+Math.random(),width:16,label:'낚아채기!'},q=>{ const f=FISH_C[rnd(0,FISH_C.length-1)], w=Math.round((.3+q*2.2)*rnd(1,4)*10)/10; if(q<.2) say('놓쳤어요'); tmAct({a:'catch',w:q<.2?0:w,f:q<.2?null:f,i:n}) },key) }
+  if(st.k==='fishco'){ const c=st.cast; timing(host,{speed:1.4,width:16,label:u===st.h?'미끼 던지기!':'릴 감기!'},q=>tmAct({a:'q',v:q,i:c}),key) }
+  if(st.k==='jewel'){ const i=st.phase==='finish'?st.f.length:st.p.length; timing(host,{speed:1.2+i*.3,width:16,label:st.phase==='polish'?'연마!':'마무리!'},q=>tmAct({a:'q',v:q,i}),key) }
 }
 
 /* ---------------- 허브 (같이 하기 창) ---------------- */

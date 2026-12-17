@@ -63,7 +63,7 @@ function renderMarket(){
       ${mine?`<button class="btn sm ghost" data-tncancel="${m.id}">등록 취소</button>`:`<button class="btn sm solid" data-tnbuy="${m.id}" ${poor?'disabled':''}>${poor?'글라디 부족':'구매'}</button>`}</div>` }).join(''):'<span class="mono">해당 분류에 등록된 물품이 없어요. 첫 판매자가 되어 보세요!</span>'}</div></div>
     <aside class="mk-sell">
       <div class="eyebrow">판매 등록</div>
-      ${own.length?`<label class="mono" for="tnItem">아이템</label><select id="tnItem">${own.map(([n,v])=>`<option value="${esc(n)}" ${n===M.sell?'selected':''}>${esc(n)} (보유 ${v})</option>`).join('')}</select>
+      ${own.length&&window.HW_INVPICK?`<button class="btn solid mk-pickbtn" data-tnsellwin>＋ 가방에서 골라 판매 등록</button><p class="mono" style="color:var(--mid);margin:6px 0 0">작은 가방 창이 열려요. 창은 직접 닫기 전까지 그대로 있어요.</p>`:own.length?`<label class="mono" for="tnItem">아이템</label><select id="tnItem">${own.map(([n,v])=>`<option value="${esc(n)}" ${n===M.sell?'selected':''}>${esc(n)} (보유 ${v})</option>`).join('')}</select>
       <div class="mk-f"><div><label class="mono" for="tnQty">수량</label><input id="tnQty" type="number" min="1" max="${Math.min(999,inv()[M.sell]||1)}" value="1"></div>
       <div><label class="mono" for="tnPrice">개당 가격</label><input id="tnPrice" type="number" min="1" max="100000" value="${base}"></div></div>
       <div class="mono" id="tnCalc"></div><button class="btn solid" data-tnreg>등록하기</button>`:'<span class="mono">판매할 아이템이 없어요</span>'}
@@ -75,6 +75,17 @@ function renderMarket(){
   calc();
 }
 function calc(){ const q=+($('#tnQty')||{}).value||0, p=+($('#tnPrice')||{}).value||0, el=$('#tnCalc'); if(el) el.textContent=`판매되면: ${fmt(Math.floor(q*p*(1-FEE)))} 글라디 (수수료 ${fmt(Math.ceil(q*p*FEE))})` }
+async function registerItem(n,q,p){
+  if(!(q>=1&&q<=(inv()[n]||0))) return {ok:false,msg:'수량을 확인해 주세요'};
+  if(!(p>=1)||p*q>100000) return {ok:false,msg:MSG.price};
+  API.addItems({[n]:-q});                                     /* 먼저 보관 — 실패하면 돌려줌 */
+  try{ const r=await rpc('hw_market_list',{p_item:n,p_qty:q,p_price:p});
+    if(!r||!r.ok){ API.addItems({[n]:q}); return {ok:false,msg:MSG[r&&r.reason]||'등록할 수 없어요'} }
+    API.trLog(`거래소 등록 · ${n} ×${q} · 개당 ${fmt(p)} 글라디`); HW.savePlayer&&HW.savePlayer(); loadMarket();
+    return {ok:true,msg:`${n} ×${q} 판매 등록 완료 — 물건은 거래소에 보관돼요`} }
+  catch(e){ API.addItems({[n]:q}); return {ok:false,msg:'실패: '+(e.message||e)} }
+}
+function sellWin(){ window.HW_INVPICK&&window.HW_INVPICK.sell({title:'거래소 판매 등록',sub:'MARKET · 내 가방',fee:FEE,againLabel:'하나 더 등록',note:'총액 100,000 글라디까지 · 20건까지',onSell:registerItem}) }
 async function register(){
   const n=$('#tnItem').value, q=Math.floor(+$('#tnQty').value), p=Math.floor(+$('#tnPrice').value);
   if(!(q>=1&&q<=(inv()[n]||0))) return say('수량을 확인해 주세요');
@@ -126,7 +137,6 @@ function request(uid,nick){
   if(!HW.isOnline(uid)) return say(`${nick}님은 지금 접속 중이 아니에요`);
   T.s=fresh(uid,nick,me()+'-'+Date.now(),'pending');
   send('invite',uid,{nick:myNick()}); say(`${nick}님에게 거래를 신청했어요`); render();
-  const sid=T.s.sid; setTimeout(()=>{ if(T.s&&T.s.sid===sid&&T.s.state==='pending'){ T.s=null; say(`${nick}님이 응답하지 않았어요`); render() } },30000);
 }
 function onMsg(ev,p){
   const s=T.s;
@@ -147,12 +157,12 @@ function popup(){
   let el=$('#hwTrInv'); if(!el){ el=document.createElement('div'); el.id='hwTrInv'; el.className='hw-coinv'; el.setAttribute('role','alertdialog'); document.body.appendChild(el) }
   el.hidden=false; el.innerHTML=`<small class="mono">TRADE REQUEST</small><b>${esc(T.s.nick)}</b><p>님이 1:1 거래를 신청했어요</p><div class="hw-coinv-acts"><button class="btn solid" data-tnacc="1">수락</button><button class="btn ghost" data-tnacc="0">거절</button></div>`;
   window.SFX&&window.SFX('msg');
-  const sid=T.s.sid; setTimeout(()=>{ if(T.s&&T.s.sid===sid&&T.s.state==='incoming'){ T.s=null; hidePopup() } },28000);
 }
 function hidePopup(){ const el=$('#hwTrInv'); if(el) el.hidden=true }
 function answer(ok){
   const s=T.s; hidePopup(); if(!s||s.state!=='incoming') return;
   if(!ok){ send('decline',s.with,{}); T.s=null; return }
+  if(HW.isOnline&&!HW.isOnline(s.with)){ T.s=null; say(`${s.nick}님이 접속을 끊어서 거래를 시작할 수 없어요`); return }
   s.state='open'; send('accept',s.with,{}); openWin();
 }
 function openWin(){ API.closeAll&&API.closeAll(); API.go('trade'); setTimeout(()=>{ const b=document.querySelector('[data-trtab="direct"]'); if(b) b.click(); else render() },30) }
@@ -215,7 +225,7 @@ function render(){ if(!$('#trade')||!$('#trade').classList.contains('on')) retur
 
 document.addEventListener('click',e=>{
   if(HW.editMode||!on()) return;
-  const t=e.target.closest('[data-tncat],[data-tnreload],[data-tnbuy],[data-tncancel],[data-tnreg],[data-tnpick],[data-tnreq],[data-tncx],[data-tnadd],[data-tnrm],[data-tnlock],[data-tnok],[data-tnacc]'); if(!t) return;
+  const t=e.target.closest('[data-tncat],[data-tnreload],[data-tnbuy],[data-tncancel],[data-tnreg],[data-tnsellwin],[data-tnpick],[data-tnreq],[data-tncx],[data-tnadd],[data-tnrm],[data-tnlock],[data-tnok],[data-tnacc]'); if(!t) return;
   const d=t.dataset;
   if(d.tnacc!=null) return answer(d.tnacc==='1');
   if(d.tncat){ M.cat=d.tncat; return renderMarket() }
@@ -223,6 +233,7 @@ document.addEventListener('click',e=>{
   if(d.tnbuy) return buy(+d.tnbuy);
   if(d.tncancel) return cancel(+d.tncancel);
   if('tnreg' in d) return register();
+  if('tnsellwin' in d) return sellWin();
   if(d.tnpick){ T.pick=d.tnpick; return renderDirect() }
   if('tnreq' in d){ const p=window.HW_PEOPLE&&window.HW_PEOPLE.find('').find(x=>x.user_id===T.pick); if(p) request(p.user_id,p.nick||'시드'); return }
   if('tncx' in d){ if(T.s&&T.s.state==='pending'){ send('cancel',T.s.with,{}); T.s=null; render() } else cancelT(); return }

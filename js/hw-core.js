@@ -388,18 +388,19 @@ document.addEventListener('click',e=>{ const b=e.target.closest('[data-maint]');
 /* =====================================================
    게임 스크립트 로드
 ===================================================== */
-const HW_VER='12171728';   /* 새 버전을 올리면 이 값이 바뀌어 브라우저가 예전 파일을 쓰지 않음 */
+const HW_VER='12171811';   /* 새 버전을 올리면 이 값이 바뀌어 브라우저가 예전 파일을 쓰지 않음 */
 function loadScript(src){ return new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=src+(src.includes('?')?'&':'?')+'v='+HW_VER; s.onload=res; s.onerror=()=>rej(new Error(src+' 로드 실패')); document.body.appendChild(s) }) }
 function loadCss(href){ if($(`link[href="${href}"]`)) return; const l=document.createElement('link'); l.rel='stylesheet'; l.href=href; document.head.appendChild(l) }
-/* 크리스마스 테마 — 화면이 그려지기 전에 바로 적용 (설정은 이 브라우저에 저장, 세부 동작은 js/xmas.js) */
+/* 테마(기본 · 다크 · 크리스마스) — 화면이 그려지기 전에 바로 적용 (설정은 이 브라우저에 저장, 세부 동작은 js/theme.js) */
 (function(){
-  let on=false;
+  let c='base';
   try{ const st=JSON.parse(localStorage.getItem('hw_theme_v1')||'{}'), t=st.theme||'auto';
     const k=new Date(Date.now()+9*3600e3), m=k.getUTCMonth()+1, d=k.getUTCDate();
-    on=t==='xmas'||(t==='auto'&&(m===12||(m===1&&d<=6))) }catch(e){}
-  document.documentElement.classList.toggle('th-xmas',on);
-  loadCss('css/xmas.css?v='+HW_VER);
-  loadScript('js/xmas.js').catch(e=>console.warn('[HW] 테마 스크립트 로드 실패',e));
+    c=t!=='auto'?t:(m===12||(m===1&&d<=6))?'xmas':(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'base') }catch(e){}
+  document.documentElement.classList.toggle('th-xmas',c==='xmas');
+  document.documentElement.classList.toggle('th-dark',c==='dark');
+  loadCss('css/theme.css?v='+HW_VER);
+  loadScript('js/theme.js').catch(e=>console.warn('[HW] 테마 스크립트 로드 실패',e));
 })();
 
 /* =====================================================
@@ -808,6 +809,8 @@ async function boot(){
     await loadScript('js/reports.js').catch(e=>console.warn('[HW] 제보 스크립트 로드 실패',e));
     await loadScript('js/dicebattle.js').catch(e=>console.warn('[HW] 다이스 전투 로드 실패',e));
     await loadScript('js/noticepop.js').catch(e=>console.warn('[HW] 공지 알림 스크립트 로드 실패',e));
+    await loadScript('js/invpick.js').catch(e=>console.warn('[HW] 작은 인벤토리 창 로드 실패',e));
+    await loadScript('js/xmasev.js').catch(e=>console.warn('[HW] 크리스마스 이벤트 로드 실패',e));
     await loadScript('js/tutorial.js').catch(e=>console.warn('[HW] 튜토리얼 스크립트 로드 실패',e));
     HW.text.setAll(HW.content.texts);
     observer.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['placeholder','title']});

@@ -50,8 +50,16 @@ const PAT={
   charge:{n:'돌진',d:[34,44],h:'강력! 회피 · 방어 · 시전 차단'},
   spore:{n:'백화 포자',d:[4,6],pois:3,h:'단일 · 중독 3턴 (정화로 해제)'},
   quake:{n:'대지 진동',d:[14,20],all:1,nod:1,p2:1,h:'전체 · 회피 불가 — 방어·철벽·보호막'},
-  regen:{n:'재생',heal:.06,p2:1,h:'보스 체력 6% 회복 — 시전 차단!'}
+  regen:{n:'재생',heal:.06,p2:1,h:'보스 체력 6% 회복 — 시전 차단!'},
+  /* 극한 레이드 전용 (ex) · 크리스마스 보스 전용 (xm) */
+  bloom:{n:'백화 만개',d:[10,14],all:1,pois:3,ex:1,h:'전체 · 중독 3턴 (정화로 해제)'},
+  thorn:{n:'가시 덩굴',d:[16,22],hits:3,ex:1,h:'단일 3연타 · 회피 가능'},
+  doom:{n:'종말의 개화',d:[50,64],all:1,nod:1,p2:1,ex:1,h:'전체 · 회피 불가 · 치명적! — 시전 차단하거나 방어'},
+  blizzard:{n:'눈보라',d:[8,12],all:1,sp:15,xm:1,h:'전체 · SP 감소'},
+  antler:{n:'뿔 돌진',d:[30,40],xm:1,h:'강력! 회피 · 방어 · 시전 차단'}
 };
+/* 이 보스가 쓰는 패턴: pats가 있으면 그것만 · 극한 보스는 전용 패턴 추가 · 크리스마스 보스는 전용 패턴 추가 */
+const patOk=(k,c)=>{ const p=PAT[k]; c=c||{}; if(Array.isArray(c.pats)&&c.pats.length) return c.pats.includes(k); if(p.ex) return !!c.extreme; if(p.xm) return c.event==='xmas'; return true };
 const MODS={rage:{n:'광폭',d:'보스 피해 +20%'},regen:{n:'재생',d:'보스가 매 라운드 체력 2% 회복'},shell:{n:'강철 껍질',d:'보스가 받는 피해 -15%'},spore:{n:'포자 폭풍',d:'백화 포자를 자주 쓰고 중독이 4턴'}};
 
 let S=null, CTX=null;
@@ -109,6 +117,8 @@ function start(co){
   if(CTX.coop.duo) log('듀오 던전 — 상대에게 스킬·수액을 쓰면 「유대」: 그 사람이 받는 다음 피해 50% 감소','sys');
   if(coop) log('같은 라운드에 한 명은 공격, 다른 한 명은 지원 스킬을 쓰면 「합동 기술」 발동','sys');
   if(S.mod) log(`오늘의 변이 · ${MODS[S.mod].n}: ${MODS[S.mod].d}`,'sys');
+  if(CTX.coop.extreme) log('극한 레이드 — 보스 피해 ×1.7 · 매 라운드 추가 행동 · 「종말의 개화」는 반드시 막으세요','sys');
+  if(CTX.coop.event==='xmas') log('크리스마스 보스 — 처치하면 눈꽃 결정을 얻어요','sys');
   if(S.n>1) log(`파티 ${S.n}인 보정 — 보스 체력 ×${([1,1,1.7,2.35,3][S.n]||3)} · 보스 피해 +${(S.n-1)*10}%${S.n>=4?' · 매 라운드 추가 행동':S.n===3?' · 짝수 라운드 추가 행동':''}`,'sys');
   if(coop){ sendHp(); if(window.HW_API.chatTab) window.HW_API.chatTab('party'); log('파티 채팅: Enter를 눌러 대화해요','sys');
     window.HW_IMGNET&&window.HW_IMGNET.imgsOf(Object.keys(S.ally)).then(m=>{ if(!S) return; Object.entries(m).forEach(([u,v])=>{ if(S.ally[u]) S.ally[u].img=v }); render() }) }
@@ -163,9 +173,9 @@ function endMyTurn(){
 /* ---------------- 보스 ---------------- */
 function pickPat(){
   const p2=S.boss<=S.bossMax*.5;
-  const pool=Object.entries(PAT).filter(([,p])=>p2||!p.p2);
+  const pool=Object.entries(PAT).filter(([k,p])=>(p2||!p.p2)&&patOk(k,CTX&&CTX.coop)); if(!pool.length) pool.push(['slam',PAT.slam]);
   const w=pool.map(([k,p])=>(k==='spore'&&S.mod==='spore'?4:k==='regen'?.6:k==='charge'?.9:1)*(p.all?1+.3*((S.n||1)-1):1));
-  let r=Math.random()*w.reduce((a,b)=>a+b,0); for(let i=0;i<pool.length;i++){ if((r-=w[i])<0) return {k:pool[i][0],...pool[i][1]} }
+  w.forEach((x,i)=>{ if(pool[i][0]==='doom') w[i]=1.4 }); let r=Math.random()*w.reduce((a,b)=>a+b,0); for(let i=0;i<pool.length;i++){ if((r-=w[i])<0) return {k:pool[i][0],...pool[i][1]} }
   return {k:'slam',...PAT.slam};
 }
 async function bossTurn(){       /* 파티장(또는 솔로)만 */
@@ -180,7 +190,7 @@ async function bossTurn(){       /* 파티장(또는 솔로)만 */
   const msg={t:'boss',pat:P.k,tgt,face,cancel:S.cancel,round:S.round};
   net(msg); await applyBoss(msg);
   if(!S||!S.active) return;
-  if(S.n>=4||(S.n===3&&S.round%2===0)){   /* 인원이 많으면 추가 행동 (피해 70%) */
+  if(S.n>=4||(S.n===3&&S.round%2===0)||(CTX.coop&&CTX.coop.extreme)){   /* 인원이 많으면 추가 행동 (피해 70%) · 극한 보스는 매 라운드 */
     await sleep(500); const P2=pickPat(); if(!P2.heal){ const ups2=S.order.filter(alive); if(ups2.length){
       const t2=P2.all?'all':ups2[Math.floor(Math.random()*ups2.length)], m2={t:'boss',pat:P2.k,tgt:t2,face:rnd(1,6),cancel:false,round:S.round,weak:1};
       net(m2); await applyBoss(m2); if(!S||!S.active) return } } }
@@ -236,6 +246,7 @@ function hurtMe(P,face){
   if(face===6) d*=1.25;
   if(S.boss<=S.bossMax*.25) d*=1.3;
   if(S.mod==='rage') d*=1.2;
+  d*=(CTX.coop&&CTX.coop.atk)||1;
   d*=(S.dmgMul||1)*(weakHit?.7:1)*(S.bweak>0?.7:1);
   if(!P.nod&&b.dodge){ b.dodge=0; float('me','회피!','gold'); SFX('ok'); return }
   if(b.iron){ b.iron=0; float('me','철벽!','gold'); return }
@@ -544,7 +555,9 @@ function build(){
     </div>
     <div class="tb-side"><div class="tb-order" id="tbOrder"></div><div class="tb-log" id="tbLog"></div></div><div class="tb-bottom"><div class="tb-cards" id="tbCards"></div></div>`;
   ($('#battle')||document.body).appendChild(el); document.body.classList.add('hw-tb-on');
-  el.querySelector('.tb-bg').classList.add('c'+(S.co===5&&window.HW_DAILY?window.HW_DAILY.base:(CTX.coop&&CTX.coop.base!=null?CTX.coop.base:S.co))); el.querySelector('#tbBossFig').style.backgroundImage=cr;
+  const C9=CTX.coop||{}; el.querySelector('.tb-bg').classList.add('c'+(S.co===5&&window.HW_DAILY?window.HW_DAILY.base:(C9.base!=null?C9.base:C9.art!=null?C9.art:S.co)));
+  if(C9.extreme) el.querySelector('.tb-bg').classList.add('cx'); if(C9.event==='xmas') el.querySelector('.tb-bg').classList.add('cxm');
+  const bf=el.querySelector('#tbBossFig'); bf.style.backgroundImage=cr; if(C9.tint||C9.sat!=null) bf.style.filter=`hue-rotate(${C9.tint||0}deg) saturate(${C9.sat!=null?C9.sat:1})${C9.extreme?' drop-shadow(0 0 28px rgba(255,90,140,.55))':''}`;
 }
 let LOG=[];
 function log(t,c){ LOG.push({t,c}); LOG=LOG.slice(-6); const l=$('#tbLog'); if(l) l.innerHTML=LOG.map(x=>`<div class="${x.c||''}">${esc(x.t)}</div>`).join('') }

@@ -84,6 +84,9 @@ const ACH=[
   {id:'yacht',cat:'mini',name:'요트 마스터',d:'요트 다이스 200점 이상',g:200,p:c=>+((c.s.mg||{}).yacht)||0,pts:20,gold:800,title:'요트 마스터'},
   {id:'hardpz',cat:'mini',name:'어려움도 문제없어',d:'스도쿠나 지뢰찾기를 「어려움」으로 클리어',g:1,p:c=>{ const m=c.s.mg||{}; return (m.sudoku&&m.sudoku.hard)||(m.mines&&m.mines.hard)?1:0 },pts:30,gold:1500,title:'퍼즐 장인'},
 
+  {id:'xm_boss',cat:'battle',name:'눈보라를 가르다',d:'크리스마스 보스 「노엘」 처치 (2026 크리스마스 한정)',g:1,p:st('xmas_boss'),pts:20,gold:1000,title:'눈보라를 가른 자',hidden:true},
+  {id:'xm_santa',cat:'me',name:'비밀 산타',d:'비밀 산타 편지 3통 보내기 (2026 크리스마스 한정)',g:3,p:st('xmas_santa'),pts:20,gold:800,title:'비밀 산타',hidden:true},
+  {id:'ex_eden',cat:'battle',name:'원초를 넘어서',d:'극한 레이드 「원초의 백화 에덴」 처치',g:1,p:st('extreme_win'),pts:80,gold:8000,title:'원초를 넘어선 자',hidden:true},
   {id:'legend',cat:'start',name:'HELLO WORLD의 전설',d:'업적 30개 달성',g:30,p:c=>c.doneCount,pts:100,gold:10000,title:'HELLO WORLD의 전설',hidden:true}
 ];
 const TOTAL_PTS=ACH.reduce((a,x)=>a+x.pts,0);

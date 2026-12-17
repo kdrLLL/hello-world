@@ -190,7 +190,7 @@ const ART={
 };
 const AR_ICON={'인물':'fig','사건 기록':'scroll','물고기':'fish','광물':'ore','작물':'veg'};
 const COOP_ICON=['shield','bug','worm','claw','lure','star'];
-const coArt=co=>co===5&&window.HW_DAILY?window.HW_DAILY.base:co;
+const coArt=co=>{ if(co===5&&window.HW_DAILY) return window.HW_DAILY.base; const c=window.HW_API&&window.HW_API.COOP&&window.HW_API.COOP[co]; return c&&c.art!=null?c.art:c&&c.base!=null?c.base:co };
 window.HW_CREATURE=co=>CREATURE[coArt(co)]||golem;
 window.HW_BATTLEBG=co=>HWU(['arena','mine','farm','explore','mine'][coArt(co)]||'arena');
 function artFor(ph){

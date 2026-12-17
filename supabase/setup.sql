@@ -1312,6 +1312,48 @@ grant execute on function public.hw_duo_letter(uuid, text) to authenticated;
 revoke execute on function public.hw_duo_row(uuid) from public, anon, authenticated;
 
 -- =====================================================
+-- 18) 건의 · 버그 제보 — 유저가 보내고, 관리자 패널 「건의·제보」 탭에서 모아 보고 답변
+-- =====================================================
+create table if not exists public.hw_reports (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  nick text,
+  kind text not null default 'bug' check (kind in ('bug','idea','etc')),
+  title text not null check (char_length(title) between 1 and 60),
+  body text not null check (char_length(body) between 1 and 2000),
+  page text, ua text, ver text,
+  status text not null default 'new' check (status in ('new','check','done','hold')),
+  reply text check (reply is null or char_length(reply) <= 1000),
+  replied_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create index if not exists hw_reports_created on public.hw_reports(created_at desc);
+create index if not exists hw_reports_user on public.hw_reports(user_id, created_at desc);
+alter table public.hw_reports enable row level security;
+drop policy if exists "reports read own or admin" on public.hw_reports;
+create policy "reports read own or admin" on public.hw_reports for select to authenticated using (user_id = auth.uid() or public.hw_is_admin());
+drop policy if exists "reports admin update" on public.hw_reports;
+create policy "reports admin update" on public.hw_reports for update to authenticated using (public.hw_is_admin()) with check (public.hw_is_admin());
+drop policy if exists "reports admin delete" on public.hw_reports;
+create policy "reports admin delete" on public.hw_reports for delete to authenticated using (public.hw_is_admin());
+grant select, delete on public.hw_reports to authenticated;
+grant update (status, reply, replied_at) on public.hw_reports to authenticated;
+-- 보내기 (하루 10건까지)
+create or replace function public.hw_report(p_kind text, p_title text, p_body text, p_page text, p_ua text, p_ver text) returns json language plpgsql volatile security definer set search_path = public as $$
+declare t text := left(btrim(coalesce(p_title, '')), 60); b text := left(btrim(coalesce(p_body, '')), 2000); n integer; i bigint;
+begin
+  if not public.hw_is_user() then return json_build_object('ok', false, 'reason', 'login'); end if;
+  if t = '' or b = '' then return json_build_object('ok', false, 'reason', 'empty'); end if;
+  select count(*) into n from public.hw_reports where user_id = auth.uid() and created_at > now() - interval '1 day';
+  if n >= 10 then return json_build_object('ok', false, 'reason', 'slow'); end if;
+  insert into public.hw_reports (user_id, nick, kind, title, body, page, ua, ver)
+    values (auth.uid(), (select nick from public.hw_my_name()), case when p_kind in ('bug','idea','etc') then p_kind else 'etc' end, t, b, left(p_page, 80), left(p_ua, 200), left(p_ver, 20))
+    returning id into i;
+  return json_build_object('ok', true, 'id', i);
+end; $$;
+grant execute on function public.hw_report(text, text, text, text, text, text) to authenticated;
+
+-- =====================================================
 -- 6) 관리자 등록 — Authentication → Users → [Add user] 로 계정을 만든 뒤,
 --    아래 이메일을 그 계정 이메일로 바꿔서 이 한 줄만 다시 실행하세요.
 -- =====================================================

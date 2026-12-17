@@ -1604,6 +1604,58 @@ grant execute on function public.hw_dmg_add(integer, text), public.hw_dmg_top(),
   public.hw_exped_start(bigint), public.hw_exped_rescue(bigint), public.hw_exped_claim(bigint) to authenticated;
 
 -- =====================================================
+-- 22) 단체 원정 시간 단축 — 대원 중 시간 단축(탐사용 랜턴 · 개척탐사대원 직업 · 감각 포인트)이 가장 큰 1명 기준으로 원정 시간이 줄어듦
+--     (최대 60%까지만 줄어듦 · 21번을 먼저 실행해야 해요)
+-- =====================================================
+alter table public.hw_exped_mem add column if not exists cut real not null default 1;
+alter table public.hw_exped add column if not exists eff_mins integer;
+create or replace function public.hw_exped_create(p_zone text, p_mins integer, p_job text, p_cut real) returns json language plpgsql volatile security definer set search_path = public as $$
+declare r json;
+begin
+  r := public.hw_exped_create(p_zone, p_mins, p_job);
+  if (r->>'ok')::boolean then update public.hw_exped_mem set cut = greatest(0.4, least(1, coalesce(p_cut, 1))) where exped_id = (r->>'id')::bigint and user_id = auth.uid(); end if;
+  return r;
+end; $$;
+create or replace function public.hw_exped_join(p_id bigint, p_job text, p_cut real) returns json language plpgsql volatile security definer set search_path = public as $$
+declare r json;
+begin
+  r := public.hw_exped_join(p_id, p_job);
+  if (r->>'ok')::boolean then update public.hw_exped_mem set cut = greatest(0.4, least(1, coalesce(p_cut, 1))) where exped_id = p_id and user_id = auth.uid(); end if;
+  return r;
+end; $$;
+create or replace function public.hw_exped_start(p_id bigint) returns json language plpgsql volatile security definer set search_path = public as $$
+declare e public.hw_exped; n integer; t uuid; c real; m integer;
+begin
+  select * into e from public.hw_exped where id = p_id for update;
+  if e.id is null or e.host <> auth.uid() or e.state <> 'open' then return json_build_object('ok', false, 'reason', 'host'); end if;
+  select count(*), min(cut) into n, c from public.hw_exped_mem where exped_id = p_id;
+  if n < 2 then return json_build_object('ok', false, 'reason', 'few'); end if;
+  m := greatest(1, ceil(e.mins * greatest(0.4, least(1, coalesce(c, 1)))))::int;
+  if random() < 0.6 then select user_id into t from public.hw_exped_mem where exped_id = p_id order by random() limit 1; end if;
+  update public.hw_exped set state = 'run', eff_mins = m, ends_at = now() + make_interval(mins => m),
+    trap_at = case when t is null then null else now() + make_interval(secs => m * 60 * (0.3 + random() * 0.3)) end, trap_uid = t
+  where id = p_id;
+  return json_build_object('ok', true, 'mins', m);
+end; $$;
+create or replace function public.hw_exped_list() returns json language sql stable security definer set search_path = public as $$
+  select coalesce(json_agg(r order by r.mine desc, r.id desc), '[]'::json) from (
+    select e.id, e.zone, e.mins, coalesce(e.eff_mins, e.mins) as eff, e.state, e.ends_at, e.trap_at, e.rescued_by, (e.host = auth.uid()) as host,
+      exists (select 1 from public.hw_exped_mem m where m.exped_id = e.id and m.user_id = auth.uid()) as mine,
+      (e.trap_uid = auth.uid()) as trapped_me,
+      (select m.nick from public.hw_exped_mem m where m.exped_id = e.id and m.user_id = e.trap_uid) as trap_nick,
+      (select min(m.cut) from public.hw_exped_mem m where m.exped_id = e.id) as cut,
+      (select json_agg(json_build_object('nick', m.nick, 'job', m.job, 'me', m.user_id = auth.uid(), 'claimed', m.claimed, 'cut', m.cut) order by m.joined_at)
+         from public.hw_exped_mem m where m.exped_id = e.id) as mem
+    from public.hw_exped e
+    where e.created_at > now() - interval '1 day'
+      and (exists (select 1 from public.hw_exped_mem m where m.exped_id = e.id and m.user_id = auth.uid() and not m.claimed)
+           or (e.state = 'open' and e.created_at > now() - interval '3 hours'))
+    limit 30) r;
+$$;
+revoke execute on function public.hw_exped_create(text, integer, text, real), public.hw_exped_join(bigint, text, real) from public, anon;
+grant execute on function public.hw_exped_create(text, integer, text, real), public.hw_exped_join(bigint, text, real) to authenticated;
+
+-- =====================================================
 -- 6) 관리자 등록 — Authentication → Users → [Add user] 로 계정을 만든 뒤,
 --    아래 이메일을 그 계정 이메일로 바꿔서 이 한 줄만 다시 실행하세요.
 -- =====================================================

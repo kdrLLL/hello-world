@@ -71,6 +71,7 @@ const SETTINGS={
   '조작':[['range','텍스트 속도',50],['seg','진행 키',['클릭','Space','둘 다'],2]],
   '온라인':[['seg','채팅 표시',['끄기','파티만','전체'],2],['seg','파티 초대 받기',['끄기','친구만','모두'],1],['range','채팅 투명도',30],['select','언어',['한국어','English','日本語']]]
 };
+SETTINGS['테마']=[];
 SETTINGS[window.HW&&window.HW.online?'계정':'캐릭터']=[]; /* 캐릭터 이름 · (온라인) 이메일 계정 관리 */
 const CH_TABS=[['all','전체'],['party','파티'],['whisper','귓속말']];
 const CHAT=[
@@ -321,6 +322,7 @@ let setTab=Object.keys(SETTINGS)[0];
 function renderSettings(){
   $('#setTabs').innerHTML=Object.keys(SETTINGS).map(k=>`<button role="tab" aria-selected="${k===setTab}" data-settab="${k}">${k}</button>`).join('');
   if(setTab==='계정'||setTab==='캐릭터'){ $('#setBody').innerHTML=window.HW_accountHTML?window.HW_accountHTML():''; return }
+  if(setTab==='테마'){ $('#setBody').innerHTML=window.HW_XMAS?window.HW_XMAS.settingsHTML():'<p class="mono" style="font-size:12px;color:var(--mid)">테마 설정을 불러오는 중이에요. 잠시 뒤 다시 열어 주세요.</p>'; return }
   if(setTab==='사운드'){ const rg=(k,l)=>`<div class="row"><label for="snd-${k}">${l}</label><input type="range" id="snd-${k}" min="0" max="100" value="${AU[k]}" data-sndv="${k}"><output>${AU[k]}</output></div>`;
     $('#setBody').innerHTML=`<div class="row"><label>배경음 (BGM)</label>${swHTML('bgm','',AU.bgm)}<span></span></div><div class="row"><label>효과음</label>${swHTML('sfx','',AU.sfx)}<span></span></div>${rg('master','마스터 볼륨')}${rg('bv','배경음 볼륨')}${rg('sv','효과음 볼륨')}
       <p class="mono" style="font-size:11px;color:var(--mid);margin:4px 0 0">배경음은 화면에 따라 바뀝니다 (마을 · 스토리 · 전투 · 미니게임). 설정은 이 브라우저에 저장됩니다.</p>`; return }
@@ -2653,7 +2655,7 @@ window.HW_storyLose=()=>{ if(!STORY_FIGHT) return false; go('story'); toast('패
 window.HW_storyLeave=()=>{ if(STORY_FIGHT){ STORY_FIGHT=null; if(stPrevCo!=null){coSel=stPrevCo;stPrevCo=null} } };
 function renderStLobby(){
   const c=stCur(), ch=STORY.find(x=>x.id===(c?.ch||stLastCh()))||STORY[0]; if(!ch) return;
-  const t=$('.lb-title'); if(t) t.innerHTML=`<small>CHAPTER ${pad(ch.id)}</small>${esc(ch.t).replace(' ','<br>')}`;
+  const t=$('.lb-title'); if(t) t.innerHTML=`<small>CHAPTER ${pad(ch.id)}</small>${(s=>{const i=s.indexOf(' '); return i<0?`<span class="lb-t1">${s}</span>`:`<span class="lb-t1">${s.slice(0,i)}</span><br>${s.slice(i+1)}`})(esc(ch.t))}`;
   const q=$('.lb-quote'); if(q) q.textContent=ch.q;
   const sb=$('.lb-sub'); if(sb) sb.innerHTML=c?`— 다음 이야기 · EP ${c.id}<br>「${esc(c.t)}」`:'— 공개된 이야기를 모두 읽었습니다.<br>다음 장을 기다려 주세요.';
   const r=$('.lb-right'); if(r&&!$('#lbStory')) r.insertAdjacentHTML('beforeend',`<button class="lb-story" id="lbStory" data-go="story"><span class="mono">STORY</span><b>이야기 이어 보기</b><i aria-hidden="true">→</i></button>`);

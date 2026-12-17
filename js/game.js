@@ -981,10 +981,47 @@ const TB_DESC={atk:'주사위 1개 × 위력으로 피해. SP를 쓰지 않아�
  ult5:'궁극기 — 보스 예고 기술 차단 · 쿨타임 초기화 · SP 가득.',ult2:'궁극기 — 파티 전체 회복 + 보호막.',breath:'숨을 골라 SP를 주사위 × 3 만큼 회복해요.',
  d_reroll:'턴을 쓰지 않아요. 대상(나 · 파티원 · 전체)의 다음 주사위를 두 번 굴려 더 높은 쪽을 써요.',d_gamble:'주사위 1개 — 최대 눈이면 피해 ×4, 낮은 절반이 나오면 빗나가요.',d_storm:'주사위 6개를 한꺼번에 굴려요. 같은 눈이 2개 이상 나오면 그 눈들의 피해 +50%.',d_fix:'나 · 파티원 · 파티 전체에게 주사위 × 3% (최대 HP 기준, 최대 60%) 만큼 피해를 흡수하는 보호막을 씌워요.'};
 SKILL_DB.forEach(s=>{ if(TB_DESC[s.k]) s.d=TB_DESC[s.k] });
-const DODGE={k:'dodge',n:'회피',cat:'유틸',cd:2,sp:10,d:'민첩 주사위 눈이 10 이상이면 보스의 다음 회피 가능 공격을 피해요. 턴을 써요. ',dOld:'Space. 짧게 몸을 피해 보스의 시전 공격을 피합니다. 항상 장착됩니다.'};
+/* 다이스 스킬 — 공격이 아니라 주사위를 조작하는 스킬 */
+Object.assign(SKILL_DB.find(s=>s.k==='d_reroll'),{cat:'다이스',d:'턴을 쓰지 않아요. 대상(나 · 파티원 · 전체)의 다음 주사위를 두 번 굴려 높은 쪽을 써요.'});
+Object.assign(SKILL_DB.find(s=>s.k==='d_gamble'),{cat:'다이스',dmg:undefined,cd:8,sp:15,d:'턴을 쓰지 않아요. 대상의 다음 주사위 눈이 모두 +3 (최대 눈을 넘을 수 있음).'});
+Object.assign(SKILL_DB.find(s=>s.k==='d_storm'),{cat:'다이스',dmg:undefined,hits:undefined,cd:16,sp:35,d:'대상의 다음 주사위가 모두 최대 눈으로 나와요. 턴 소모.'});
+Object.assign(SKILL_DB.find(s=>s.k==='d_fix'),{cat:'다이스',cd:10,sp:20,d:'대상의 주사위 최소 눈이 2턴 동안 +3 (최대 눈은 넘지 않음). 턴 소모.'});
+/* 세계관에 맞춘 이름 (내부 키는 그대로) */
+const SK_RN={atk:['입력','Input'],smash:['강제 종료','Force Quit'],combo:['삼중 루프','Triple Loop'],pierce:['인터럽트','Interrupt'],fire:['점화 명령','Ignite'],guard:['방화벽','Firewall'],counter:['반사 구문','Reflect'],heal:['수복','Restore'],regen:['자가 복구','Self-Repair'],haste:['오버클럭','Overclock'],
+ ult1:['첫 출력','Hello, World'],whirl:['순회 참격','Iterate'],ice:['동결 창','Freeze'],chain:['연쇄 호출','Chain Call'],poison:['백화 독침','Blight Sting'],iron:['읽기 전용','Read-Only'],fount:['뿌리의 샘','Rootspring'],focus:['디버그 모드','Debug'],medit:['유휴 상태','Idle'],
+ ult3:['낙뢰 판결','Thunder Verdict'],execute:['강제 삭제','rm -rf'],blades:['잔향의 칼바람','Echo Gale'],arcane:['비전 과부하','Overload'],meteor:['붉은 별의 추락','Red Fall'],taunt:['표적 고정','Lock-On'],bulwark:['격리 구역','Sandbox'],revive:['재부팅','Reboot'],purify:['정화 루틴','Sanitize'],
+ timewarp:['시간 되감기','Rollback'],ult4:['세계수 개화','World Tree'],ult5:['정지 명령','Halt'],ult2:['수호종의 결계','Arche Ward'],p_might:['단련','Tempered'],p_luck:['행운의 시드','Lucky Seed'],p_arcane:['마력 순환','Mana Loop'],p_iron:['강인함','Hardened'],p_heal:['응급 패치','Hotfix'],p_breath:['호흡 조절','Throttle'],p_start:['선행 실행','Preload'],
+ breath:['재충전','Recharge'],d_reroll:['다시 던지기','Re-Roll'],d_gamble:['눈금 올리기','Increment'],d_storm:['최댓값 고정','MAX_VALUE'],d_fix:['하한 보정','Floor']};
+Object.entries(SK_RN).forEach(([k,[n,en]])=>{ const s=SKILL_DB.find(x=>x.k===k); if(s){ s.n=n; s.en=en } });
+/* 직업 전용 스킬: 직업 레벨로 해금 · 그 직업일 때만 장착 · 루트 A(Lv 2·5·8) / 루트 B(Lv 3·6·10), 각 루트 마지막은 궁극기 */
+const JOB_RT={}, JOB_SK=[];
+function JS(job,st,R){ R.forEach(([route,rn,list])=>{ (JOB_RT[job]=JOB_RT[job]||[]).push({id:route,n:rn}); list.forEach(([lv,k,n,en,cat,o,d,icon])=>JOB_SK.push({k,n,en,cat,job,jlv:lv,route,st,icon,d,...o,ult:!!o.ult,cd:o.ult?0:(o.cd||8),sp:o.ult?0:(o.sp||15)})) }) }
+JS('검사','str',[['A','잔향검',[[2,'j_sw1','잔향 베기','Echo Slash','공격',{dmg:[4,6],hits:2,sp:15,cd:8},'칼날의 잔향까지 두 번 벱니다.','combo'],[5,'j_sw2','반복 참격','for-loop','공격',{dmg:[3,4],hits:4,sp:25,cd:12},'같은 궤적을 네 번 되풀이해 벱니다.','whirl'],[8,'j_sw3','천 갈래 잔향','Thousand Echoes','궁극기',{dmg:[3,4],hits:8,ult:1,fx:{mark:2}},'여덟 번의 잔향이 보스를 갈라 2라운드 동안 받는 피해 +25%.','blades']]],
+  ['B','종결자',[[3,'j_sw4','결의의 칼끝','Resolve','유틸',{sp:15,cd:12,fx:{buff:['might','guard']}},'다음 공격 피해 1.5배 · 다음 피격 피해 70% 감소.','focus'],[6,'j_sw5','역류 자세','Riposte','방어',{sp:20,cd:12,fx:{buff:['counter','guard']}},'다음 회피 가능 공격을 받아치고, 피해도 줄여요.','counter'],[10,'j_sw6','종결 선언','return 0','궁극기',{dmg:[24,30],ult:1,fx:{exec:[.3,2],cancel:1}},'단 한 번의 베기 — 보스 체력 30% 이하면 피해 2배 · 예고 차단.','execute']]]]);
+JS('마법사','int',[['A','점화 계열',[[2,'j_mg1','발화식','Ignition','공격',{dmg:[6,8],sp:20,cd:8,fx:{burn:3}},'불씨를 새겨 화상 3라운드.','fire'],[5,'j_mg2','화염 순환','Fire Loop','공격',{dmg:[4,5],hits:3,sp:30,cd:12,fx:{burn:3}},'불길을 세 번 돌려 화상 3라운드.','fire'],[8,'j_mg3','적색 거성','Red Giant','궁극기',{dmg:[5,6],hits:5,ult:1,fx:{burn:4}},'붉은 별 다섯 개를 떨어뜨리고 화상 4라운드.','meteor']]],
+  ['B','비전 컴파일',[[3,'j_mg4','마력 재배치','Reallocate','유틸',{sp:10,cd:12,fx:{sp:.15,ult:15}},'파티 전체 SP +15% · 내 궁극기 게이지 +15.','medit'],[6,'j_mg5','비전 사슬','Arcane Chain','공격',{dmg:[3,4],hits:4,sp:30,cd:12,fx:{slow:1,cancel:1}},'사슬로 묶어 둔화 · 예고 차단.','chain'],[10,'j_mg6','세계 재컴파일','Recompile','궁극기',{dmg:[8,10],hits:2,ult:1,fx:{cdr:99,extra:1}},'피해를 주고 내 쿨타임을 모두 초기화, 이번 턴에 한 번 더 행동.','arcane']]]]);
+JS('사수','agi',[['A','연사',[[2,'j_ar1','점사','Burst Fire','공격',{dmg:[2,3],hits:4,sp:15,cd:8},'네 발을 연달아 쏩니다.','pierce'],[5,'j_ar2','관통 탄도','Penetrate','공격',{dmg:[8,10],sp:25,cd:12,fx:{cancel:1}},'방어를 꿰뚫어 예고 차단.','pierce'],[8,'j_ar3','유성우 탄막','Meteor Barrage','궁극기',{dmg:[2,3],hits:10,ult:1},'화살 열 발이 비처럼 쏟아집니다.','meteor']]],
+  ['B','저격',[[3,'j_ar4','약점 표식','Mark Target','유틸',{sp:15,cd:12,fx:{mark:3}},'보스가 3라운드 동안 받는 피해 +25% (파티 전체 적용).','focus'],[6,'j_ar5','정밀 조준','Headshot','공격',{dmg:[14,18],sp:30,cd:16,fx:{crit:1}},'반드시 치명타.','pierce'],[10,'j_ar6','단 한 발','One Shot','궁극기',{dmg:[26,32],ult:1,fx:{crit:1,exec:[.4,1.5]}},'반드시 치명타 · 보스 체력 40% 이하면 피해 1.5배.','pierce']]]]);
+JS('암살자','agi',[['A','백화독',[[2,'j_as1','백화 독날','Blight Edge','공격',{dmg:[4,5],sp:15,cd:8,fx:{poison:4}},'하얀 독을 묻혀 중독 4라운드.','poison'],[5,'j_as2','독소 폭주','Overdose','공격',{dmg:[5,6],hits:2,sp:25,cd:12,fx:{poisonX:2}},'보스가 중독 상태면 피해 2배.','poison'],[8,'j_as3','하얀 장송','White Requiem','궁극기',{dmg:[4,5],hits:4,ult:1,fx:{poison:5,weak:2}},'중독 5라운드 · 보스가 2라운드 동안 주는 피해 -30%.','poison']]],
+  ['B','그림자',[[3,'j_as4','그림자 잠복','Stealth','유틸',{sp:15,cd:12,fx:{buff:['dodge','might']}},'다음 회피 가능 공격을 피하고 다음 공격 피해 1.5배.','haste'],[6,'j_as5','급소 찌르기','Vital Point','공격',{dmg:[10,12],sp:25,cd:12,fx:{crit:1,exec:[.4,2]}},'반드시 치명타 · 보스 체력 40% 이하면 피해 2배.','execute'],[10,'j_as6','소거 처리','Delete','궁극기',{dmg:[12,16],hits:2,ult:1,fx:{exec:[.4,3]}},'보스 체력 40% 이하면 피해 3배.','execute']]]]);
+JS('치유사','int',[['A','수복의 빛',[[2,'j_hl1','수복의 손길','Mend','회복',{heal:40,sp:25,cd:8,tgt:'ally'},'나 또는 파티원 1명을 크게 회복.','heal'],[5,'j_hl2','축복의 비','Blessing Rain','회복',{heal:25,sp:35,cd:12,tgt:'party',fx:{pbuff:['purify']}},'파티 전체 회복 · 중독 해제.','fount'],[8,'j_hl3','원본 복원','Restore Point','궁극기',{heal:60,ult:1,tgt:'party',fx:{revive:1}},'쓰러진 파티원을 일으키고 파티 전체를 크게 회복.','revive']]],
+  ['B','정화',[[3,'j_hl4','정화의 기도','Sanitize','유틸',{sp:20,cd:12,fx:{pbuff:['purify'],cancel:1}},'파티 전체 중독 해제 · 예고 차단.','purify'],[6,'j_hl5','뿌리의 은총','Root Grace','회복',{sp:30,cd:16,fx:{pbuff:['regen']}},'파티 전체 3턴 지속 회복.','fount'],[10,'j_hl6','불가침 성역','Safe Mode','궁극기',{ult:1,fx:{pbuff:['shield','regen','absorb']}},'파티 전체 보호막 · 지속 회복 · 피해 흡수.','bulwark']]]]);
+JS('음유시인','int',[['A','행진곡',[[2,'j_bd1','용기의 서곡','Overture','유틸',{sp:20,cd:12,fx:{pbuff:['might']}},'파티 전체 다음 공격 피해 1.5배.','focus'],[5,'j_bd2','질주의 론도','Rondo','다이스',{sp:25,cd:12,fx:{sp:.2,pbuff:['inc']}},'파티 전체 SP +20% · 다음 주사위 눈 +3.','haste'],[8,'j_bd3','시드의 서사시','Epic of Seeds','궁극기',{ult:1,fx:{pbuff:['might','max'],sp:.3}},'파티 전체 다음 주사위 최대 눈 · 다음 공격 1.5배 · SP +30%.','ult4']]],
+  ['B','불협화음',[[3,'j_bd4','불협화음','Dissonance','공격',{dmg:[3,4],hits:3,sp:20,cd:8,fx:{weak:2}},'보스가 2라운드 동안 주는 피해 -30%.','chain'],[6,'j_bd5','잠의 자장가','Lullaby','유틸',{sp:25,cd:12,fx:{slow:1,cancel:1}},'보스를 재워 둔화 · 예고 차단.','ice'],[10,'j_bd6','침묵의 레퀴엠','Mute','궁극기',{dmg:[6,8],hits:3,ult:1,fx:{cancel:1,weak:3,mark:3}},'예고 차단 · 3라운드 동안 보스 피해 -30% · 받는 피해 +25%.','ult3']]]]);
+JS('점술사','luk',[['A','운명',[[2,'j_fo1','길조','Good Omen','다이스',{sp:10,cd:8,tgt:'ally',all:1,fx:{buff:['inc']}},'턴을 쓰지 않아요. 대상의 다음 주사위 눈 +3.','d_gamble'],[5,'j_fo2','운명 재배열','Shuffle','다이스',{sp:20,cd:12,fx:{pbuff:['adv']}},'턴을 쓰지 않아요. 파티 전체 다음 주사위를 두 번 굴려 높은 쪽.','d_reroll'],[8,'j_fo3','운명의 수레바퀴','Wheel of Fate','궁극기',{dmg:[5,6],hits:4,ult:1,fx:{crit:1,pbuff:['max']}},'모두 치명타 · 파티 전체 다음 주사위 최대 눈.','d_storm']]],
+  ['B','예지',[[3,'j_fo4','예지몽','Precognition','유틸',{sp:20,cd:12,fx:{pbuff:['dodge']}},'파티 전체 다음 회피 가능 공격 회피.','dodge'],[6,'j_fo5','별의 경고','Star Warning','방어',{sp:25,cd:12,fx:{cancel:1,pbuff:['guard']}},'예고 차단 · 파티 전체 방화벽.','guard'],[10,'j_fo6','별자리 강림','Constellation','궁극기',{ult:1,fx:{pbuff:['floor','absorb'],mark:3}},'파티 전체 최소 눈 +3 (2턴) · 피해 흡수 · 보스 받는 피해 +25%.','d_fix']]]]);
+JS('수호기사','vit',[['A','수호',[[2,'j_gk1','수호의 맹세','Oath','방어',{sp:15,cd:8,tgt:'ally',fx:{buff:['guard','absorb']}},'나 또는 파티원 1명 — 방화벽 + 피해 흡수.','guard'],[5,'j_gk2','도발의 함성','Provoke','방어',{sp:20,cd:12,fx:{taunt:1,buff:['iron']}},'보스를 끌어당기고 다음 공격을 완전히 막아요.','taunt'],[8,'j_gk3','불굴의 성채','Bastion','궁극기',{ult:1,fx:{pbuff:['shield','guard'],taunt:1}},'파티 전체 보호막 + 방화벽 · 표적 고정.','ult2']]],
+  ['B','응징',[[3,'j_gk4','방패 강타','Shield Bash','공격',{dmg:[6,8],sp:15,cd:8,fx:{slow:1}},'방패로 내리쳐 둔화.','smash'],[6,'j_gk5','응징 태세','Retribution','방어',{sp:20,cd:12,fx:{buff:['counter','guard']}},'받아칠 준비 · 피해 감소.','counter'],[10,'j_gk6','심판의 방패','Aegis Verdict','궁극기',{dmg:[10,12],hits:2,ult:1,fx:{cancel:1,weak:3}},'예고 차단 · 보스가 3라운드 동안 주는 피해 -30%.','ult2']]]]);
+JS('방패병','vit',[['A','철벽',[[2,'j_sh1','방패 대열','Shield Wall','방어',{sp:20,cd:12,fx:{pbuff:['guard']}},'파티 전체 방화벽.','guard'],[5,'j_sh2','강철 의지','Iron Will','방어',{sp:20,cd:12,fx:{buff:['iron','absorb']}},'다음 공격을 막고 피해 흡수 보호막.','iron'],[8,'j_sh3','난공불락','Impregnable','궁극기',{ult:1,fx:{pbuff:['shield','absorb']}},'파티 전체 보호막 + 피해 흡수.','bulwark']]],
+  ['B','돌격',[[3,'j_sh4','방패 돌진','Charge','공격',{dmg:[5,7],sp:15,cd:8,fx:{cancel:1}},'몸으로 부딪쳐 예고 차단.','smash'],[6,'j_sh5','지각 붕괴','Quake','공격',{dmg:[4,6],hits:3,sp:25,cd:12,fx:{slow:1}},'땅을 세 번 내려찍어 둔화.','whirl'],[10,'j_sh6','거인의 일격','Titan Fall','궁극기',{dmg:[26,32],ult:1,fx:{weak:3}},'보스가 3라운드 동안 주는 피해 -30%.','smash']]]]);
+JS('성기사','str',[['A','신성',[[2,'j_pl1','성흔 일격','Holy Strike','공격',{dmg:[6,8],sp:15,cd:8,fx:{selfHeal:.1}},'피해를 주고 내 HP 10% 회복.','smash'],[5,'j_pl2','가호','Benediction','회복',{heal:30,sp:25,cd:12,tgt:'ally',fx:{buff:['guard']}},'대상 회복 + 방화벽.','heal'],[8,'j_pl3','천상의 심판','Judgement','궁극기',{dmg:[5,6],hits:4,heal:30,tgt:'party',ult:1},'네 번 내리치고 파티 전체 회복.','ult3']]],
+  ['B','헌신',[[3,'j_pl4','헌신의 방패','Devotion','방어',{sp:15,cd:8,tgt:'ally',fx:{buff:['absorb'],taunt:1}},'대상에게 피해 흡수 · 보스는 나를 노림.','guard'],[6,'j_pl5','빛의 방벽','Light Barrier','방어',{sp:30,cd:16,fx:{pbuff:['absorb']}},'파티 전체 피해 흡수 보호막.','bulwark'],[10,'j_pl6','기적의 부활','Miracle','궁극기',{heal:50,ult:1,tgt:'party',fx:{revive:1,pbuff:['shield']}},'쓰러진 파티원 부활 · 파티 전체 회복 · 보호막.','revive']]]]);
+SKILL_DB.push(...JOB_SK);
+window.HW_JOBSK={list:JOB_SK,routes:JOB_RT};
+const DODGE={k:'dodge',n:'회피 연산',en:'Evade',cat:'유틸',cd:2,sp:10,d:'민첩 주사위 눈이 10 이상이면 보스의 다음 회피 가능 공격을 피해요. 턴을 써요. ',dOld:'Space. 짧게 몸을 피해 보스의 시전 공격을 피합니다. 항상 장착됩니다.'};
 let LOADOUT=['atk','smash','heal','ult1'];
 const SKLV=Object.fromEntries(SKILL_DB.map(s=>[s.k,1])); let SKP=8;
-const skIcon=(k,cls='')=>`<svg class="ski ${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${SKICON[k]}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const skIcon=(k,cls='')=>`<svg class="ski ${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${SKICON[k]||SKICON[(SKILL_DB.find(x=>x.k===k)||{}).icon]||SKICON.atk}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const skDef=k=>k==='dodge'?DODGE:SKILL_DB.find(s=>s.k===k);
 const lvMul=k=>1+(SKLV[k]-1)*.12, cdMul=k=>1-(SKLV[k]-1)*.06;
 
@@ -1187,7 +1224,37 @@ function skyHTML(){
       <span class="sn-c">${skIcon(k)}</span>${eq>=0?`<em class="sn-eq">${eq+1}</em>`:''}<span class="sn-l">${s.n}${st==='on'?` <i>${SKLV[k]}</i>`:''}</span></button>`}).join('');
   return `<svg class="sky-svg" viewBox="0 0 ${W} ${H}" aria-hidden="true">${g}</svg>${nodes}`;
 }
-function renderSkillWin(){
+let jskSel=null;
+/* 직업 스킬: 지금 스킬 트리와 같은 별자리 디자인의 원형 트리 — 가운데 직업, 왼쪽 루트 A · 오른쪽 루트 B, 바깥 고리로 갈수록 높은 직업 레벨 */
+function jobSkPanel(){
+  const host=document.getElementById('skList'); if(!host) return; let el=document.getElementById('jskPanel');
+  if(!el){ host.insertAdjacentHTML('afterend','<div id="jskPanel" class="jsk"></div>'); el=document.getElementById('jskPanel') }
+  const J=window.HW_PX&&window.HW_PX.jobs?window.HW_PX.jobs():{c:null,clv:1};
+  if(!J.c){ el.innerHTML='<div class="jsk-h"><small class="eyebrow">JOB SKILLS · 직업 스킬</small><b>직업을 고르면 직업 전용 스킬 트리가 열려요</b><button class="btn sm" data-go="char">직업 고르기</button></div>'; return }
+  const L=JOB_SK.filter(s=>s.job===J.c), rts=JOB_RT[J.c]||[];
+  if(!jskSel||!L.some(s=>s.k===jskSel)) jskSel=L[0].k;
+  const W=1000,H=600,cx=500,cy=300, RR=[0,150,218,282];
+  const pos=s=>{ const i=L.filter(x=>x.route===s.route).indexOf(s), side=s.route==='A'?-1:1, a=(side<0?180:0)+side*(-30+i*30)*-1;   /* 루트마다 부채꼴로 바깥으로 */
+    const r=RR[i+1], rad=a*Math.PI/180; return [cx+r*Math.cos(rad), cy-r*Math.sin(rad)] };
+  let g='';
+  for(let r=1;r<=3;r++) g+=`<circle cx="${cx}" cy="${cy}" r="${RR[r]}" class="orb ${r===3?'':'dash'}"/>`;
+  for(let a=0;a<360;a+=30){ const x=cx+300*Math.cos(a*Math.PI/180), y=cy-300*Math.sin(a*Math.PI/180); g+=`<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" class="ray"/>` }
+  let seed=11; const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647; for(let i=0;i<40;i++) g+=`<circle cx="${(rnd()*W).toFixed(1)}" cy="${(rnd()*H).toFixed(1)}" r="${(rnd()*1.1+.3).toFixed(2)}" class="star"/>`;
+  ['A','B'].forEach(R=>{ let [px,py]=[cx,cy]; L.filter(s=>s.route===R).forEach(s=>{ const [x,y]=pos(s), on=J.clv>=s.jlv; g+=`<line x1="${px.toFixed(1)}" y1="${py.toFixed(1)}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" class="lnk ${on?'on':''}"/>`; [px,py]=[x,y] }) });
+  const nodes=L.map(s=>{ const [x,y]=pos(s), on=J.clv>=s.jlv, eq=LOADOUT.indexOf(s.k);
+    return `<button class="sn ${on?'on':'lock'} ${s.ult?'u':''} ${jskSel===s.k?'sel':''}" data-jsksel="${s.k}" style="left:${(x/W*100).toFixed(2)}%;top:${(y/H*100).toFixed(2)}%" aria-pressed="${jskSel===s.k}"><span class="sn-c">${skIcon(s.k)}</span>${eq>=0?`<em class="sn-eq">${eq===3?'궁':eq+1}</em>`:''}<span class="sn-l">${s.n}${on?'':` <i>Lv.${s.jlv}</i>`}</span></button>` }).join('');
+  const lab=rts.map(R=>{ const x=R.id==='A'?cx-330:cx+330; return `<div class="jsk-rl ${R.id}" style="left:${(x/W*100).toFixed(1)}%"><em>ROUTE ${R.id}</em><b>${R.n}</b></div>` }).join('');
+  const s=L.find(x=>x.k===jskSel), ok=J.clv>=s.jlv, eq=LOADOUT.indexOf(s.k), STN={str:'근력',int:'지능',vit:'체력',agi:'민첩',luk:'행운'}, DV=Math.round((STAT[s.st]||0)+((eqBonus()[s.st])||0));
+  const rows=[['주사위',`${STN[s.st]} ${DV} → ${1+DV} ~ ${6+DV}`],s.dmg?['위력',`주사위 × ${((s.dmg[0]+s.dmg[1])/2/4).toFixed(1)}${s.hits>1?` · ${s.hits}번`:''}`]:null,s.heal?['회복',`주사위 × ${(s.heal/10).toFixed(1)}%${s.tgt==='party'?' · 파티 전체':s.tgt==='ally'?' · 대상 1명':''}`]:null,
+    ['쿨타임',s.ult?'궁극기 게이지 100%':`${Math.ceil(s.cd/4)}턴`],['SP 소모',s.ult?'—':s.sp],['해금',`${J.c} Lv.${s.jlv}${ok?' ✓':''}`]].filter(Boolean);
+  el.innerHTML=`<div class="jsk-h"><small class="eyebrow">JOB SKILLS · ${J.c} Lv.${J.clv}</small><b>직업 전용 스킬</b><span class="mono">직업 레벨이 오르면 바깥 고리가 열려요 · ${J.c}일 때만 쓸 수 있어요</span></div>
+   <div class="jsk-body"><div class="sky jsky"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${g}</svg>${lab}
+     <div class="jsk-core" style="left:50%;top:50%"><small>JOB</small><b>${J.c}</b><i>Lv.${J.clv}</i></div>${nodes}</div>
+   <aside class="jsk-det"><small class="eyebrow">ROUTE ${s.route} · ${(rts.find(R=>R.id===s.route)||{}).n||''}</small><h3>${s.n}</h3><em class="jsk-en">${s.en} · ${s.cat}</em><p>${s.d}</p>
+     <dl>${rows.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>
+     ${ok?(s.ult?`<button class="btn ${eq===3?'solid':''}" data-jskeq="${s.k}" data-ult="1">${eq===3?'궁극기 칸에 장착됨':'궁극기 칸에 장착'}</button>`:`<div class="jsk-eq"><span class="mono">슬롯 →</span>${[0,1,2].map(i=>`<button class="btn sm ${LOADOUT[i]===s.k?'solid':''}" data-jskeq="${s.k}" data-sl="${i}">${i+1}</button>`).join('')}</div>`):`<p class="jsk-lock">${J.c} 직업 레벨 ${s.jlv}에서 열려요</p>`}</aside></div>`;
+}
+function renderSkillWin(){ setTimeout(jobSkPanel,0);
   $('#skCats').innerHTML='';
   $('#skPts').textContent=SKP;
   $('#skList').innerHTML=skyHTML()+`<div class="sky-pts"><b>${SKP}</b><span>SKILL POINTS AVAILABLE · 스킬 포인트 — 캐릭터 레벨이 오를 때마다 +1</span><i style="width:${Math.min(100,SKP/15*100)}%"></i></div>
@@ -2981,6 +3048,8 @@ document.addEventListener('click',e=>{
   if(t.id==='skReset'){ resetTree(); return }
   if(d.sksel){ skSel=d.sksel; renderSkillWin(); return }
   if(d.skup){ const c=upCost(d.skup); if(SKP>=c&&SKLV[d.skup]<5){SKP-=c;SPENT[d.skup]=(SPENT[d.skup]||0)+c;SKLV[d.skup]++;toast(`${skDef(d.skup).n} Lv.${SKLV[d.skup]} (−${c}P)`)} renderSkillWin(); return }
+  if(d.jsksel){ jskSel=d.jsksel; jobSkPanel(); return }
+  if(d.jskeq){ const s=skDef(d.jskeq), J=window.HW_PX&&window.HW_PX.jobs?window.HW_PX.jobs():{}; if(!s||J.c!==s.job||(J.clv||1)<s.jlv) return toast('직업과 직업 레벨이 맞아야 해요'); if(d.ult) LOADOUT[3]=s.k; else { const i=+d.sl, prev=LOADOUT.indexOf(s.k); if(prev>=0&&prev!==i) LOADOUT[prev]=LOADOUT[i]; LOADOUT[i]=s.k } toast(`${s.n} 장착 — 다음 전투부터 적용`); renderSkillWin(); return }
   if(d.skeq){ if(!learned(d.skeq)) return toast('먼저 스킬을 배워야 합니다'); if(skDef(d.skeq).passive) return toast('패시브는 장착하지 않아도 항상 적용돼요'); if(d.ult) LOADOUT[3]=d.skeq; else { const i=+d.sl, prev=LOADOUT.indexOf(d.skeq); if(prev>=0&&prev!==i) LOADOUT[prev]=LOADOUT[i]; LOADOUT[i]=d.skeq } toast(`${skDef(d.skeq).n} 장착 — 다음 전투부터 적용`); renderSkillWin(); return }
   if(d.confirm){ ask(d.confirm==='title'?'타이틀로 돌아갑니다. 진행 중인 전투는 포기 처리됩니다.':'전투를 포기하고 협동 전투 화면으로 돌아갑니다. 보상은 받을 수 없습니다.',()=>go(d.confirm)); return }
   if(t.id==='cfOk'){ const fn=pending; pending=null; close(); fn&&fn(); return }

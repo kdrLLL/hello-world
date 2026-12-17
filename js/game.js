@@ -1268,7 +1268,7 @@ function renderSkillWin(){ setTimeout(jobSkPanel,0);
     ...(lv>=1&&lv<5&&!s.passive&&(s.dmg||s.heal)?[['다음 레벨',`Lv.${lv+1} — 위력·회복 +12% (포인트 ${upCost(s.k)})`]]:lv>=1&&lv<5&&s.passive?[['다음 레벨',`Lv.${lv+1} (포인트 ${upCost(s.k)})`]]:lv===0?[['배우면',`Lv.1 효과가 바로 적용돼요`]]:[]),
     ...(s.passive?[['종류','패시브 · 항상 적용']]:[['쿨타임',s.ult?'게이지 100%':`${Math.ceil(s.cd/4)}턴`],['SP 소모',s.sp||'—']]),['선행 스킬',t.req?`${skDef(t.req).n}${learned(t.req)?' ✓':' (미습득)'}`:'없음']].filter(Boolean);
   const act=!lv?`<button class="btn solid" data-sklearn="${s.k}" ${canLearn(s.k)&&SKP>=learnCost(s.k)?'':'disabled'}>${canLearn(s.k)?(SKP>=learnCost(s.k)?`배우기 (포인트 ${learnCost(s.k)})`:`포인트 부족 (${learnCost(s.k)} 필요)`):'선행 스킬 필요'}</button>`
-    :`<button class="btn solid" data-skup="${s.k}" ${lv>=5||SKP<upCost(s.k)?'disabled':''}>${lv>=5?'최대 레벨':`레벨 업 (포인트 ${upCost(s.k)})`}</button>
+    :`<button class="btn solid" data-skup="${s.k}" ${lv>=5||SKP<upCost(s.k)?'disabled':''}>${lv>=5?'최대 레벨':`레벨 업 (포인트 ${upCost(s.k)})`}</button><button class="btn ghost" data-skdown="${s.k}" ${skDownWhy(s.k)?`disabled title="${skDownWhy(s.k)}"`:''}>${lv===1?'잊기':'레벨 다운'} (+${skDownCost(s.k)}P)</button>
       ${s.passive?'<span class="mono">패시브 — 배워 두면 전투에서 항상 적용돼요 (장착 필요 없음)</span>':s.ult?`<button class="btn" data-skeq="${s.k}" data-ult="1" ${LOADOUT[3]===s.k?'disabled':''}>${LOADOUT[3]===s.k?'장착 중':'궁극기 슬롯에 장착'}</button>`
         :`<span class="mono">슬롯 →</span>${[0,1,2].map(i=>`<button class="btn sm ${LOADOUT[i]===s.k?'solid':''}" data-skeq="${s.k}" data-sl="${i}">${i+1}</button>`).join('')}`}`;
   $('#skDet').innerHTML=`<div class="sk-hero ${s.ult?'u':''} ${lv?'':'off'}" style="--bc:${BRANCH[t.b][1]}">${skIcon(s.k)}</div>
@@ -1288,6 +1288,14 @@ function drawTreeLines(){ return;
     return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${on?BRANCH[t.b][1]:av?'#9fb2ff':'#c9d0e8'}" stroke-width="${on?3:2}" ${on?'':'stroke-dasharray="5 4"'}/>`}).join('');
 }
 addEventListener('resize',()=>{ if($('#skillwin').classList.contains('on')) drawTreeLines() });
+/* 레벨 하나 내리기: 마지막으로 쓴 포인트만큼 돌려받음 · 시작 스킬은 Lv.1 아래로 못 내림 · 이 스킬이 선행인 스킬을 배웠으면 못 잊음 */
+function skDownCost(k){ const lv=SKLV[k]||0; if(lv<=0) return 0; if(lv===1) return STARTER.includes(k)?0:learnCost(k); return learnCost(k)+Math.floor((lv-1)/2) }
+function skDownWhy(k){ const lv=SKLV[k]||0; if(lv<=0) return '배우지 않은 스킬'; if(lv===1&&STARTER.includes(k)) return '시작 스킬은 Lv.1 아래로 내릴 수 없어요';
+  if(lv===1){ const dep=Object.entries(TREE).find(([x,t])=>t.req===k&&(SKLV[x]||0)>0); if(dep) return `「${skDef(dep[0]).n}」의 선행 스킬이라 잊을 수 없어요` } return '' }
+function skDown(k){ const why=skDownWhy(k); if(why) return toast(why); const c=Math.min(skDownCost(k),SPENT[k]||0);
+  SKLV[k]--; SPENT[k]=Math.max(0,(SPENT[k]||0)-c); SKP+=c;
+  if(SKLV[k]===0){ const i=LOADOUT.indexOf(k); if(i>=0) LOADOUT[i]=i===3?'ult1':(['atk','smash','heal'].find(x=>!LOADOUT.includes(x))||'atk') }
+  toast(SKLV[k]?`${skDef(k).n} Lv.${SKLV[k]} (+${c}P 돌려받음)`:`${skDef(k).n} 잊음 (+${c}P 돌려받음)`); renderSkillWin() }
 function resetTree(){
   ask('스킬트리를 초기화합니다. 시작 스킬(Lv.1)을 뺀 모든 포인트가 돌아옵니다.',()=>{
     let back=0; SKILL_DB.forEach(s=>{back+=SPENT[s.k]||0; SPENT[s.k]=0; SKLV[s.k]=STARTER.includes(s.k)?1:0});
@@ -3051,6 +3059,7 @@ document.addEventListener('click',e=>{
   if(d.sklearn){ const k=d.sklearn; const c=learnCost(k); if(canLearn(k)&&SKP>=c){SKP-=c;SPENT[k]=(SPENT[k]||0)+c;SKLV[k]=1;toast(`${skDef(k).n} 습득! (−${c}P)`)} renderSkillWin(); return }
   if(t.id==='skReset'){ resetTree(); return }
   if(d.sksel){ skSel=d.sksel; renderSkillWin(); return }
+  if(d.skdown){ skDown(d.skdown); return }
   if(d.skup){ const c=upCost(d.skup); if(SKP>=c&&SKLV[d.skup]<5){SKP-=c;SPENT[d.skup]=(SPENT[d.skup]||0)+c;SKLV[d.skup]++;toast(`${skDef(d.skup).n} Lv.${SKLV[d.skup]} (−${c}P)`)} renderSkillWin(); return }
   if(d.jsksel){ jskSel=d.jsksel; jobSkPanel(); return }
   if(d.jskeq){ const s=skDef(d.jskeq), J=window.HW_PX&&window.HW_PX.jobs?window.HW_PX.jobs():{}; if(!s||J.c!==s.job||(J.clv||1)<s.jlv) return toast('직업과 직업 레벨이 맞아야 해요'); if(d.ult) LOADOUT[3]=s.k; else { const i=+d.sl, prev=LOADOUT.indexOf(s.k); if(prev>=0&&prev!==i) LOADOUT[prev]=LOADOUT[i]; LOADOUT[i]=s.k } toast(`${s.n} 장착 — 다음 전투부터 적용`); renderSkillWin(); return }

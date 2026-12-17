@@ -21,9 +21,13 @@ const STEPS=[
   {go:'plaza',at:['.pl-tabs','#plMain'], h:'광장', b:'매일 출석 체크, 일일·주간 퀘스트, 모두가 함께 잡는 주간 보스, 라운지 채팅, 랭킹, 쿠폰이 모여 있어요.'},
   {go:'sns',  at:['.sn-write','#snMain'], h:'피드', b:'캐릭터 이름으로 소식을 올리고, 다른 시드의 글에 좋아요와 댓글을 남길 수 있어요. 이름을 누르면 프로필을 구경하고 하트·방명록·선물을 보낼 수 있어요.'},
   {go:'ach',  at:['#achMain'], h:'업적 · 호칭', b:'플레이하면서 업적을 달성하면 글라디와 호칭을 받아요. 얻은 호칭은 이름 앞에 달 수 있어요.'},
+  {go:'char', at:['.hwpx-jobs','#char .ch-main'], h:'캐릭터 · 직업', b:'스탯을 올리고 직업을 골라요. 전투 직업 하나와 생활 직업 하나를 고를 수 있고, 전투 직업을 고르면 포지션이 정해져요.\n왼쪽에는 장비(장신구 3칸)와 생활 장비 칸이 있어요. 생활 도구는 생활 장비 칸에 장착해야 효과가 나요.'},
+  {go:'skillwin',at:['#skList','.sky'], h:'스킬 트리', b:'캐릭터 레벨이 오를 때마다 스킬 포인트 +1. 별자리 모양 트리에서 스킬을 배우고 레벨을 올려요.\n스킬을 누르면 다음 레벨에 무엇이 바뀌는지 보이고, 「레벨 다운」으로 포인트를 하나씩 돌려받을 수도 있어요. 아래쪽에는 직업 전용 원형 트리가 있어요.'},
+  {go:'lobby',at:['[data-hwfwin]'], h:'친구 · 같이 하기', b:'친구 아이콘을 누르면 친구 목록이 열려요. 인사 · 1:1 대화 · 선물 · 거래 · 협동 초대, 그리고 둘이서 하는 「같이 하기」(대결 · 요리 · 낚시 · 세공 · 농사 · 스토리)를 할 수 있어요.'},
+  {go:'lobby',at:['.hdr [data-hwhelp]','.hdr [aria-label*="도움말"]'], h:'도움말', b:'위쪽 ? 버튼을 누르면 레벨 · 전투 · 직업 · 스킬 · 장비 · 같이 하기 · 하우징 같은 규칙을 언제든 다시 볼 수 있어요.'},
   {go:'lobby',at:['.hdr .nav','.hdr .burger'], h:'메뉴 이동', b:'위쪽 메뉴(로비·지도·스토리·협동 전투·생활·공지)로 언제든 이동해요. (좁은 화면에서는 ☰ 버튼)'},
   {go:'lobby',at:['.hdr [data-open="settings"]','.hdr .burger'], h:'설정 · 닉네임', b:'닉네임은 캐릭터 화면이나 설정의 계정 탭에서 언제든 바꿀 수 있어요. 스토리 주인공 자리에도 이 닉네임이 나와요. 설정에서는 이 튜토리얼을 다시 볼 수도 있고, 우편함에는 선물과 보상이 도착해요.'},
-  {go:'lobby',at:[], h:'준비 완료!', b:`이제 자유롭게 둘러보세요.\n첫걸음을 응원하는 의미로 ${REWARD} 글라디를 드려요.`, end:true},
+  {go:'lobby',at:[], h:'준비 완료!', b:`이제 자유롭게 둘러보세요.\n첫걸음을 응원하는 의미로 ${REWARD} 글라디를 드려요. 원하면 지금 첫 이야기(스토리 1-1)를 바로 볼 수 있어요.`, end:true},
 ];
 
 let S={done:false,got:false};      /* 계정 저장에 함께 들어감 */
@@ -54,7 +58,7 @@ function show(n){
   card.innerHTML=`<small class="mono hw-tut-n">TUTORIAL · ${i+1} / ${STEPS.length}</small>
     <h3 id="hwTutH" class="serif">${esc(s.h)}</h3><p>${esc(s.b).replace(/\n/g,'<br>')}</p>
     <div class="hw-tut-acts">${s.end?'':'<button class="btn ghost sm" data-tut="skip">건너뛰기</button>'}<span></span>
-      ${i>0?'<button class="btn sm" data-tut="prev">이전</button>':''}<button class="btn solid sm" data-tut="${s.end?'done':'next'}">${s.end?(S.got?'시작하기':`${REWARD} 글라디 받고 시작하기`):'다음'}</button></div>`;
+      ${i>0?'<button class="btn sm" data-tut="prev">이전</button>':''}${s.end?'<button class="btn sm" data-tut="done">바로 시작하기</button>':''}<button class="btn solid sm" data-tut="${s.end?'story':'next'}">${s.end?(S.got?'첫 이야기 보기':`${REWARD} 글라디 받고 첫 이야기 보기`):'다음'}</button></div>`;
   /* 화면이 바뀐 뒤 그려지므로 잠깐 기다렸다가 위치 잡기 */
   cancelAnimationFrame(raf); let tries=0;
   const place=()=>{ const t=pick(s.at); position(t); if(!t&&s.at.length&&tries++<30){ raf=requestAnimationFrame(place) } else if(t){ t.scrollIntoView({block:'nearest',inline:'nearest'}); requestAnimationFrame(()=>position(t)) } };
@@ -72,6 +76,9 @@ function position(t){
   const left=Math.max(8,Math.min(W-cw-8,x));
   card.style.left=left+'px'; card.style.top=top+'px';
 }
+/* 튜토리얼 끝 → 첫 스토리 에피소드를 바로 한 번 보여 줌 */
+function playFirst(){ try{ const S0=(HW.content&&Array.isArray(HW.content.story)&&HW.content.story.length?HW.content.story:API.snapshot('story'))||[], ep=S0[0]&&(S0[0].eps||[])[0]; if(!ep) return API.go('story');
+  API.go('story'); setTimeout(()=>{ try{ API.stPlay(ep.id) }catch(e){} },250) }catch(e){ try{ API.go('story') }catch(x){} } }
 function close(finished){
   if(!el) return; el.hidden=true; document.body.classList.remove('hw-tut-on'); cancelAnimationFrame(raf);
   S.done=true;
@@ -84,7 +91,7 @@ document.addEventListener('click',e=>{
   const re=e.target.closest('[data-hwtut]'); if(re){ e.preventDefault(); try{ API.closeAll&&API.closeAll() }catch(x){} setTimeout(start,150); return }
   if(!el||el.hidden) return;
   const b=e.target.closest('[data-tut]');
-  if(b){ const a=b.dataset.tut; if(a==='next') show(i+1); else if(a==='prev') show(i-1); else if(a==='skip') close(false); else if(a==='done') close(true); return }
+  if(b){ const a=b.dataset.tut; if(a==='next') show(i+1); else if(a==='prev') show(i-1); else if(a==='skip') close(false); else if(a==='done') close(true); else if(a==='story'){ close(true); playFirst() } return }
 },true);
 document.addEventListener('keydown',e=>{
   if(!el||el.hidden) return;

@@ -188,3 +188,5 @@ body.hwa-editing *:not(.hwa):not(.hwa *){cursor:crosshair!important}
   .hwa-grid{grid-template-columns:1fr 1fr}
 }
 .hwa-reps{display:flex;flex-direction:column;gap:6px;margin-top:8px}.hwa-rep-body{white-space:pre-wrap;margin:0 0 6px;font-size:13px}
+.hwa-warn{border:1px solid #d99a2b;background:#fff8ea;padding:8px 12px;margin:8px 0;font-size:12px}.hwa-warn ul{margin:4px 0 0;padding-left:18px}
+.hwa-dsprev{border:1px solid #1d3ce0;background:#f1f4ff;padding:10px 12px;margin:8px 0;font-size:13px}.hwa-dsprev p{margin:6px 0}.hwa-dsprev ol{margin:0;padding-left:18px;font-size:12px}

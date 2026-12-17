@@ -759,6 +759,9 @@ html.th-dark .hwpet-sw button.on{outline:3px solid var(--ink,#9e9e9e)}
 html.th-dark .hwpet-row input{border:1px solid var(--ink2,#9e9e9e);background:var(--white,#131418)}
 html.th-dark .hwpet-mut{color:var(--mid,#a5a9b4)}
 html.th-dark .hwmap-pet{background:#211e15}
+html.th-dark .hwch-note{color:var(--mid,#a5a9b4)}
+html.th-dark .hwch-pop{background:var(--paper,#21201a);border:1px solid var(--ink,#9e9e9e);box-shadow:6px 6px 0 rgba(158,158,158,.18)}
+html.th-dark .hwch-pop p{color:var(--ink2,#cdcdcd)}
 
 /* ---------------------------------------------------------------
    다크 모드 — 손으로 정한 색 (짙은 남색 바탕 · 밝은 회청색 글자 · 밝은 울트라마린 포인트)

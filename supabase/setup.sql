@@ -1354,6 +1354,23 @@ end; $$;
 grant execute on function public.hw_report(text, text, text, text, text, text) to authenticated;
 
 -- =====================================================
+-- 19) 선물 친밀도 — 친구에게 선물을 보내면 친밀도 +20~30 (같은 친구에게 하루 3번까지 오름)
+-- =====================================================
+create or replace function public.hw_gift_aff() returns trigger language plpgsql security definer set search_path = public as $$
+declare x uuid := least(new.from_id, new.to_id); y uuid := greatest(new.from_id, new.to_id); n integer; v integer;
+begin
+  if new.from_id is null or new.from_id = new.to_id then return new; end if;
+  select count(*) into n from public.hw_gifts where from_id = new.from_id and to_id = new.to_id and created_at >= (public.hw_kst_day()::timestamp at time zone 'Asia/Seoul');
+  if n > 3 then return new; end if;
+  v := 20 + floor(random() * 11)::int;
+  update public.hw_friends set aff = aff + v where a = x and b = y and status = 'ok';
+  return new;
+end; $$;
+drop trigger if exists hw_gift_aff on public.hw_gifts;
+create trigger hw_gift_aff after insert on public.hw_gifts for each row execute function public.hw_gift_aff();
+revoke execute on function public.hw_gift_aff() from public, anon, authenticated;
+
+-- =====================================================
 -- 6) 관리자 등록 — Authentication → Users → [Add user] 로 계정을 만든 뒤,
 --    아래 이메일을 그 계정 이메일로 바꿔서 이 한 줄만 다시 실행하세요.
 -- =====================================================

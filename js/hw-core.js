@@ -388,7 +388,7 @@ document.addEventListener('click',e=>{ const b=e.target.closest('[data-maint]');
 /* =====================================================
    게임 스크립트 로드
 ===================================================== */
-const HW_VER='12171218';   /* 새 버전을 올리면 이 값이 바뀌어 브라우저가 예전 파일을 쓰지 않음 */
+const HW_VER='12171224';   /* 새 버전을 올리면 이 값이 바뀌어 브라우저가 예전 파일을 쓰지 않음 */
 function loadScript(src){ return new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=src+(src.includes('?')?'&':'?')+'v='+HW_VER; s.onload=res; s.onerror=()=>rej(new Error(src+' 로드 실패')); document.body.appendChild(s) }) }
 function loadCss(href){ if($(`link[href="${href}"]`)) return; const l=document.createElement('link'); l.rel='stylesheet'; l.href=href; document.head.appendChild(l) }
 
@@ -601,8 +601,9 @@ async function checkAdmin(){
 }
 async function becomeAdmin(){
   HW.isAdmin=true; document.body.classList.add('hw-admin');
+  maintCheck();   /* 점검 중이어도 관리자는 들어올 수 있게 */
   if(ONLINE&&HW.sb&&!HW.localAdmin){ /* 관리자로 로그인하면 최신 콘텐츠를 다시 받아 덮어쓰기 충돌 방지 */
-    try{ const {data}=await HW.sb.from('hw_content').select('data').eq('id','main').maybeSingle(); if(data&&data.data){ HW.content=normalize(data.data); HW.apply() } }catch(e){}
+    try{ const {data}=await HW.sb.from('hw_content').select('data').eq('id','main').maybeSingle(); if(data&&data.data){ HW.content=normalize(data.data); HW.apply(); maintCheck() } }catch(e){}
     presenceTrack(true);
   }
   loadCss('css/admin.css');

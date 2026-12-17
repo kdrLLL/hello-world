@@ -15,6 +15,10 @@ let T=null, ready=false;
 const who=()=>(HW.user&&HW.user.id)||'guest';
 const KEY=()=>'hw-nt-seen-'+who();
 const postKey=p=>p?(p.id?'id:'+p.id:'td:'+String(p.t||'')+'|'+String(p.d||'')):'';
+/* 「오늘 하루 안 보기」 — 한국 날짜로 오늘 동안 접속할 때 공지 알림창을 띄우지 않음 (처음 보는 새 공지는 한 번 뜸) */
+const kday=()=>new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
+const SKIP=()=>'hw-nt-skip-'+who();
+const skipToday=()=>{ try{ return localStorage.getItem(SKIP())===kday() }catch(e){ return false } };
 function seenSet(){ try{ return new Set(JSON.parse(localStorage.getItem(KEY())||'[]')) }catch(e){ return new Set() } }
 function markSeen(k){ try{ const s=[...seenSet()]; if(!s.includes(k)) s.push(k); localStorage.setItem(KEY(),JSON.stringify(s.slice(-60))) }catch(e){} }
 
@@ -40,12 +44,12 @@ function show(p){
     <h2 class="serif" id="hwNtPopT">${esc(p.t||'공지')}</h2>
     ${img&&img!=='none'?`<img class="hw-ntpop-img" src="${esc(img)}" alt="">`:''}
     <div class="hw-ntpop-body">${esc(p.body||'')}</div>
-    <div class="hw-ntpop-acts"><button class="btn ghost" data-ntpopall>공지 전체 보기</button><button class="btn solid" data-ntpopok>확인</button></div>
+    <div class="hw-ntpop-acts"><label class="hw-ntpop-skip"><input type="checkbox" data-ntskip ${skipToday()?'checked':''}> 오늘 하루 안 보기</label><button class="btn ghost" data-ntpopall>공지 전체 보기</button><button class="btn solid" data-ntpopok>확인</button></div>
   </div>`;
   window.SFX&&window.SFX('open');
   setTimeout(()=>{ const b=el.querySelector('.btn.solid'); b&&b.focus() },50);
 }
-function close(){ const el=$('#hwNtPop'); if(!el||el.hidden) return; markSeen(el.dataset.k); el.hidden=true }
+function close(){ const el=$('#hwNtPop'); if(!el||el.hidden) return; markSeen(el.dataset.k); const cb=el.querySelector('[data-ntskip]'); try{ if(cb&&cb.checked) localStorage.setItem(SKIP(),kday()); else if(cb) localStorage.removeItem(SKIP()) }catch(e){} el.hidden=true }
 
 function check(force){
   if(!ready||HW.isAdmin) return;
@@ -54,6 +58,7 @@ function check(force){
   const el=$('#hwNtPop');
   if(el&&!el.hidden){ if(el.dataset.k===k) show(p); return }   /* 열려 있으면 내용만 갱신 */
   if(!force&&seenSet().has(k)) return;
+  if(force&&skipToday()&&seenSet().has(k)) return;      /* 오늘 하루 안 보기: 이미 본 공지는 접속할 때 다시 띄우지 않음 */
   /* 튜토리얼(아직 안 끝낸 신규 유저 포함)·전투 중에는 끝날 때까지 미룸 */
   const scr=document.body.dataset.screen;
   if(scr==='battle'||document.body.classList.contains('hw-tut-on')||(window.HW_TUT&&!window.HW_TUT.get().done)||document.querySelector('.hw-tut:not([hidden]),#hwTut:not([hidden]),#hwXmEv:not([hidden])')){ clearTimeout(T); T=setTimeout(()=>check(force),5000); return }
@@ -64,6 +69,7 @@ HW.on('playerLoaded',()=>{ if(ready) return; ready=true; clearTimeout(T); T=setT
 HW.on('remote',()=>{ clearTimeout(T); T=setTimeout(check,DEBOUNCE) });
 
 document.addEventListener('click',e=>{
+  if(e.target.closest('[data-ntskip]')) return;
   if(e.target.closest('[data-ntpopok]')||e.target.id==='hwNtPop'){ close(); return }
   if(e.target.closest('[data-ntpopall]')){ close(); const A=API(); if(A&&A.open){ try{ A.open('notice') }catch(x){} } }
 });

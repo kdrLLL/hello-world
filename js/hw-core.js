@@ -388,9 +388,34 @@ document.addEventListener('click',e=>{ const b=e.target.closest('[data-maint]');
 /* =====================================================
    게임 스크립트 로드
 ===================================================== */
-const HW_VER='12171840';   /* 새 버전을 올리면 이 값이 바뀌어 브라우저가 예전 파일을 쓰지 않음 */
+const HW_VER='12171844';   /* 새 버전을 올리면 이 값이 바뀌어 브라우저가 예전 파일을 쓰지 않음 */
 function loadScript(src){ return new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=src+(src.includes('?')?'&':'?')+'v='+HW_VER; s.onload=res; s.onerror=()=>rej(new Error(src+' 로드 실패')); document.body.appendChild(s) }) }
 function loadCss(href){ if($(`link[href="${href}"]`)) return; const l=document.createElement('link'); l.rel='stylesheet'; l.href=href; document.head.appendChild(l) }
+/* 새 버전 알림 — 3분마다(그리고 탭으로 돌아올 때) index.html을 다시 받아 hw-core.js?v= 버전이 바뀌었으면 새로고침 안내를 띄움 */
+function updWatch(){
+  if(window.__hwUpd) return; window.__hwUpd=true;
+  let busy=false, later=0, shownV=null;
+  const show=v=>{
+    let el=document.getElementById('hwUpd');
+    if(!el){ el=document.createElement('div'); el.id='hwUpd'; el.className='hw-upd'; el.setAttribute('role','alertdialog'); el.setAttribute('aria-labelledby','hwUpdT'); document.body.appendChild(el) }
+    const fight=document.body.dataset.screen==='battle';
+    el.innerHTML=`<div class="hw-upd-card"><small class="mono">UPDATE</small><b id="hwUpdT">새 버전이 나왔어요</b><p>새로고침하면 최신 내용이 적용돼요.${fight?' 전투 중이라면 끝난 뒤에 눌러 주세요.':''} 진행 상황은 저장돼요.</p>
+      <div class="hw-upd-acts"><button class="btn ghost" data-updlater>나중에</button><button class="btn solid" data-updgo>지금 새로고침</button></div></div>`;
+    el.hidden=false; shownV=v; try{ window.SFX&&window.SFX('msg') }catch(e){}
+  };
+  const chk=async()=>{
+    if(busy||document.hidden||Date.now()<later) return; busy=true;
+    try{ const r=await fetch('index.html?_='+Date.now(),{cache:'no-store'}); if(r.ok){ const m=(await r.text()).match(/hw-core\.js\?v=(\w+)/); if(m&&m[1]!==HW_VER&&m[1]!==shownV) show(m[1]) } }catch(e){}
+    busy=false;
+  };
+  document.addEventListener('click',e=>{
+    if(e.target.closest('[data-updlater]')){ const el=document.getElementById('hwUpd'); if(el) el.hidden=true; later=Date.now()+10*60000; shownV=null; return }
+    if(e.target.closest('[data-updgo]')){ try{ HW.savePlayer&&HW.savePlayer() }catch(x){} const v=shownV||Date.now(); setTimeout(()=>{ location.replace(location.pathname+'?r='+v+location.hash) },500) }
+  });
+  document.addEventListener('visibilitychange',()=>{ if(!document.hidden) chk() });
+  setInterval(chk,180000); setTimeout(chk,60000);
+  window.HW_UPD={check:chk,show};
+}
 /* 테마(기본 · 다크 · 크리스마스) — 화면이 그려지기 전에 바로 적용 (설정은 이 브라우저에 저장, 세부 동작은 js/theme.js) */
 (function(){
   let c='base';
@@ -811,6 +836,7 @@ async function boot(){
     await loadScript('js/noticepop.js').catch(e=>console.warn('[HW] 공지 알림 스크립트 로드 실패',e));
     await loadScript('js/invpick.js').catch(e=>console.warn('[HW] 작은 인벤토리 창 로드 실패',e));
     await loadScript('js/xmasev.js').catch(e=>console.warn('[HW] 크리스마스 이벤트 로드 실패',e));
+    updWatch();
     await loadScript('js/tutorial.js').catch(e=>console.warn('[HW] 튜토리얼 스크립트 로드 실패',e));
     HW.text.setAll(HW.content.texts);
     observer.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['placeholder','title']});

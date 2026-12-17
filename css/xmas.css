@@ -1,0 +1,333 @@
+/* ===== HELLO WORLD — 크리스마스 테마 (html.th-xmas 일 때만 적용) =====
+   1부: 파란 계열 색 자동 변환 (xmas_css.py가 생성)  2부: 손으로 만든 테마 디자인 */
+/* ---- auto: css/style.css ---- */
+html.th-xmas .frame{box-shadow:0 18px 40px -18px rgba(106,20,24,.45),0 0 0 1px rgba(106,20,24,.12)}
+html.th-xmas .icon-btn{border-color:rgba(174,33,40,.35)}
+html.th-xmas .meter{background:#f3ede1}
+html.th-xmas .hdr{border-bottom:1px solid rgba(174,33,40,.25)}
+html.th-xmas .res .chip{border-color:rgba(174,33,40,.3)}
+html.th-xmas .res .chip i{background:#e5d6b9}
+html.th-xmas .c-cap{box-shadow:0 20px 40px -12px rgba(106,20,24,.55)}
+html.th-xmas .c-emb{box-shadow:0 10px 30px -10px rgba(106,20,24,.5)}
+html.th-xmas .fig{box-shadow:0 10px 30px -14px rgba(106,20,24,.45)}
+html.th-xmas .hroom{background-image:linear-gradient(rgba(174,33,40,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(174,33,40,.08) 1px,transparent 1px)}
+html.th-xmas .hroom.deco .cell:hover{background:rgba(174,33,40,.1)}
+html.th-xmas .hroom .fu{background:#f5f0e5}
+html.th-xmas .hroom .fu.floor{background:repeating-linear-gradient(45deg,#f8f4eb 0 6px,#fcfbf8 6px 12px);box-shadow:inset 0 0 0 1.5px rgba(174,33,40,.5)}
+html.th-xmas .rl-det .portrait{box-shadow:0 24px 50px -24px rgba(106,20,24,.6)}
+html.th-xmas .deal .eyebrow{color:#f0e8d8}
+html.th-xmas .deal s{color:#e8dbc1}
+html.th-xmas .coin{background:#e5d6b9}
+html.th-xmas #battle{background:#43221b}
+html.th-xmas #battle .b-obj{border-color:#e0cfae}
+html.th-xmas #battle .b-boss b{text-shadow:0 0 18px rgba(218,198,157,.8)}
+html.th-xmas #battle .b-boss .row2{color:#f0e8d8}
+html.th-xmas #battle .b-enemy{filter:drop-shadow(0 0 40px rgba(219,64,72,.6))}
+html.th-xmas #battle .skills{background:rgba(37,19,15,.6);border:1px solid rgba(224,207,174,.4)}
+html.th-xmas #battle .sk.ready{box-shadow:0 0 18px rgba(219,64,72,.9)}
+html.th-xmas #battle .sk:hover:not(:disabled){outline-color:#e0cfae}
+html.th-xmas #battle .dmg{text-shadow:0 2px 10px rgba(174,33,40,.9)}
+html.th-xmas .chat{box-shadow:0 18px 40px -18px rgba(106,20,24,.5),0 0 0 1px rgba(174,33,40,.25)}
+html.th-xmas .ch-tabs button{color:#f0e8d8}
+html.th-xmas .ch-peek{color:#f7f3eb}
+html.th-xmas body[data-screen=battle] .chat.min .ch-log{background:rgba(37,19,15,.55)}
+html.th-xmas body[data-screen=battle] .chat.min .ch-log b{color:#e5d6b9}
+html.th-xmas body[data-screen=battle] .chat.min .ch-log .sys{color:#d2c7b0}
+html.th-xmas .scrim{background:rgba(67,34,27,.5)}
+html.th-xmas .panel,html.th-xmas .modal{box-shadow:0 30px 80px -20px rgba(37,19,15,.6)}
+html.th-xmas .ps-l{background:rgba(106,20,24,.86)}
+html.th-xmas .wf button{border-color:rgba(224,207,174,.35)}
+html.th-xmas .st-ch:hover{background:#fcfaf7}
+html.th-xmas .st-ch.on{background:#faf8f3}
+html.th-xmas .st-hero{background:linear-gradient(rgba(58,29,24,.62),rgba(58,29,24,.62)),var(--stbg) center/cover}
+html.th-xmas .st-hero .eyebrow{color:#f1eadb}
+html.th-xmas .st-hero .q{color:#f1eadb}
+html.th-xmas .st-node.cur .ic{box-shadow:0 0 0 6px rgba(174,33,40,.14)}
+html.th-xmas .lb-story .mono{color:#f1eadb}
+html.th-xmas .layer.reader{background:#25130f}
+html.th-xmas .rd-bg{background:#381c17 center/cover}
+html.th-xmas .rd-bg::after{background:linear-gradient(rgba(37,19,15,.35),rgba(37,19,15,.35))}
+html.th-xmas .rd-top{background:rgba(37,19,15,.55)}
+html.th-xmas .rd-top small{color:#e5d6b9}
+html.th-xmas .rd-por.boss .ph{border-color:#e5d6b9;background-color:#2f1813}
+html.th-xmas .rd-box.narr{background:rgba(37,19,15,.82);border-top-color:#e5d6b9}
+html.th-xmas .rd-box.narr .rd-next{color:#e5d6b9}
+html.th-xmas .rd-log{background:rgba(37,19,15,.96)}
+html.th-xmas .rd-log-h{background:#25130f}
+html.th-xmas .rd-log p{color:#f6f1e8}
+html.th-xmas .rd-log p b{color:#e5d6b9}
+html.th-xmas .ch-target{background:#fcfaf7}
+html.th-xmas .sc-nav:hover{background:#fcfaf7}
+html.th-xmas .sc-nav.on{background:#faf8f3}
+html.th-xmas .sc-log li.me b{color:#f1eadb}
+html.th-xmas .fr-res{background:#fcfaf7}
+html.th-xmas #skillwin .sw-body{background:#0c0605}
+html.th-xmas .sky{background:#0c0605}
+html.th-xmas .sn-c{box-shadow:0 0 0 3px #0c0605,0 0 0 4px rgba(255,255,255,.55)}
+html.th-xmas .sn.av .sn-c{background:#1b0e0b;box-shadow:0 0 0 3px #0c0605,0 0 0 4.5px #f2f2f4}
+html.th-xmas .sn.lock .sn-c{box-shadow:0 0 0 3px #0c0605,0 0 0 4px #2a2c34}
+html.th-xmas .sn.u .sn-c{box-shadow:0 0 0 2px #0c0605,0 0 0 3px rgba(255,255,255,.6),0 0 0 6px #0c0605,0 0 0 7px rgba(232,214,184,.6)}
+html.th-xmas .sn[aria-pressed=true] .sn-c{box-shadow:0 0 0 3px #0c0605,0 0 0 5px #fff,0 0 22px 6px rgba(255,255,255,.35)}
+html.th-xmas .sn-l{background:#0c0605}
+html.th-xmas #skillwin .btn.solid,html.th-xmas #skillwin .btn:hover:not(:disabled){color:#0c0605}
+html.th-xmas .fm-seed.on{background:#faf8f3}
+html.th-xmas .fs-lake{background:#ae2128}
+/* ---- auto: css/hw.css ---- */
+html.th-xmas .hw-boot{color:var(--blue,#ae2128)}
+html.th-xmas .hwp-fig{box-shadow:0 0 0 1px var(--line),6px 6px 0 rgba(174,33,40,.12)}
+html.th-xmas .hw-letter{background:rgba(37,19,15,.55)}
+html.th-xmas .hw-letter-card{box-shadow:0 0 0 1px var(--line),0 30px 80px -30px rgba(37,19,15,.7)}
+html.th-xmas .hw-modal{background:rgba(37,19,15,.5)}
+html.th-xmas .hw-modal-card{box-shadow:0 30px 80px -30px rgba(37,19,15,.7)}
+html.th-xmas .hw-ban{background:var(--blue2,#6a1418)}
+html.th-xmas .hw-ban-card small{color:#f1eadb}
+html.th-xmas .hw-gate-card{box-shadow:0 0 0 1px var(--blue,#ae2128),10px 10px 0 var(--blue,#ae2128)}
+html.th-xmas .hw-gate-art::before{background:rgba(106,20,24,.32)}
+html.th-xmas .hw-gate-art small{color:#f7f3eb}
+html.th-xmas .hw-gate-form>small{color:var(--blue,#ae2128)}
+html.th-xmas .hw-gate-form h1{color:var(--ink,#1f100d)}
+html.th-xmas .hw-gate-note{background:#faf8f3;color:var(--blue2,#6a1418)}
+html.th-xmas .hw-gate-in input{color:var(--ink,#1f100d);border:1.5px solid var(--blue,#ae2128)}
+html.th-xmas .hw-gate-in input:focus{box-shadow:0 0 0 3px rgba(174,33,40,.2)}
+html.th-xmas .hw-gate-admin:hover{color:var(--blue,#ae2128)}
+html.th-xmas .hw-gate.dismiss{background:rgba(37,19,15,.5)}
+html.th-xmas .hw-gate-tabs button[aria-selected=true]{color:var(--blue,#ae2128);border-bottom-color:var(--blue,#ae2128)}
+html.th-xmas .hw-f input{color:var(--ink,#1f100d)}
+html.th-xmas .hw-f input:focus{border-color:var(--blue,#ae2128);box-shadow:0 0 0 1px var(--blue,#ae2128)}
+html.th-xmas .hw-f input.hw-code-in{border-color:var(--blue,#ae2128)}
+html.th-xmas .hw-gate-links button{color:var(--blue,#ae2128)}
+html.th-xmas .hw-title{background:#faf8f3}
+html.th-xmas .ach-t.on small{color:#f1eadb}
+html.th-xmas .pl-day.on{background:#faf8f3}
+html.th-xmas .pl-q.all{background:#faf8f3}
+html.th-xmas .pl-boss-ic{background:linear-gradient(140deg,#6a1418,#ae2128 60%,#db444b)}
+html.th-xmas .pl-hp{background:#361b16}
+html.th-xmas .pl-rank.me{background:#faf8f3}
+html.th-xmas .pl-rank:hover{background:#faf9f7}
+html.th-xmas .pl-stats div{background:#faf9f7}
+html.th-xmas .pl-gb .pl-post{background:#faf9f7}
+html.th-xmas .pl-gift{background:#faf9f7}
+html.th-xmas .pl-gift{background:#faf9f7}
+html.th-xmas .hwf-cmts{background:#faf9f7}
+html.th-xmas .hw-tut-ring{box-shadow:0 0 0 9999px rgba(39,20,16,.55)}
+html.th-xmas .hw-tut.center .hw-tut-shade{background:rgba(39,20,16,.55)}
+html.th-xmas .hwmap{background:#190d0a}
+html.th-xmas .hwmap-map,html.th-xmas .hwmap-side{background:#190d0a}
+html.th-xmas .hwmap-svg .bg{fill:#190d0a}
+html.th-xmas .hwmap-svg .ttl rect{fill:#190d0a}
+html.th-xmas .hwmap-fac{background:#190d0a}
+html.th-xmas .hwmap-svg .gd{fill:#2b1612}
+html.th-xmas .hwmap-svg .tw{fill:#190d0a}
+html.th-xmas .hwmap-svg .dm{fill:#190d0a}
+html.th-xmas .hwmap-svg .fd{fill:#190d0a}
+html.th-xmas body.hw-fishing .scrim{background:rgba(67,34,27,.72)}
+html.th-xmas .hw-coinv{box-shadow:0 10px 30px rgba(67,34,27,.25)}
+html.th-xmas .hwck{background:rgba(67,34,27,.55)}
+html.th-xmas .wed-room{background:rgba(67,34,27,.65)}
+html.th-xmas .q-tag.q2{color:#ae2128;background:#f8f4eb}
+html.th-xmas .iv.q2{box-shadow:inset 0 -3px 0 #ae2128}
+html.th-xmas .q-note.q2{border-left-color:#ae2128}
+html.th-xmas .tb-shade{background:rgba(37,19,15,.5)}
+html.th-xmas .tb-hit small{color:#f5f2eb}
+html.th-xmas .tb-banner{background:rgba(26,13,11,.78);border-top:1px solid #e5d6b9;border-bottom:1px solid #e5d6b9}
+html.th-xmas .tb-banner small{color:#e5d6b9}
+html.th-xmas .tb-round{background:rgba(26,13,11,.7)}
+html.th-xmas .tb-btn{color:#6a1418}
+html.th-xmas .tb-ring{border:2px solid rgba(229,214,185,.55)}
+html.th-xmas .tb-fig b{background:rgba(26,13,11,.7)}
+html.th-xmas .tb-rb{background:rgba(26,13,11,.82)}
+html.th-xmas .tb-rb small{background:rgba(26,13,11,.75)}
+html.th-xmas .tb-rb kbd{color:#170c09}
+html.th-xmas .tb-rb:hover{background:#361c16}
+html.th-xmas .tb-rb.on{color:#170c09}
+html.th-xmas .tb-cd{background:rgba(26,13,11,.7)}
+html.th-xmas .tb-dice small{color:#e5d6b9}
+html.th-xmas .tb-die{color:#6a1418;border:3px solid #6a1418;box-shadow:0 4px 0 #6a1418}
+html.th-xmas .tb-dice em{color:#f1eadb}
+html.th-xmas .tb-card small{color:#ae2128}
+html.th-xmas .tb-range strong{color:#6a1418}
+html.th-xmas .tb-dico svg{fill:#6a1418;color:#6a1418}
+html.th-xmas .tb-go{background:#ae2128}
+html.th-xmas .tb-item{border:1px solid #ded9cf}
+html.th-xmas .tb-item em{color:#ae2128}
+html.th-xmas .tb-hint,html.th-xmas .tb-wait{background:rgba(26,13,11,.6)}
+html.th-xmas .tb-bhead .mono{color:#f1eadb}
+html.th-xmas .tb-tele.cut{background:rgba(75,38,30,.8)}
+html.th-xmas .tb-float{text-shadow:0 2px 0 #6a1418,0 0 6px rgba(0,0,0,.6)}
+html.th-xmas .tb-pc{background:rgba(26,13,11,.72)}
+html.th-xmas .tb-pc.turn{background:rgba(63,32,26,.88)}
+html.th-xmas .tb-pav{background:#f8f4eb}
+html.th-xmas .tb-pbar i{background:#f5f2eb}
+html.th-xmas .tb-pbar.hp i{background:#f5f2eb}
+html.th-xmas .tb-pbar span{color:#6a1418}
+html.th-xmas .tb-ko{background:rgba(26,13,11,.4)}
+html.th-xmas .tb-order small{color:#e5d6b9}
+html.th-xmas .tb-order span{background:rgba(26,13,11,.7)}
+html.th-xmas .tb-log{background:rgba(26,13,11,.55)}
+html.th-xmas .tb-log .sys{color:#e5d6b9}
+html.th-xmas .fs-spot.on{background:var(--blue,#ae2128);border-color:var(--blue,#ae2128)}
+html.th-xmas .fs-spot.on small{color:#f1eadb}
+html.th-xmas .fs-lake.sp-cool{background-color:#752227}
+html.th-xmas .fs-lake.sp-cave{background-color:#49251e}
+html.th-xmas .fs-lake.sp-star{background-color:#4a1a1d}
+html.th-xmas .tb-bg{background-image:linear-gradient(rgba(229,214,185,.09) 1px,transparent 1px),linear-gradient(90deg,rgba(229,214,185,.09) 1px,transparent 1px),radial-gradient(120% 90% at 70% 40%,var(--t1) 0%,var(--t2) 70%)}
+html.th-xmas .tb-bg::after{background:linear-gradient(transparent,rgba(37,19,15,.55))}
+html.th-xmas .tbu-dim{background:rgba(17,9,7,.72)}
+html.th-xmas .tbu-band{box-shadow:0 0 0 6px rgba(255,255,255,.9),0 0 0 14px rgba(17,9,7,.9)}
+html.th-xmas .tbu-lines.l2{background:repeating-linear-gradient(90deg,rgba(17,9,7,0) 0 60px,rgba(17,9,7,.35) 60px 64px,rgba(17,9,7,0) 64px 150px)}
+html.th-xmas .tbu-por{filter:drop-shadow(10px 10px 0 rgba(17,9,7,.85))}
+html.th-xmas .tbu-name small{color:#170c09}
+html.th-xmas .tbu-name b{-webkit-text-stroke:3px #170c09;text-shadow:6px 6px 0 #170c09}
+html.th-xmas .tbu-name em{-webkit-text-stroke:1px #170c09}
+html.th-xmas .hwpx-role button.on{background:var(--blue,#ae2128);border-color:var(--blue,#ae2128)}
+html.th-xmas .hwpx-role button.on small{color:#f1eadb}
+html.th-xmas .pl-lv{color:var(--blue,#ae2128)}
+html.th-xmas .tb-float{-webkit-text-stroke:3px #43221b;text-shadow:0 3px 0 rgba(37,19,15,.7)}
+html.th-xmas .hw-chatpop{box-shadow:0 0 0 1px rgba(174,33,40,.3),0 18px 40px -16px rgba(106,20,24,.55)}
+html.th-xmas .hcp-main small{background:var(--blue,#ae2128)}
+html.th-xmas .hcp-off{border-left:1px solid #edeae4;background:#faf9f7}
+html.th-xmas .pm-role button{border:1px solid var(--line,#ded9cf)}
+html.th-xmas .pm-role button.on{background:var(--blue,#ae2128);border-color:var(--blue,#ae2128)}
+html.th-xmas .cd-die{color:#6a1418;border:3px solid #6a1418;box-shadow:0 5px 0 #6a1418}
+html.th-xmas .pal-k.k-rug{color:#c53940}
+html.th-xmas .ml-it em{color:var(--blue,#ae2128)}
+html.th-xmas .ml-it.q2{border-color:#b32c32;box-shadow:inset 3px 0 0 #b32c32}
+html.th-xmas .hwpx-jb b i{color:var(--blue,#ae2128)}
+html.th-xmas .hwpx-jb.on{border-color:var(--blue,#ae2128);box-shadow:inset 0 0 0 1px var(--blue,#ae2128);background:#fbf9f5}
+html.th-xmas .tb-tgt button.all.on{background:#ae2128;border-color:#ae2128}
+html.th-xmas .hwfw{background:rgba(37,19,15,.38)}
+html.th-xmas .hwfw-card{box-shadow:8px 8px 0 rgba(31,16,13,.18)}
+html.th-xmas .hw-maint{background:#43221b}
+html.th-xmas .hw-maint-card{border:1px solid #1f100d}
+html.th-xmas .hw-maint-card small.mono{color:#ae2128}
+html.th-xmas .hw-maint-card p{color:#422325}
+html.th-xmas .hw-maint-until b{color:#1f100d}
+html.th-xmas .jsk-core{color:#6a1418;box-shadow:0 0 0 4px rgba(12,6,5,.9),0 0 0 6px rgba(255,255,255,.6),0 0 30px rgba(229,215,186,.55)}
+html.th-xmas .jsky .sn.sel .sn-c{box-shadow:0 0 0 3px #0c0605,0 0 0 5px #ffd84a}
+html.th-xmas .hwduo{background:rgba(37,19,15,.42)}
+html.th-xmas .duo-card{box-shadow:8px 8px 0 rgba(31,16,13,.18)}
+html.th-xmas .duo-kind em{color:var(--blue,#ae2128)}
+html.th-xmas .duo-pl.turn{border-color:var(--blue,#ae2128);box-shadow:inset 0 0 0 1px var(--blue,#ae2128)}
+html.th-xmas .duo-lt.me{background:#fbf9f5}
+html.th-xmas .duo-pal.on{border-color:var(--blue,#ae2128);box-shadow:inset 0 0 0 1px var(--blue,#ae2128)}
+html.th-xmas .hwduo-inv{box-shadow:6px 6px 0 rgba(31,16,13,.18)}
+html.th-xmas .hwrep{background:rgba(37,19,15,.42)}
+html.th-xmas .rep-card{box-shadow:8px 8px 0 rgba(31,16,13,.18)}
+html.th-xmas .rep-it.st-check{border-color:#ae2128}
+html.th-xmas .rep-reply{background:#fbf9f5;border-left:3px solid #ae2128}
+
+/* ---------------------------------------------------------------
+   2부 — 손으로 만든 크리스마스 테마
+   분위기: 눈 내리는 밤 창가 · 빈티지 필름 · 크림색 세리프/스크립트 · 크림슨 · 골드 · 전나무 초록
+--------------------------------------------------------------- */
+html.th-xmas{
+  --paper:#f1e6cf; --paper2:#e8dabd; --ink:#2a1911; --ink2:#4b3226; --mid:#8b725d;
+  --line:#d6c29c; --grid:rgba(150,100,45,.10); --fill:#e7d6b4; --dark:#24120d; --white:#fbf5e8;
+  --blue:#9b2226; --blue2:#6a1418; --sky:#f1dcae; --glow:rgba(155,34,38,.34);
+  --gold:#c9a24e; --gold2:#e6cd8f; --cream:#f3e6c4; --pine:#21402c;
+  --script:"Pinyon Script","Noto Serif KR",cursive; --display:"Playfair Display","Noto Serif KR",Georgia,serif; --whim:"Mountains of Christmas","Noto Serif KR",serif;
+  --night:url(../img/xmas-window.jpg);
+}
+html.th-xmas body{background-color:var(--paper)}
+html.th-xmas ::selection{background:var(--blue);color:var(--cream)}
+
+/* 필름 그레인 + 가장자리 어둡게 (클릭 통과) */
+html.th-xmas body::after{content:"";position:fixed;inset:0;z-index:45;pointer-events:none;opacity:.22;mix-blend-mode:multiply;
+  background:radial-gradient(ellipse at center,transparent 55%,rgba(60,25,10,.55) 100%),
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .22 0 0 0 0 .12 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+#hwSnow{position:fixed;inset:0;width:100vw;height:100vh;z-index:46;pointer-events:none}
+
+/* 공통 부품 */
+html.th-xmas .btn.solid{background:var(--blue);color:var(--cream);border-color:var(--blue);box-shadow:inset 0 0 0 1px rgba(230,205,143,.45)}
+html.th-xmas .btn.solid:hover:not(:disabled){background:var(--blue2)}
+html.th-xmas .btn{background:var(--white)}
+html.th-xmas .btn:hover:not(:disabled){color:var(--cream)}
+html.th-xmas .tag.inv{color:var(--cream)}
+html.th-xmas .meter{background:#e6d6b6}
+html.th-xmas .meter i{background:linear-gradient(90deg,var(--blue),#c0392b)}
+html.th-xmas .h-serif,html.th-xmas .pn-h h2{font-family:var(--display);letter-spacing:-.005em}
+html.th-xmas .eyebrow{color:var(--blue)}
+html.th-xmas .coin{background:radial-gradient(circle at 35% 30%,#f6e3a4,#c9a24e 70%);border-color:#8c6a24}
+html.th-xmas .res .chip i{background:radial-gradient(circle at 35% 30%,#f6e3a4,#c9a24e 70%);border-color:#8c6a24}
+
+/* 모달 · 패널 — 크림색 종이 + 금색 테두리 */
+html.th-xmas .modal{border-color:var(--gold);box-shadow:0 30px 70px -30px rgba(40,15,5,.7),0 0 0 1px rgba(201,162,78,.35),inset 0 0 0 4px var(--paper),inset 0 0 0 5px rgba(201,162,78,.45)}
+html.th-xmas .pn-h{border-bottom-color:var(--gold)}
+html.th-xmas .pn-h small{color:var(--blue)}
+
+/* 헤더 — 짙은 밤색 + 눈 쌓인 아랫단 */
+html.th-xmas .hdr{background:rgba(30,14,9,.9);border-bottom:1px solid rgba(201,162,78,.45);color:var(--cream)}
+html.th-xmas .hdr::after{content:"";position:absolute;left:0;right:0;bottom:-7px;height:9px;pointer-events:none;
+  background:radial-gradient(circle at 6px 0,#fbf7ef 5px,transparent 5.5px) 0 0/22px 9px repeat-x,radial-gradient(circle at 15px 0,#f4efe6 3.5px,transparent 4px) 0 0/22px 9px repeat-x;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
+html.th-xmas .hdr .brand .mark{background:var(--blue);border-color:var(--gold)}
+html.th-xmas .hdr .brand .mark b{color:var(--cream)}
+html.th-xmas .hdr .brand small{color:var(--gold2)}
+html.th-xmas .hdr .nav::before,html.th-xmas .hdr .nav::after{background:var(--gold)}
+html.th-xmas .hdr .nav button{color:rgba(243,230,196,.78)}
+html.th-xmas .hdr .nav button:hover{color:var(--cream)}
+html.th-xmas .hdr .nav button[aria-current=true]{color:var(--gold2)}
+html.th-xmas .hdr .nav button[aria-current=true]::after{background:var(--gold2)}
+html.th-xmas .hdr .icon-btn{background:transparent;border-color:rgba(201,162,78,.5);color:var(--cream)}
+html.th-xmas .hdr .icon-btn:hover,html.th-xmas .hdr .icon-btn[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:var(--cream)}
+html.th-xmas .hdr .icon-btn .badge{background:#c0392b;color:#fff}
+html.th-xmas .hdr .res .chip{background:rgba(255,255,255,.06);border-color:rgba(201,162,78,.45);color:var(--cream)}
+html.th-xmas .hdr .res .online{color:var(--cream)}
+
+/* 타이틀 — 눈 내리는 창가 */
+html.th-xmas #title{background:linear-gradient(90deg,rgba(22,10,6,.82) 0%,rgba(22,10,6,.55) 40%,rgba(22,10,6,.25) 100%),var(--night) center/cover no-repeat;color:var(--cream)}
+html.th-xmas #title .t-meta{color:rgba(243,230,196,.85)}
+html.th-xmas #title .t-meta b:last-of-type{font:italic 700 22px/1 var(--display);color:var(--cream);letter-spacing:.02em}
+html.th-xmas #title .t-top .icon-btn{background:rgba(30,14,9,.55);border-color:rgba(201,162,78,.55);color:var(--cream)}
+html.th-xmas #title .t-top .icon-btn:hover{background:var(--blue)}
+html.th-xmas .t-left::before{content:"Merry Christmas";font:700 clamp(20px,2vw,28px)/1 var(--whim);color:var(--gold2);letter-spacing:.04em;text-shadow:0 2px 12px rgba(0,0,0,.5);margin-bottom:-10px}
+html.th-xmas .t-title{font-family:var(--display);font-weight:900;color:var(--cream);letter-spacing:.02em;text-shadow:0 4px 30px rgba(0,0,0,.55)}
+html.th-xmas .t-title em{display:inline-block;font:400 1.15em/1 var(--script);color:var(--gold2);-webkit-text-stroke:0;transform:rotate(-5deg) translate(.35em,-.12em);text-shadow:0 3px 18px rgba(0,0,0,.6)}
+html.th-xmas .t-title .sub{color:var(--gold2);letter-spacing:.2em}
+html.th-xmas .t-tick{background:var(--gold)}
+html.th-xmas .t-copy{color:rgba(243,230,196,.92);font-family:var(--serif);text-shadow:0 1px 8px rgba(0,0,0,.6)}
+html.th-xmas #title .start{box-shadow:0 10px 30px -10px rgba(0,0,0,.7),inset 0 0 0 1px rgba(230,205,143,.55)}
+html.th-xmas #title .t-col .ph{filter:grayscale(1) sepia(.8) saturate(1.35) brightness(.86) contrast(1.06)}
+html.th-xmas #title .t-col .frame{background:#f3ead6}
+html.th-xmas #title .c-orbit ellipse{stroke:rgba(230,205,143,.55)}
+html.th-xmas #title .spark{color:var(--gold2);filter:drop-shadow(0 0 6px rgba(240,200,120,.6))}
+html.th-xmas #title .bignum{color:var(--gold2);font-family:var(--display)}
+html.th-xmas #title .bignum small{color:rgba(243,230,196,.8)}
+html.th-xmas #title .barcode{filter:invert(.92) sepia(.5)}
+html.th-xmas #title .mono,html.th-xmas #title .t-foot .links{color:rgba(243,230,196,.8)}
+
+/* 로비 — 창밖 풍경 위에 크림색 글자 */
+html.th-xmas .lb-sky,html.th-xmas .lb-sky.ph[data-art]{background:linear-gradient(90deg,rgba(20,9,5,.72) 0%,rgba(20,9,5,.38) 45%,rgba(20,9,5,.55) 100%),var(--night) center/cover no-repeat !important}
+html.th-xmas #lobby .lb-left,html.th-xmas #lobby .lb-menu,html.th-xmas #lobby .lb-right{color:var(--cream)}
+html.th-xmas #lobby .lp-head{border-color:rgba(230,205,143,.6)}
+html.th-xmas #lobby .lp-head .eyebrow{color:var(--gold2)}
+html.th-xmas #lobby .slot b{color:var(--cream)}
+html.th-xmas #lobby .slot small{color:rgba(243,230,196,.75)}
+html.th-xmas #lobby .slot.empty b{color:rgba(243,230,196,.5)}
+html.th-xmas #lobby .slot .ph{box-shadow:0 0 0 1.5px var(--gold)}
+html.th-xmas #lobby .slot.empty .ph{border-color:rgba(230,205,143,.45);box-shadow:none}
+html.th-xmas #lobby .lb-rail{background:var(--gold)}
+html.th-xmas #lobby .mi .n{font:italic 700 clamp(46px,5.2vw,76px)/.85 var(--display);color:var(--cream);text-shadow:0 3px 18px rgba(0,0,0,.55)}
+html.th-xmas #lobby .mi:hover .n,html.th-xmas #lobby .mi:focus-visible .n{color:var(--gold2)}
+html.th-xmas #lobby .mi .t{color:rgba(243,230,196,.85);text-shadow:0 1px 6px rgba(0,0,0,.6)}
+html.th-xmas #lobby .mi .t b{color:var(--cream)}
+html.th-xmas #lobby .mi .lbl{color:var(--gold2)}
+html.th-xmas #lobby .mi::after{background:var(--gold2)}
+html.th-xmas #lobby .lb-title{font-family:var(--display);color:var(--cream);text-shadow:0 4px 26px rgba(0,0,0,.6);letter-spacing:.005em}
+html.th-xmas #lobby .lb-title .lb-t1{display:inline-block;font:400 1.08em/1.1 var(--script);color:var(--gold2);transform:rotate(-4deg);margin-bottom:-.12em}
+html.th-xmas #lobby .lb-title small{color:var(--gold2);font-family:var(--mono)}
+html.th-xmas #lobby .lb-quote,html.th-xmas #lobby .lb-sub{color:var(--gold2);text-shadow:0 1px 8px rgba(0,0,0,.6)}
+html.th-xmas #lobby .ladder{color:var(--gold2)}
+html.th-xmas #lobby .fig{background:rgba(251,245,232,.94);border-left-color:var(--blue)}
+html.th-xmas #lobby .lb-ov{background:var(--paper);border-top:1px solid var(--gold)}
+
+/* 설정 › 테마 탭 */
+.xm-set .xm-note{margin:-4px 0 10px;font-size:12px;color:var(--mid)}
+.xm-set .seg{flex-wrap:wrap}
+.xm-prev{position:relative;height:92px;margin:12px 0 4px;display:flex;flex-direction:column;justify-content:center;padding:0 20px;overflow:hidden;border:1px solid var(--line);
+  background:linear-gradient(90deg,#f3f2ee,#e9ecf6);color:#1d3ce0}
+.xm-prev b{font:900 24px/1.1 "Noto Serif KR",serif;position:relative}
+.xm-prev small{font:500 11px "IBM Plex Mono",monospace;position:relative;margin-top:4px}
+.xm-prev.on{background:linear-gradient(90deg,rgba(20,9,5,.75),rgba(20,9,5,.35)),url(../img/xmas-window.jpg) center/cover;color:#f3e6c4;border-color:#c9a24e}
+.xm-prev.on b{font:400 34px/1 "Pinyon Script",cursive;color:#e6cd8f}
+
+@media (prefers-reduced-motion:reduce){ #hwSnow{opacity:.7} }

@@ -855,7 +855,21 @@ function renderCoop(){
   $('#coName').textContent=c.n;
   const rl=hwRaidLock(coSel);
   $('#coInfo').innerHTML=`${c.type}<br>권장 Lv.${c.lv}+ · ${c.size}<br>난이도 ${c.diff}`+(rl?`<br><b class="hw-raid-lock">입장 조건 · ${esc(rl)}</b>`:'');
+  hwDropsUI(coSel);
   renderParty(); renderRooms();
+}
+function hwDropsUI(co){
+  let box=document.getElementById('coDrops');
+  if(!box){ const h=document.querySelector('#coop .co-head'); if(!h) return; h.insertAdjacentHTML('afterend','<section class="co-drops" id="coDrops" aria-label="드랍 아이템"></section>'); box=document.getElementById('coDrops') }
+  const c=COOP[co]||{}, T=hwLootTable(co)||HW_LOOT_MOB, pct=p=>p>=1?'확정':p>=.1?Math.round(p*100)+'%':(Math.round(p*1000)/10)+'%', q=(a,b)=>a===b?'×'+a:'×'+a+'~'+b;
+  const row=(n,qt,ch,rare)=>{ const it=ITEM[n]||{}; return `<li class="${rare?'rare':''}"><div class="ph"><span>IT</span></div><div><b>${esc(n)}</b><small>${esc(it.d||'')}</small></div><span class="co-dq">${qt}</span><span class="co-dp ${ch==='확정'?'sure':''}">${ch}</span></li>` };
+  box.innerHTML=`<div class="co-drops-h"><span class="eyebrow">DROPS · 드랍 아이템</span><span class="mono">${c.daily?'오늘의 보스는 원래 보스와 같은 표 · 첫 처치 보상은 따로':c.story?'스토리 전투 공통 표':'처치할 때마다 굴림 · 파티원마다 따로'}</span></div>
+    <ul class="co-drop-list">
+      <li class="gold"><span class="coin"></span><div><b>글라디</b><small>처치 보상</small></div><span class="co-dq">${fmt(T.g[0])}~${fmt(T.g[1])}</span><span class="co-dp sure">확정</span></li>
+      ${(T.ore||[]).map(([n,a,b])=>row(n,q(a,b),'확정',false)).join('')}
+      ${(T.rare||[]).map(([n,p,a,b])=>row(n,q(a,b),pct(p),p<1)).join('')}
+    </ul>
+    <p class="co-drops-note">경험치 +${window.HW_PX?window.HW_PX.battleExp(co):0} · 희귀 표시는 확률로 나오는 아이템이에요${(T.rare||[]).some(r=>/핵석|호박석|형광석|혈석|진주석|쌍성|꽃잎석|눈결정/.test(r[0]))?' · 보스 전용 광석은 세공(장신구) · 제작(무기 · 갑옷) 재료예요':''}</p>`;
 }
 const hwPImg=p=>{ const v=p.me?window.HW_CHARIMG:(window.HW_IMGNET&&window.HW_IMGNET.cached?window.HW_IMGNET.cached(p.uid):null); return typeof v==='string'&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(v)?v:'' };
 function renderParty(){

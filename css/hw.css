@@ -1466,3 +1466,16 @@ body.hw-maint-on{overflow:hidden}
 .co-drop-list li.rare b{color:#a8770a}
 .co-drops-note{margin:8px 0 0;font-size:12px;color:var(--mid)}
 @media (max-width:760px){ .co-drop-list{grid-template-columns:1fr} }
+
+/* v19e — 공지 「오늘 하루 안 보기」 · 새 버전 새로고침 알림 */
+.hw-ntpop-skip{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--ink2);margin-right:auto;cursor:pointer}
+.hw-ntpop-skip input{width:16px;height:16px;accent-color:var(--blue)}
+.hw-ntpop-acts{flex-wrap:wrap}
+.hw-upd{position:fixed;left:50%;top:72px;transform:translateX(-50%);z-index:95;width:min(420px,calc(100% - 20px))}
+.hw-upd[hidden]{display:none}
+.hw-upd-card{background:var(--paper);box-shadow:0 20px 50px -16px rgba(0,0,0,.55),0 0 0 1px var(--blue);padding:14px 16px;display:flex;flex-direction:column;gap:4px;animation:updIn .35s ease-out}
+.hw-upd-card small{color:var(--blue)}
+.hw-upd-card b{font:800 17px var(--serif)}
+.hw-upd-card p{margin:2px 0 8px;font-size:13px;color:var(--ink2);line-height:1.5}
+.hw-upd-acts{display:flex;justify-content:flex-end;gap:8px}
+@keyframes updIn{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}

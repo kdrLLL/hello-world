@@ -1219,3 +1219,24 @@ body.hw-maint-on{overflow:hidden}
 .hwduo-inv[hidden]{display:none}
 @media (max-width:640px){ .duo-room{grid-template-columns:1fr} .duo-q{grid-template-columns:1fr auto} .duo-vs{grid-template-columns:1fr} }
 .hwck-qty{display:flex;align-items:center;gap:10px;margin:8px 0}.hwck-qty b{font-size:26px;min-width:44px;text-align:center}
+/* ===== 건의 · 버그 제보 ===== */
+.hwrep{position:fixed;inset:0;z-index:2147482100;background:rgba(10,15,40,.42);display:flex;align-items:center;justify-content:center;padding:16px}
+.hwrep[hidden]{display:none}
+.rep-card{width:min(560px,100%);max-height:92vh;overflow:auto;background:var(--paper);border:1px solid var(--ink);box-shadow:8px 8px 0 rgba(12,15,30,.18)}
+.rep-hd{display:flex;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line)}.rep-hd>div{flex:1;display:flex;flex-direction:column}.rep-hd b{font:700 19px var(--serif)}
+.rep-x{font-size:16px;padding:2px 6px}
+.rep-tabs{display:flex;gap:4px;padding:10px 18px 0}.rep-tabs button,.rep-kinds button{border:1px solid var(--line);background:var(--white);padding:6px 14px;font-size:13px;font-weight:600}
+.rep-tabs button.on,.rep-kinds button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.rep-body{padding:14px 18px 18px}
+.rep-form{display:flex;flex-direction:column;gap:10px}.rep-kinds{display:flex;gap:4px}
+.rep-form label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600}
+.rep-form input,.rep-form textarea{border:1px solid var(--line);background:var(--white);padding:8px 10px;font:inherit;font-weight:400;resize:vertical}
+.rep-meta,.rep-note{font-size:12px;color:var(--mid);margin:0}.rep-acts{display:flex;justify-content:flex-end}
+.rep-list{display:flex;flex-direction:column;gap:8px}
+.rep-it{border:1px solid var(--line);background:var(--white);padding:10px 12px;display:flex;flex-direction:column;gap:4px}
+.rep-it.st-done{border-color:#2fbf6a}.rep-it.st-check{border-color:#1d3ce0}
+.rep-ih{display:flex;gap:8px;align-items:baseline}.rep-ih b{flex:1}
+.rep-k{font:600 11px var(--mono);border:1px solid var(--line);padding:0 5px}.rep-s{font-style:normal;font-size:12px;font-weight:700}
+.rep-it small{font-size:11px;color:var(--mid)}.rep-it p{margin:0;font-size:13px;white-space:pre-wrap}
+.rep-reply{background:#f1f4ff;border-left:3px solid #1d3ce0;padding:6px 10px;margin-top:4px}
+.rep-hbtn{margin:0 0 10px}

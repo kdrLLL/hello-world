@@ -136,5 +136,15 @@ function note(){
   if(isLeader()){ ms.textContent+=' · 출발하면 파티원도 함께 시작' }
   else { db.disabled=true; db.title='파티장이 출발하면 함께 시작돼요'; ms.textContent=`파티장 ${nameOf(N.leader)}님의 출발을 기다리는 중`}
 }
+/* 협동 전투 창 「파티 나가기 / 파티 해산」 */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-coleave]'); if(!b) return;
+  if(!(API.party()||[]).some(p=>p&&!p.me)) return;
+  const lead=!N.leader||isLeader();
+  API.ask(lead?'파티를 해산할까요? 파티원 모두 파티에서 나가게 돼요.':'파티에서 나갈까요?',()=>{
+    try{ leave() }catch(x){} API.partySet([]); say(lead?'파티를 해산했어요':'파티에서 나왔어요');
+    try{ if(document.body.dataset.screen==='coop') API.go('coop') }catch(x){}
+  },'PARTY');
+});
 window.HW_COOPNET={role,tbSend,note,live,blockDepart,start,dmg,tick,won,down,ready,leave,hostAdded,joinedAs,get leader(){return N.leader},isLeader};
 })();

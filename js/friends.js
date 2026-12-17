@@ -46,15 +46,39 @@ async function load(){
     if(ids.length){ const p=await HW.sb.from('hw_profiles').select('user_id,nick,title,updated_at').in('user_id',ids); (p.data||[]).forEach(x=>F.prof[x.user_id]=x) }
     F.ready=true; F.broken=false;
   }catch(e){ F.broken=true; console.warn('[HW] 친구 서버 준비 안 됨 — setup.sql 최신 버전을 실행하세요',e) }
-  refresh(); live();
+  refresh(); live(); reqPop();
 }
+/* ---------------- 친구 신청 알림창 (수락 · 거절 · 나중에) — 저절로 닫히지 않음 ---------------- */
+const POP={seen:new Set(),cur:null};
+function reqPop(){
+  if(!F.ready||!online()) return;
+  const el=$('#hwFrReq');
+  if(el&&!el.hidden){ if(POP.cur&&!incoming().some(v=>v.uid===POP.cur)){ el.hidden=true; POP.cur=null } else return }
+  if(document.body.classList.contains('hw-tut-on')||document.querySelector('#hwGate:not([hidden])')){ clearTimeout(POP.t); POP.t=setTimeout(reqPop,5000); return }
+  const list=incoming(), v=list.find(x=>!POP.seen.has(x.uid)); if(!v) return;
+  POP.cur=v.uid;
+  let box=$('#hwFrReq'); if(!box){ box=document.createElement('div'); box.id='hwFrReq'; box.className='hw-frreq'; box.setAttribute('role','alertdialog'); box.setAttribute('aria-labelledby','hwFrReqT'); document.body.appendChild(box) }
+  const more=list.filter(x=>x.uid!==v.uid&&!POP.seen.has(x.uid)).length;
+  box.innerHTML=`<div class="hw-frreq-card"><small class="mono">FRIEND REQUEST · 친구 신청</small>
+    <div class="hw-frreq-who"><span class="hw-frreq-av" aria-hidden="true">${esc((v.nick||'시')[0])}</span><div><b id="hwFrReqT">${v.title?`<span class="hw-title">${esc(v.title)}</span>`:''}${esc(v.nick)}</b><small>님이 친구 신청을 보냈어요${v.on?' · 접속 중':''}</small></div></div>
+    <div class="hw-frreq-acts"><button class="btn ghost sm" data-plprof="${esc(v.uid)}">프로필</button><span class="grow"></span><button class="btn ghost" data-frreq="later">나중에</button><button class="btn" data-frreq="no">거절</button><button class="btn solid" data-frreq="ok">수락</button></div>
+    ${more?`<p class="hw-frreq-more mono">다른 친구 신청 ${more}개가 더 있어요</p>`:''}</div>`;
+  box.hidden=false; window.SFX&&window.SFX('msg');
+}
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-frreq]'); if(!b) return;
+  const el=$('#hwFrReq'), uid=POP.cur; if(!uid) return;
+  POP.seen.add(uid); POP.cur=null; if(el) el.hidden=true;
+  if(b.dataset.frreq==='later'){ say('친구 신청은 협동 전투 · 소셜의 친구 목록에서 언제든 받을 수 있어요'); setTimeout(reqPop,300); return }
+  await answer(uid,b.dataset.frreq==='ok'); setTimeout(reqPop,400);
+});
 function live(){
   if(F.ch||!online()||F.broken) return;
   try{
     F.ch=HW.sb.channel('hw-friends-'+me())
       .on('postgres_changes',{event:'*',schema:'public',table:'hw_friends'},p=>{
         const r=p.new&&p.new.a?p.new:p.old; if(!r||(r.a!==me()&&r.b!==me())) return;
-        if(p.eventType==='INSERT'&&r.from_id!==me()) say('친구 신청이 왔어요 — 협동 전투 · 소셜의 친구 목록에서 확인하세요');
+        if(p.eventType==='INSERT'&&r.from_id!==me()) window.SFX&&window.SFX('msg');   /* 알림창은 load() 뒤 reqPop()이 띄움 */
         if(p.eventType==='UPDATE'&&r.status==='ok'&&r.from_id===me()&&!(p.old&&p.old.status==='ok')) setTimeout(()=>{ const v=F.prof[other(r)]; say(`${v&&v.nick||'상대'}님과 친구가 되었어요`) },300);
         if(p.eventType==='UPDATE'&&r.rel_req&&r.rel_from&&r.rel_from!==me()&&!(p.old&&p.old.rel_req===r.rel_req)) setTimeout(()=>{ const v=F.prof[other(r)]; say(`${v&&v.nick||'친구'}님이 「${r.rel_req}」 관계를 신청했어요 — 소셜 › 친구 › 관계에서 확인하세요`) },300);
         if(p.eventType==='UPDATE'&&r.rel==='약혼'&&p.old&&p.old.rel_req==='약혼'&&p.old.rel_from===me()){ ringMove(-1); propFx(); setTimeout(()=>say(`${(F.prof[other(r)]||{}).nick||'상대'}님이 청혼을 받아들였어요! 약혼 반지를 건넸어요 — 지도 › 별빛 예배당에서 결혼식을 준비해요`),300) }

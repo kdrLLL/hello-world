@@ -877,6 +877,7 @@ function renderParty(){
   $('#party').innerHTML=party.map((p,i)=>p?`<div class="pm" data-puid="${esc(p.uid||'')}"><span class="no">${pad(i+1)}</span><div class="ph ${hwPImg(p)?'pimg':''}">${hwPImg(p)?`<img src="${hwPImg(p)}" alt="">`:`<span>${p.me?'ME':'CHARACTER'}</span>`}</div>
       <b>${esc(p.name)}</b><small>Lv.${p.me&&window.HW_PX?window.HW_PX.lv:(p.lv||1)} · ${p.job?esc(p.job):''}${p.job?' · ':''}${p.role}${p.me?` <button type="button" class="pm-job" data-go="char">직업 변경</button>`:''}</small><span class="tag ${p.ready?'inv':'dash'}">${p.ready?'준비 완료':'대기'}</span></div>`
     :`<div class="pm empty ${matchT?'searching':''}"><span class="no">${pad(i+1)}</span><div class="ph"><span>${matchT?'탐색 중…':'빈 슬롯'}</span></div><b>—</b><small>${matchT?'매칭 대기':'초대 가능'}</small><span class="tag dash">EMPTY</span></div>`).join('');
+  { const lb=$('#coLeave'); if(lb){ const others=party.some(p=>p&&!p.me), lead=!window.HW_COOPNET||!window.HW_COOPNET.leader||window.HW_COOPNET.isLeader(); lb.hidden=!others; lb.textContent=lead?'파티 해산':'파티 나가기' } }
   renderLobbyParty();
   const n=party.filter(Boolean).length, allReady=party.filter(Boolean).every(p=>p.ready);
   $('#departBtn').disabled=!(n>=COOP[coSel].min&&allReady);

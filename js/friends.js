@@ -280,7 +280,7 @@ function relBody(v,inPop){
 let RSEL=null;
 function relPop(uid,refreshOnly){
   let el=$('#hwRelPop');
-  if(refreshOnly){ if(el&&!el.hidden&&el.dataset.u===uid){ const v=relOfV(uid); if(v) el.querySelector('.hwrel-card-b').innerHTML=relBody(v,true) } renderRel(); return }
+  if(refreshOnly){ if(el&&!el.hidden&&el.dataset.u===uid){ const v=relOfV(uid); if(v) HW.paint(el.querySelector('.hwrel-card-b'),()=>relBody(relOfV(uid)||v,true)) } renderRel(); return }
   const v=relOfV(uid); if(!v) return;
   if(!el){ el=document.createElement('div'); el.id='hwRelPop'; el.className='hw-letter hwrel-pop'; el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true'); document.body.appendChild(el) }
   el.dataset.u=uid; el.hidden=false; el.innerHTML=`<div class="hw-letter-card hwrel-card"><button class="icon-btn hw-letter-x" data-hwrelx aria-label="닫기">✕</button><small class="mono">RELATIONSHIP</small><div class="hwrel-card-b">${relBody(v,true)}</div></div>`;
@@ -294,7 +294,7 @@ function renderRel(){
   if(!fl.some(v=>v.uid===RSEL)) RSEL=fl[0]?fl[0].uid:null;
   $('#prList').innerHTML=fl.length?fl.map(v=>`<button class="pr" aria-pressed="${v.uid===RSEL}" data-hwrelsel="${esc(v.uid)}"><div class="ph"><span>${esc((v.nick||'시')[0])}</span></div><div><b><span class="on ${v.on?'':'off'}"></span>${esc(v.nick)} <span class="tag ${v.rel?'inv':'dash'}">${esc(v.rel||'친구')} · ♡${v.lvl}</span></b><small>${v.on?'접속 중':'최근 활동 '+esc(ago(v.seen))}${v.req&&!v.reqMine?' · 신청 받음':''}</small></div></button>`).join(''):'<span class="mono" style="color:var(--mid)">아직 친구가 없어요 — 아래 「+ 유저 검색」이나 소셜 화면에서 친구를 추가해 보세요</span>';
   const v=fl.find(x=>x.uid===RSEL);
-  $('#rlDet').innerHTML=v?`<div><div class="portrait ph"><span>CHARACTER<br>${esc(v.nick)}</span></div></div><div style="display:flex;flex-direction:column;gap:16px">${relBody(v,false)}</div>`:'<div class="hw-empty"><b>아직 함께하는 시드가 없어요</b><span>친구를 맺고 인사하거나 함께 협동 전투를 하면 친밀도가 올라 단짝·연인·가족 관계를 맺을 수 있어요.</span></div>';
+  HW.paint($('#rlDet'),v?`<div><div class="portrait ph"><span>CHARACTER<br>${esc(v.nick)}</span></div></div><div style="display:flex;flex-direction:column;gap:16px">${relBody(v,false)}</div>`:'<div class="hw-empty"><b>아직 함께하는 시드가 없어요</b><span>친구를 맺고 인사하거나 함께 협동 전투를 하면 친밀도가 올라 단짝·연인·가족 관계를 맺을 수 있어요.</span></div>');
   return true;
 }
 document.addEventListener('click',e=>{
@@ -312,7 +312,7 @@ document.addEventListener('click',e=>{
   if(d.hwrelgreet) return relGreet(d.hwrelgreet);
   if(d.hwreltrade){ const el=$('#hwRelPop'); if(el) el.hidden=true; window.HW_TRADENET.request(d.hwreltrade,d.n); return }
 });
-document.addEventListener('submit',e=>{ const f=e.target.closest('[data-hwprop]'); if(!f) return; e.preventDefault(); const m=f.m.value.trim(), u=f.dataset.hwprop; API.ask('정말 청혼할까요? 상대가 받아들이면 약혼 반지를 건네요.',()=>relRequest(u,'약혼',m||'평생 함께해 줄래?'),'PROPOSAL') });
+document.addEventListener('submit',e=>{ const f=e.target.closest('[data-hwprop]'); if(!f) return; e.preventDefault(); const m=f.m.value.trim(), u=f.dataset.hwprop; f.m.blur(); API.ask('정말 청혼할까요? 상대가 받아들이면 약혼 반지를 건네요.',()=>relRequest(u,'약혼',m||'평생 함께해 줄래?'),'PROPOSAL') });
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ const el=$('#hwRelPop'); if(el&&!el.hidden){ el.hidden=true; e.stopPropagation() } } },true);
 if(HW.on) HW.on('screen',id=>{ if(id==='rel') setTimeout(renderRel,0) });
 window.HW_FRIENDS={invite:uid=>invite(uid),greet:uid=>relGreet(uid),renderRel,relPop,decorate,online:()=>online(),social,reload:load,list:friends,rel:relOf,get broken(){return F.broken}};

@@ -67,11 +67,11 @@ function render(){
     <div class="wed-inv"><div class="eyebrow">청첩장 보내기 · 받은 친구의 우편함으로 가요</div>${F.length?`<form data-wedinv="${plan.id}"><div class="wed-pick">${F.map(v=>`<label><input type="checkbox" value="${esc(v.uid)}" checked> ${esc(v.nick)}</label>`).join('')}</div><button class="btn sm solid">청첩장 보내기</button></form>`:'<p class="mono">초대할 친구가 없어요</p>'}</div>` }
   if(W.edit&&plan&&p&&p.rel==='약혼') mine=`<div class="wed-couple"><b>${esc(myNick())} ♥ ${esc(p.nick)}</b><span>약혼</span></div><form class="wed-form" data-wedplan><label class="eyebrow" for="wedAt">결혼식 날짜 · 시간</label><input id="wedAt" name="at" type="datetime-local" required value="${toLocal(new Date(plan.at).getTime())}"><label class="eyebrow" for="wedMsg">초대 문구</label><input id="wedMsg" name="msg" maxlength="120" value="${esc(plan.msg||'')}"><button class="btn solid">저장</button></form>`;
   const others=W.list;
-  box.innerHTML=`<div class="wed-wrap">${HALL}
+  HW.paint(box,`<div class="wed-wrap">${HALL}
     <header class="wed-head"><small class="eyebrow">L11 · STARLIGHT CHAPEL</small><h1 class="serif">별빛 예배당</h1><p class="mono">아크 꼭대기 바로 아래, 처음으로 별이 보이는 유리 천장 아래의 작은 예배당. 시드들이 평생을 약속하는 곳이에요.</p></header>
     <div class="wed-grid"><section class="wed-card"><div class="eyebrow">내 결혼 준비</div>${mine}</section>
       <section class="wed-card"><div class="eyebrow">예정된 결혼식 · ${others.length}</div>${others.length?others.map(w=>`<div class="wed-row"><div><b>${esc(w.nick_a||'시드')} ♥ ${esc(w.nick_b||'시드')}</b><small class="mono">${when(w.at)}${w.msg?` · ${esc(w.msg)}`:''}</small></div><button class="btn sm ${canEnter(w)?'solid':''}" data-wedenter="${w.id}" ${canEnter(w)?'':'disabled'}>${canEnter(w)?(w.a===me()||w.b===me()?'식장 입장':'하객으로 참석'):'아직 준비 중'}</button></div>`).join(''):'<p class="mono">예정된 결혼식이 없어요</p>'}
-        ${W.done.length?`<div class="eyebrow" style="margin-top:14px">최근 부부가 된 시드</div>${W.done.map(w=>`<div class="wed-row done"><b>${esc(w.nick_a||'시드')} ♥ ${esc(w.nick_b||'시드')}</b><small class="mono">${w.done_at?when(w.done_at):''}</small></div>`).join('')}`:''}</section></div></div>`;
+        ${W.done.length?`<div class="eyebrow" style="margin-top:14px">최근 부부가 된 시드</div>${W.done.map(w=>`<div class="wed-row done"><b>${esc(w.nick_a||'시드')} ♥ ${esc(w.nick_b||'시드')}</b><small class="mono">${w.done_at?when(w.done_at):''}</small></div>`).join('')}`:''}</section></div></div>`);
 }
 function toLocal(ms){ const d=new Date(ms); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}` }
 
@@ -132,7 +132,7 @@ function roomRender(){
     <g class="${A?'':'wed-absent'}"><circle cx="166" cy="150" r="17" fill="#1d3ce0"/><rect x="152" y="166" width="28" height="34" rx="8" fill="#1d3ce0"/></g>
     <g class="${B?'':'wed-absent'}"><circle cx="234" cy="150" r="17" fill="#d0566b"/><path d="M220 200L226 168H242L248 200Z" fill="#ffffff" stroke="#d0566b" stroke-width="3"/></g>
     ${stage==='done'?'<g class="wed-rings"><circle cx="190" cy="112" r="14" fill="none" stroke="#ffd54a" stroke-width="5"/><circle cx="210" cy="112" r="14" fill="none" stroke="#ffd54a" stroke-width="5"/></g>':''}</svg>`;
-  el.innerHTML=`<div class="wed-room-card"><button class="icon-btn hw-letter-x" data-wedleave aria-label="식장에서 나가기">✕</button>
+  HW.paint(el,`<div class="wed-room-card"><button class="icon-btn hw-letter-x" data-wedleave aria-label="식장에서 나가기">✕</button>
     <small class="mono">WEDDING · 별빛 예배당 · ${when(w.at)}</small><h2 class="serif">${esc(w.nick_a||'시드')} ♥ ${esc(w.nick_b||'시드')}</h2>
     <div class="wed-room-main"><div class="wed-stage-box">${coupleSVG}<div class="wed-fxlayer" id="wedFx"></div></div>
       <div class="wed-side">
@@ -143,7 +143,7 @@ function roomRender(){
         ${R.role!=='guest'&&stage==='ring'?'<button class="btn solid wed-ringbtn" data-wedring>반지 교환</button>':''}
         <div class="wed-cheer"><small class="eyebrow">축하하기 · 모두에게 보여요</small><div>${[['petal','꽃잎 뿌리기'],['heart','하트'],['firework','폭죽'],['clap','박수'],['bubble','비눗방울']].map(([k,l])=>`<button class="btn sm" data-wedfx="${k}">${l}</button>`).join('')}</div></div>
         <div class="wed-guests"><small class="eyebrow">하객 ${guests.length}명</small><div>${guests.map(([,p])=>`<span class="tag">${esc(p.nick)}</span>`).join('')||'<span class="mono">아직 하객이 없어요</span>'}</div></div>
-      </div></div></div>`;
+      </div></div></div>`);
 }
 /* ---- 연출 (단색 도형만) ---- */
 const FXC=['#ffd54a','#d0566b','#7dd3c0','#ffffff','#b48cff','#5a77ff'];
@@ -176,13 +176,13 @@ document.addEventListener('click',async e=>{
 });
 document.addEventListener('submit',async e=>{
   const f=e.target;
-  if(f.matches('[data-wedplan]')){ e.preventDefault(); const p=partner(); if(!p) return; const at=new Date(f.at.value);
+  if(f.matches('[data-wedplan]')){ e.preventDefault(); if(document.activeElement&&f.contains(document.activeElement)) document.activeElement.blur(); const p=partner(); if(!p) return; const at=new Date(f.at.value);
     if(isNaN(at)) return say('날짜를 확인해 주세요');
     try{ const r=await rpc('hw_wed_plan',{p_other:p.uid,p_at:at.toISOString(),p_msg:f.msg.value.trim()||null}); if(!r||!r.ok) return say(MSG[r&&r.reason]||'정할 수 없어요'); W.edit=false; say(`결혼식을 ${when(at)}로 정했어요 — 이제 청첩장을 보내 보세요`); SFX('ok') }catch(x){ say('실패: '+(x.message||x)) }
     load(); return }
   if(f.matches('[data-wedinv]')){ e.preventDefault(); const ids=[...f.querySelectorAll('input:checked')].map(i=>i.value); if(!ids.length) return say('초대할 친구를 골라 주세요');
     try{ const r=await rpc('hw_wed_invite',{p_id:+f.dataset.wedinv,p_to:ids}); if(!r||!r.ok) return say(MSG[r&&r.reason]||'보낼 수 없어요'); say(r.n?`청첩장 ${r.n}장을 보냈어요`:'이미 청첩장을 받은 친구들이에요'); SFX('ok') }catch(x){ say('실패: '+(x.message||x)) } return }
-  if(f.matches('[data-wedvow]')){ e.preventDefault(); vow(f.t.value) }
+  if(f.matches('[data-wedvow]')){ e.preventDefault(); const t=f.t.value; f.t.blur(); vow(t) }
 });
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&W.room){ e.stopPropagation(); leaveRoom() } },true);
 addEventListener('pagehide',()=>leaveRoom());

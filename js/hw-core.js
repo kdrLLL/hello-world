@@ -388,7 +388,7 @@ document.addEventListener('click',e=>{ const b=e.target.closest('[data-maint]');
 /* =====================================================
    게임 스크립트 로드
 ===================================================== */
-const HW_VER='12180128';   /* 새 버전을 올리면 이 값이 바뀌어 브라우저가 예전 파일을 쓰지 않음 */
+const HW_VER='12230103';   /* 새 버전을 올리면 이 값이 바뀌어 브라우저가 예전 파일을 쓰지 않음 */
 function loadScript(src){ return new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=src+(src.includes('?')?'&':'?')+'v='+HW_VER; s.onload=res; s.onerror=()=>rej(new Error(src+' 로드 실패')); document.body.appendChild(s) }) }
 function loadCss(href){ if($(`link[href="${href}"]`)) return; const l=document.createElement('link'); l.rel='stylesheet'; l.href=href; document.head.appendChild(l) }
 /* 새 버전 알림 — 3분마다(그리고 탭으로 돌아올 때) index.html을 다시 받아 hw-core.js?v= 버전이 바뀌었으면 새로고침 안내를 띄움 */
@@ -683,6 +683,21 @@ function showBan(b){
 }
 /* 접속 표시(Presence) 갱신: Supabase가 짧은 시간에 너무 자주 바꾸면 연결을 막아서(ClientPresenceRateLimitReached) 실시간 기능 전체가 끊김
    → 최소 12초 간격으로만 보내고, 내용이 같으면 보내지 않음 */
+/* 입력칸이 있는 화면을 다시 그릴 때: 글을 쓰는 중이면(한글 조합 포함) 손을 뗄 때까지 미루고, 그 밖엔 적던 내용을 옮겨 담음 */
+HW.paint=(el,html)=>{
+  if(!el) return;
+  const typing=()=>{ const a=document.activeElement; return !!a&&el.contains(a)&&!el.hidden&&a.matches('textarea,input:not([type=checkbox]):not([type=radio]):not([type=button])') };
+  if(typing()){
+    const first=!el._paint; el._paint=html;
+    if(first){ const later=()=>setTimeout(()=>{ if(typing()) return; el.removeEventListener('focusout',later); const h=el._paint; el._paint=null; if(h&&el.isConnected) HW.paint(el,h) },350); el.addEventListener('focusout',later) }
+    return;
+  }
+  el._paint=null;
+  const key=i=>{ const f=i.form; return (f?JSON.stringify({...f.dataset}):'')+'|'+(i.name||i.id)+'|'+(i.type==='checkbox'?i.value:'') };
+  const keep={}; el.querySelectorAll('input,textarea').forEach(i=>{ if(!(i.name||i.id||i.type==='checkbox')) return; if(i.type==='checkbox'){ if(i.checked!==i.defaultChecked) keep[key(i)]=i.checked } else if(i.value!==i.defaultValue) keep[key(i)]=i.value });
+  el.innerHTML=typeof html==='function'?html():html;
+  if(Object.keys(keep).length) el.querySelectorAll('input,textarea').forEach(i=>{ const k=key(i); if(k in keep){ if(i.type==='checkbox') i.checked=keep[k]; else i.value=keep[k] } });
+};
 let presT=null, presAt=0, presLast='';
 function presenceTrack(now){
   if(!HW.presCh) return;

@@ -1723,3 +1723,6 @@ html.th-xmas .co-item .ph:has(.co-cr){filter:none}
 .hwch-note{margin:6px 0 0;font-size:11.5px;color:var(--mid,#6b7080)}
 .hwch-pop{position:fixed;right:20px;bottom:80px;z-index:130;width:min(360px,calc(100vw - 32px));background:var(--paper,#f3f2ee);border:1px solid var(--ink,#151515);box-shadow:6px 6px 0 rgba(0,0,0,.18);padding:14px 16px;display:grid;gap:6px}
 .hwch-pop[hidden]{display:none}.hwch-pop b{font-size:15px}.hwch-pop p{margin:0;font-size:12.5px;color:var(--ink2,#3a3a3a)}
+
+/* 확인창은 관계 · 예배당 · 펫 같은 팝업보다 항상 위 (전에는 뒤에 가려져 누를 수 없었음) */
+#confirm.layer{z-index:200;box-shadow:0 0 0 100vmax rgba(20,20,20,.35)}

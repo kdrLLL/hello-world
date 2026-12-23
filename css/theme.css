@@ -253,6 +253,9 @@ html.th-xmas .tb-side-tg span{color:#f1eadb}
 html.th-xmas .ar-tool .search:focus-within{box-shadow:0 0 0 2px rgba(174,33,40,.15)}
 html.th-xmas .hwpet{background:rgba(22,11,9,.55)}
 html.th-xmas .tb-side-tg b::after{color:rgba(241,234,219,.6)}
+html.th-xmas .jw-prog em{background:var(--blue,#ae2128)}
+html.th-xmas .dh.me span{background:var(--blue,#ae2128)}
+html.th-xmas .wed-cap{background:#5a181b}
 
 /* ---------------------------------------------------------------
    2부 — 손으로 만든 크리스마스 테마
@@ -763,6 +766,16 @@ html.th-dark .hwch-note{color:var(--mid,#a5a9b4)}
 html.th-dark .hwch-pop{background:var(--paper,#21201a);border:1px solid var(--ink,#9e9e9e);box-shadow:6px 6px 0 rgba(158,158,158,.18)}
 html.th-dark .hwch-pop p{color:var(--ink2,#cdcdcd)}
 html.th-dark #confirm.layer{box-shadow:0 0 0 100vmax rgba(158,158,158,.35)}
+html.th-dark .jw-rub{background:#2a2821;border:2px solid var(--ink,#9e9e9e)}
+html.th-dark .jw-prog i{border:1px solid var(--ink,#9e9e9e);background:#131418}
+html.th-dark .hwpet-pick{border:1px dashed var(--ink2,#9e9e9e)}
+html.th-dark .hwpet-auto{background:var(--white,#131418)}
+html.th-dark .dm-log li.lose small,html.th-dark .dm-log li.quit small{color:#c29e99}
+html.th-dark .dc-ptabs canvas{background:#242017}
+html.th-dark .dc-o canvas{background:#242017}
+html.th-dark .wed-cap{border-left:5px solid #7a6e46}
+html.th-dark .wed-msgs p{background:#131418}
+html.th-dark .wed-flash{background:#131418}
 
 /* ---------------------------------------------------------------
    다크 모드 — 손으로 정한 색 (짙은 남색 바탕 · 밝은 회청색 글자 · 밝은 울트라마린 포인트)
@@ -1020,6 +1033,9 @@ html.th-soft .tb-side-tg span{color:#e4e5e8}
 html.th-soft .ar-tool .search:focus-within{box-shadow:0 0 0 2px rgba(119,121,134,.15)}
 html.th-soft .hwpet{background:rgba(15,15,15,.55)}
 html.th-soft .tb-side-tg b::after{color:rgba(228,229,232,.6)}
+html.th-soft .jw-prog em{background:var(--blue,#777986)}
+html.th-soft .dh.me span{background:var(--blue,#777986)}
+html.th-soft .wed-cap{background:#424349}
 html.th-soft{--blue:#55585f;--blue2:#34363b;--sky:#dcdddf;--glow:rgba(85,88,95,.3)}
 /* 그림(사진 · 자동 그림 배경)도 살짝 채도를 낮춤 — 사용자가 올린 캐릭터 이미지는 그대로 */
 html.th-soft .ph:not(.pimg):not(:has(img)),html.th-soft #title .frame,html.th-soft .lb-sky,html.th-soft .tb-bg{filter:saturate(.12)}

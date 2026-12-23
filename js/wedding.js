@@ -23,7 +23,7 @@ const SFX=k=>window.SFX&&window.SFX(k);
 const myNick=()=>{ const s=API.getState(); return s.name||API.name||'시드' };
 const pad=n=>String(n).padStart(2,'0');
 const when=t=>{ const d=new Date(t); return `${d.getMonth()+1}월 ${d.getDate()}일 ${pad(d.getHours())}:${pad(d.getMinutes())}` };
-const MSG={login:'로그인한 계정에서만 쓸 수 있어요',notengaged:'약혼한 사이에서만 결혼식을 준비할 수 있어요',time:'결혼식은 지금부터 30일 안으로 정해 주세요',gone:'이미 끝났거나 취소된 결혼식이에요'};
+const MSG={login:'로그인한 계정에서만 쓸 수 있어요',notengaged:'약혼한 사이에서만 결혼식을 준비할 수 있어요',time:'결혼식은 지금부터 30일 안으로 정해 주세요',gone:'이미 끝났거나 취소된 결혼식이에요',cool:'결혼식을 다시 올린 뒤에는 3일이 지나야 또 올릴 수 있어요',divorcing:'이혼 절차가 진행 중이라 결혼식을 잡을 수 없어요'};
 const VOWS=['기쁠 때나 슬플 때나 곁에 있을게.','이 행성에 처음 핀 꽃처럼, 너를 아낄게.','아크가 멈추는 날까지 함께할게.','네가 일군 땅에 같이 씨앗을 심을게.'];
 async function rpc(n,a){ const {data,error}=await HW.sb.rpc(n,a); if(error) throw error; return data }
 
@@ -42,10 +42,12 @@ async function load(){
   if(!online()) return render();
   try{
     const since=new Date(Date.now()-6*3600e3).toISOString();
-    const [a,b]=await Promise.all([
-      HW.sb.from('hw_weddings').select('id,a,b,nick_a,nick_b,at,msg,status').eq('status','plan').gte('at',since).order('at',{ascending:true}).limit(40),
-      HW.sb.from('hw_weddings').select('id,a,b,nick_a,nick_b,at,status,done_at').eq('status','done').order('done_at',{ascending:false}).limit(6)]);
-    if(a.error) throw a.error; W.list=a.data||[]; W.done=b.data||[]; W.ready=true; W.broken=false;
+    const get=x=>Promise.all([
+      HW.sb.from('hw_weddings').select('id,a,b,nick_a,nick_b,at,msg,status'+x).eq('status','plan').gte('at',since).order('at',{ascending:true}).limit(40),
+      HW.sb.from('hw_weddings').select('id,a,b,nick_a,nick_b,at,msg,status,done_at'+x).eq('status','done').order('done_at',{ascending:false}).limit(12)]);
+    let [a,b]=await get(W.old?'':',again,ended_at');
+    if(a.error&&/again|ended_at/.test(a.error.message||'')){ W.old=true; [a,b]=await get('') }      /* SQL 26 실행 전 */
+    if(a.error) throw a.error; W.list=a.data||[]; W.done=(b.data||[]).filter(w=>!w.ended_at).slice(0,6); W.ready=true; W.broken=false;
   }catch(e){ W.broken=true; console.warn('[HW] 결혼식 서버 준비 안 됨 — setup.sql 최신 버전을 실행하세요',e) }
   live(); render();
 }
@@ -63,23 +65,24 @@ function render(){
   const p=partner(), plan=myPlan(); if(p) pairLook(p.uid);
   let mine='';
   if(!p) mine=`<p>아직 약혼한 상대가 없어요.</p><ol class="wed-steps"><li>친구와 친밀도를 쌓아 <b>연인</b>이 돼요 (친밀도 Lv.5)</li><li>친밀도 <b>Lv.7</b>이 되면, 세공으로 만든 <b>약혼 반지</b>(세공 Lv.3)를 들고 소셜 › 친구 › 「관계」에서 <b>청혼</b>해요</li><li>상대가 받아들이면 약혼! 이곳에서 결혼식 날짜를 정하고 청첩장을 보내요</li></ol>`;
-  else if(p.rel==='부부') mine=`<div class="wed-couple"><b>${esc(myNick())} ♥ ${esc(p.nick)}</b><span>부부</span></div><p>두 분의 결혼을 축하해요! 결혼 반지는 캐릭터 › 「결혼반지」 칸에 낄 수 있어요.</p>`;
+  else if(p.rel==='부부'&&!plan) mine=`<div class="wed-couple"><b>${esc(myNick())} ♥ ${esc(p.nick)}</b><span>부부</span></div><p>두 분은 부부예요. 결혼 반지는 캐릭터 › 「결혼반지」 칸에 낄 수 있어요.</p>${W.old?'<p class="mono">결혼식 다시 올리기는 서버 업데이트(SQL 26) 뒤에 쓸 수 있어요.</p>':`<b>결혼식 다시 올리기</b><p>약 15분 예식으로 두 분의 약속을 한 번 더 나눠 보세요. 청첩장도 다시 보낼 수 있어요. (다시 올린 뒤에는 3일 쉬고 또 가능)</p>${planForm()}`}`;
   else if(!plan) mine=`<div class="wed-couple"><b>${esc(myNick())} ♥ ${esc(p.nick)}</b><span>약혼</span></div>
-    <form class="wed-form" data-wedplan><label class="eyebrow" for="wedAt">결혼식 날짜 · 시간</label><input id="wedAt" name="at" type="datetime-local" required value="${toLocal(Date.now()+10*60e3)}">
-      <label class="eyebrow" for="wedMsg">초대 문구 (선택)</label><input id="wedMsg" name="msg" maxlength="120" placeholder="저희 두 사람, 별빛 아래에서 약속합니다.">
-      <button class="btn solid">결혼식 날짜 정하기</button></form>`;
+    ${planForm()}`;
   else { const F=window.HW_FRIENDS?window.HW_FRIENDS.list().filter(v=>v.uid!==p.uid):[];
-    mine=`<div class="wed-couple"><b>${esc(myNick())} ♥ ${esc(p.nick)}</b><span>약혼 · ${when(plan.at)}</span></div>${plan.msg?`<p class="wed-msg">“${esc(plan.msg)}”</p>`:''}
+    mine=`<div class="wed-couple"><b>${esc(myNick())} ♥ ${esc(p.nick)}</b><span>${p.rel==='부부'?'다시 올리는 결혼식':'약혼'} · ${when(plan.at)}</span></div>${plan.msg?`<p class="wed-msg">“${esc(plan.msg)}”</p>`:''}
     <div class="lg-acts" style="justify-content:flex-start"><button class="btn solid" data-wedenter="${plan.id}" ${canEnter(plan)?'':'disabled'}>${canEnter(plan)?'식장 입장':'식 30분 전부터 입장할 수 있어요'}</button><button class="btn ghost sm" data-wedre>날짜 바꾸기</button><button class="btn ghost sm" data-wedcancel="${plan.id}">결혼식 취소</button></div>
     <div class="wed-inv"><div class="eyebrow">청첩장 보내기 · 받은 친구의 우편함으로 가요</div>${F.length?`<form data-wedinv="${plan.id}"><div class="wed-pick">${F.map(v=>`<label><input type="checkbox" value="${esc(v.uid)}" checked> ${esc(v.nick)}</label>`).join('')}</div><button class="btn sm solid">청첩장 보내기</button></form>`:'<p class="mono">초대할 친구가 없어요</p>'}</div>` }
-  if(W.edit&&plan&&p&&p.rel==='약혼') mine=`<div class="wed-couple"><b>${esc(myNick())} ♥ ${esc(p.nick)}</b><span>약혼</span></div><form class="wed-form" data-wedplan><label class="eyebrow" for="wedAt">결혼식 날짜 · 시간</label><input id="wedAt" name="at" type="datetime-local" required value="${toLocal(new Date(plan.at).getTime())}"><label class="eyebrow" for="wedMsg">초대 문구</label><input id="wedMsg" name="msg" maxlength="120" value="${esc(plan.msg||'')}"><button class="btn solid">저장</button></form>`;
+  if(W.edit&&plan&&p) mine=`<div class="wed-couple"><b>${esc(myNick())} ♥ ${esc(p.nick)}</b><span>약혼</span></div><form class="wed-form" data-wedplan><label class="eyebrow" for="wedAt">결혼식 날짜 · 시간</label><input id="wedAt" name="at" type="datetime-local" required value="${toLocal(new Date(plan.at).getTime())}"><label class="eyebrow" for="wedMsg">초대 문구</label><input id="wedMsg" name="msg" maxlength="120" value="${esc(plan.msg||'')}"><button class="btn solid">저장</button></form>`;
   const others=W.list;
   HW.paint(box,`<div class="wed-wrap">${HALL}
     <header class="wed-head"><small class="eyebrow">L11 · STARLIGHT CHAPEL</small><h1 class="serif">별빛 예배당</h1><p class="mono">아크 꼭대기 바로 아래, 처음으로 별이 보이는 유리 천장 아래의 작은 예배당. 시드들이 평생을 약속하는 곳이에요.</p></header>
     <div class="wed-grid"><section class="wed-card"><div class="eyebrow">내 결혼 준비</div>${p?pairPic(p):''}${mine}</section>
-      <section class="wed-card"><div class="eyebrow">예정된 결혼식 · ${others.length}</div>${others.length?others.map(w=>`<div class="wed-row"><div><b>${esc(w.nick_a||'시드')} ♥ ${esc(w.nick_b||'시드')}</b><small class="mono">${when(w.at)}${w.msg?` · ${esc(w.msg)}`:''}</small></div><button class="btn sm ${canEnter(w)?'solid':''}" data-wedenter="${w.id}" ${canEnter(w)?'':'disabled'}>${canEnter(w)?(w.a===me()||w.b===me()?'식장 입장':'하객으로 참석'):'아직 준비 중'}</button></div>`).join(''):'<p class="mono">예정된 결혼식이 없어요</p>'}
+      <section class="wed-card"><div class="eyebrow">예정된 결혼식 · ${others.length}</div>${others.length?others.map(w=>`<div class="wed-row"><div><b>${esc(w.nick_a||'시드')} ♥ ${esc(w.nick_b||'시드')}${w.again?' <span class="tag">리마인드</span>':''}</b><small class="mono">${when(w.at)}${w.msg?` · ${esc(w.msg)}`:''}</small></div><button class="btn sm ${canEnter(w)?'solid':''}" data-wedenter="${w.id}" ${canEnter(w)?'':'disabled'}>${canEnter(w)?(w.a===me()||w.b===me()?'식장 입장':'하객으로 참석'):'아직 준비 중'}</button></div>`).join(''):'<p class="mono">예정된 결혼식이 없어요</p>'}
         ${W.done.length?`<div class="eyebrow" style="margin-top:14px">최근 부부가 된 시드</div>${W.done.map(w=>`<div class="wed-row done"><b>${esc(w.nick_a||'시드')} ♥ ${esc(w.nick_b||'시드')}</b><small class="mono">${w.done_at?when(w.done_at):''}</small>${canEnter(w)?`<button class="btn sm solid" data-wedenter="${w.id}">축하하러 가기</button>`:''}</div>`).join('')}`:''}</section></div></div>`);
 }
+const planForm=()=>`<form class="wed-form" data-wedplan><label class="eyebrow" for="wedAt">결혼식 날짜 · 시간</label><input id="wedAt" name="at" type="datetime-local" required value="${toLocal(Date.now()+10*60e3)}">
+      <label class="eyebrow" for="wedMsg">초대 문구 (선택)</label><input id="wedMsg" name="msg" maxlength="120" placeholder="저희 두 사람, 별빛 아래에서 약속합니다.">
+      <button class="btn solid">결혼식 날짜 정하기</button></form>`;
 function toLocal(ms){ const d=new Date(ms); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}` }
 
 /* ---------------- 예식 순서 (약 15분) ----------------
@@ -116,20 +119,36 @@ const SP=[(A,B)=>[
   '세월이 지나 오늘의 옷과 꽃은 희미해져도, 서로를 보던 눈빛은 남을 겁니다.',
   '지금 그 눈빛을 잘 기억해 두십시오. 흔들리는 날에 꺼내 보시기 바랍니다.',
   '두 분의 밭에 오래도록 꽃이 피기를 바라며, 주례를 마칩니다.']];
+/* 부부가 다시 올리는 결혼식용 주례사 */
+const SPR=(A,B)=>[
+  `${A}님, ${B}님. 이 자리에서 두 분을 다시 뵙게 되어 정말 반갑습니다.`,
+  '처음 맹세한 날에는 떨림이 있었다면, 오늘은 두 분의 얼굴에 편안함이 보입니다.',
+  '함께 지내 보니 어떠셨습니까? 생각보다 쉬웠던 일도, 어려웠던 일도 있었을 겁니다.',
+  '그래도 두 분은 오늘 다시 나란히 섰습니다. 저는 그것이 가장 큰 대답이라고 생각합니다.',
+  '첫 번째 약속은 설렘으로 하지만, 두 번째 약속은 서로를 알고서 합니다.',
+  `${A}님은 이제 ${B}님이 언제 말이 없어지는지 알고, ${B}님은 ${A}님이 무엇에 웃는지 압니다.`,
+  '그렇게 알게 된 것들이 두 분만의 별자리입니다. 다른 사람은 읽을 수 없는 지도이지요.',
+  '밭은 해마다 다시 갈아 주어야 합니다. 작년에 잘 자랐다고 올해도 저절로 자라지는 않습니다.',
+  '오늘 이 자리가 두 분의 밭을 다시 고르는 날이 되기를 바랍니다.',
+  '미안했던 일이 있다면 오늘 여기에 내려놓으십시오. 고마웠던 일은 소리 내어 말해 주십시오.',
+  '익숙해졌다는 이유로 인사를 빠뜨리지 마십시오. "다녀올게", "잘 왔어" 그 두 마디면 됩니다.',
+  '하객 여러분도 두 분의 지난 시간을 함께 축하해 주시기 바랍니다.',
+  '앞으로 몇 번을 다시 묻더라도, 서로의 대답이 오늘과 같기를 바랍니다.',
+  '두 분의 다음 계절에도 별이 가득하기를 바라며, 주례를 마칩니다.'];
 const V1='주례', V2='사회자';
 const STEPS=[
  {k:'wel',n:'하객 맞이',d:45,l:(A,B)=>[[V2,'잠시 후 예식을 시작합니다. 하객 여러분은 자리에 앉아 주세요.'],[V2,`오늘의 주인공은 ${A}님과 ${B}님입니다.`],[V2,'예식 중에는 언제든 꽃잎과 박수, 축하 한마디를 보내실 수 있어요.']]},
- {k:'open',n:'개식 선언',d:30,l:(A,B,w)=>[[V2,`지금부터 ${A}님과 ${B}님의 결혼식을 시작하겠습니다.`],[V2,w.msg?`두 사람이 보낸 초대의 말입니다. “${w.msg}”`:'주례는 별빛 예배당의 예배당지기님께서 맡아 주시겠습니다.']]},
+ {k:'open',n:'개식 선언',d:30,l:(A,B,w)=>[[V2,w.again?`지금부터 부부 ${A}님과 ${B}님이 약속을 다시 나누는 결혼식을 시작하겠습니다.`:`지금부터 ${A}님과 ${B}님의 결혼식을 시작하겠습니다.`],[V2,w.msg?`두 사람이 보낸 초대의 말입니다. “${w.msg}”`:'주례는 별빛 예배당의 예배당지기님께서 맡아 주시겠습니다.']]},
  {k:'enter',n:'입장',d:75,l:(A,B)=>[[V2,`먼저 ${A}님이 입장합니다. 큰 박수로 맞아 주세요!`],[V2,`이어서 ${B}님이 입장합니다. 큰 박수 부탁드립니다!`],[V2,'두 사람이 드디어 나란히 섰습니다.']],at:[0,.47,.92]},
  {k:'bow',n:'맞절',d:30,l:()=>[[V1,'두 분은 서로를 마주 보고, 존중하는 마음을 담아 맞절해 주십시오.'],[V1,'앞으로도 오늘처럼 서로에게 먼저 고개를 숙이는 두 분이 되시길 바랍니다.']],at:[0,.6]},
- {k:'talk',n:'주례 말씀',d:210,l:(A,B,w)=>SP[w.id%SP.length](A,B).map(t=>[V1,t])},
+ {k:'talk',n:'주례 말씀',d:210,l:(A,B,w)=>(w.again?SPR:SP[w.id%SP.length])(A,B).map(t=>[V1,t])},
  {k:'vow',n:'혼인 서약',d:150},
  {k:'ring',n:'반지 교환',d:60},
- {k:'decl',n:'성혼 선언',d:45,l:(A,B)=>[[V1,`이제 ${A}님과 ${B}님은 이 자리의 모든 분 앞에서 서로를 배우자로 맞이했습니다.`],[V1,'별빛 예배당의 이름으로, 두 사람이 부부가 되었음을 엄숙히 선언합니다!'],[V2,'하객 여러분, 뜨거운 박수와 꽃잎을 부탁드립니다!']],at:[0,.3,.65]},
+ {k:'decl',n:'성혼 선언',d:45,l:(A,B,w)=>[[V1,w.again?`${A}님과 ${B}님은 이 자리의 모든 분 앞에서 서로를 다시 한번 선택했습니다.`:`이제 ${A}님과 ${B}님은 이 자리의 모든 분 앞에서 서로를 배우자로 맞이했습니다.`],[V1,w.again?'별빛 예배당의 이름으로, 두 사람이 변함없는 부부임을 엄숙히 선언합니다!':'별빛 예배당의 이름으로, 두 사람이 부부가 되었음을 엄숙히 선언합니다!'],[V2,'하객 여러분, 뜨거운 박수와 꽃잎을 부탁드립니다!']],at:[0,.3,.65]},
  {k:'song',n:'축가',d:105,l:(A,B)=>[[V2,'두 사람을 위한 축가가 이어집니다. 함께 즐겨 주세요.'],[V2,'노래에 맞춰 하트와 비눗방울을 보내 주시면 더 예쁠 거예요.'],[V2,`${A}님과 ${B}님의 앞날이 이 노래처럼 따뜻하기를 바랍니다.`]]},
  {k:'bless',n:'하객 덕담',d:75,l:()=>[[V2,'이번에는 하객 여러분의 덕담을 들어 볼까요? 「축하 한마디」에 적어 주세요.'],[V2,'보내 주신 말은 두 사람과 모든 하객에게 보입니다.'],[V2,'따뜻한 말씀 감사합니다.']]},
  {k:'photo',n:'기념사진',d:45,l:()=>[[V2,'기념사진을 찍겠습니다. 모두 앞을 보고 손을 흔들어 주세요!'],[V2,'하나, 둘, 셋… 찰칵!'],[V2,'「기념사진 저장」을 누르면 사진을 간직할 수 있어요.']],at:[0,.4,.6]},
- {k:'march',n:'새 출발 행진',d:30,l:(A,B)=>[[V2,`이제 부부가 된 ${A}님과 ${B}님이 첫걸음을 내딛습니다. 마지막으로 큰 박수 부탁드립니다!`],[V2,'함께해 주신 모든 분께 감사드립니다. 조심히 돌아가세요.']],at:[0,.7]}];
+ {k:'march',n:'새 출발 행진',d:30,l:(A,B)=>[[V2,`${A}님과 ${B}님이 새로운 걸음을 내딛습니다. 마지막으로 큰 박수 부탁드립니다!`],[V2,'함께해 주신 모든 분께 감사드립니다. 조심히 돌아가세요.']],at:[0,.7]}];
 const TOTAL=STEPS.reduce((t,s)=>t+s.d,0), END=STEPS.length;
 const mmss=s=>{ s=Math.max(0,Math.ceil(s)); return `${Math.floor(s/60)}:${pad(s%60)}` };
 const nmA=w=>w.nick_a||'시드', nmB=w=>w.nick_b||'시드';
@@ -215,7 +234,7 @@ function married(show){
   const R=W.room; if(!R||R.married) return; R.married=true;
   const k='hw-wed-got-'+R.w.id+'-'+me(); let got=null; try{ got=localStorage.getItem(k) }catch(e){}
   if(!got){ try{ localStorage.setItem(k,'1') }catch(e){}
-    if(R.role!=='guest'){ API.addItems({'결혼 반지':1}); window.HW_PX&&window.HW_PX.setWed({id:R.w.id,with:R.role==='a'?R.w.b:R.w.a,at:Date.now()}); say('결혼 반지를 받았어요 — 캐릭터 › 「결혼반지」 칸에 낄 수 있어요') }
+    if(R.role!=='guest'){ const has=API.hasWedRing&&API.hasWedRing(); API.addItems(has?{'웨딩 케이크':1}:{'결혼 반지':1}); window.HW_PX&&window.HW_PX.setWed({id:R.w.id,with:R.role==='a'?R.w.b:R.w.a,at:Date.now()}); say(has?'약속을 다시 나눴어요 — 웨딩 케이크를 받았어요':'결혼 반지를 받았어요 — 캐릭터 › 「결혼반지」 칸에 낄 수 있어요') }
     else { API.addItems({'웨딩 케이크':1}); say('하객 답례로 웨딩 케이크를 받았어요') }
     HW.savePlayer&&setTimeout(()=>HW.savePlayer(),400) }
   window.HW_FRIENDS&&window.HW_FRIENDS.reload&&window.HW_FRIENDS.reload(); keep();
@@ -327,7 +346,7 @@ document.addEventListener('click',async e=>{
   const t=e.target.closest('[data-wedenter],[data-wedcancel],[data-wedre],[data-wedleave],[data-wedfx],[data-wedring],[data-wedvowchip],[data-wedstart],[data-wedskip],[data-wedphoto]'); if(!t) return; const d=t.dataset;
   if(d.wedenter){ enter(+d.wedenter); return }
   if('wedre' in d){ W.edit=true; render(); return }
-  if(d.wedcancel){ const id=+d.wedcancel; API.ask('결혼식을 취소할까요? (약혼은 그대로예요)',async()=>{ try{ const r=await rpc('hw_wed_cancel',{p_id:id}); if(!r||!r.ok) say(MSG[r&&r.reason]||'취소할 수 없어요'); else say('결혼식을 취소했어요') }catch(x){ say('실패: '+(x.message||x)) } load() },'WEDDING'); return }
+  if(d.wedcancel){ const id=+d.wedcancel; API.ask('결혼식을 취소할까요? (두 사람의 관계는 그대로예요)',async()=>{ try{ const r=await rpc('hw_wed_cancel',{p_id:id}); if(!r||!r.ok) say(MSG[r&&r.reason]||'취소할 수 없어요'); else say('결혼식을 취소했어요') }catch(x){ say('실패: '+(x.message||x)) } load() },'WEDDING'); return }
   if('wedleave' in d){ askLeave(); return }
   if('wedstart' in d){ start(); return }
   if('wedskip' in d){ skip(); return }

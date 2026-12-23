@@ -27,7 +27,7 @@ const FCOLS0='a,b,from_id,status,created_at';
 const kday=()=>{ const d=new Date(Date.now()+9*3600e3); return d.toISOString().slice(0,10) };   /* 한국 날짜 */
 const REL_NEED={'단짝':3,'연인':5,'가족':5,'약혼':7};
 function view(r){ const uid=other(r), p=F.prof[uid]||{}, aff=+r.aff||0; return {uid,nick:p.nick||'이름 없는 시드',title:p.title||null,seen:p.updated_at,on:HW.isOnline(uid),status:r.status,mine:r.from_id===me(),
-  rel:r.rel||null,req:r.rel_req||null,reqMsg:r.rel_msg||'',reqMine:r.rel_from===me(),aff,lvl:Math.floor(aff/100)+1,pct:aff%100,raids:+r.raids||0,since:r.created_at,greeted:!!(F.greeted&&F.greeted.has(uid))} }
+  rel:r.rel||null,req:r.rel_req||null,reqMsg:r.rel_msg||'',reqAt:r.rel_at||null,reqMine:r.rel_from===me(),aff,lvl:Math.floor(aff/100)+1,pct:aff%100,raids:+r.raids||0,since:r.created_at,greeted:!!(F.greeted&&F.greeted.has(uid))} }
 const friends=()=>F.rows.filter(r=>r.status==='ok').map(view).sort((a,b)=>(b.on-a.on)||a.nick.localeCompare(b.nick,'ko'));
 const incoming=()=>F.rows.filter(r=>r.status==='wait'&&r.from_id!==me()).map(view);
 const outgoing=()=>F.rows.filter(r=>r.status==='wait'&&r.from_id===me()).map(view);
@@ -36,7 +36,8 @@ const relOf=uid=>{ const r=F.rows.find(x=>other(x)===uid); return r?(r.status===
 async function load(){
   if(!online()) return;
   try{
-    let {data,error}=await HW.sb.from('hw_friends').select(F.norel?FCOLS0:FCOLS0+',rel,rel_req,rel_from,aff,raids'+(F.nomsg?'':',rel_msg')).limit(400);   /* 보안 규칙(RLS)이 내 줄만 돌려줌 */
+    let {data,error}=await HW.sb.from('hw_friends').select(F.norel?FCOLS0:FCOLS0+',rel,rel_req,rel_from,aff,raids'+(F.nomsg?'':',rel_msg')+(F.nodiv?'':',rel_at')).limit(400);   /* 보안 규칙(RLS)이 내 줄만 돌려줌 */
+    if(error&&/rel_at/.test(error.message||'')){ F.nodiv=true; ({data,error}=await HW.sb.from('hw_friends').select(FCOLS0+',rel,rel_req,rel_from,aff,raids'+(F.nomsg?'':',rel_msg')).limit(400)) }   /* SQL 26 실행 전 */
     if(error&&/rel_msg/.test(error.message||'')){ F.nomsg=true; ({data,error}=await HW.sb.from('hw_friends').select(FCOLS0+',rel,rel_req,rel_from,aff,raids').limit(400)) }
     if(error&&/rel|aff|raids/.test(error.message||'')){ F.norel=true; ({data,error}=await HW.sb.from('hw_friends').select(FCOLS0).limit(400)) }
     if(!F.norel){ try{ const g=await HW.sb.from('hw_rel_greets').select('a,b,day').eq('user_id',me()).eq('day',kday()); F.greeted=new Set((g.data||[]).map(r=>r.a===me()?r.b:r.a)) }catch(e){} }
@@ -44,7 +45,7 @@ async function load(){
     F.rows=(data||[]).filter(r=>r.a===me()||r.b===me());
     const ids=[...new Set(F.rows.map(other))].filter(id=>!F.prof[id]);
     if(ids.length){ const p=await HW.sb.from('hw_profiles').select('user_id,nick,title,updated_at').in('user_id',ids); (p.data||[]).forEach(x=>F.prof[x.user_id]=x) }
-    F.ready=true; F.broken=false;
+    F.ready=true; F.broken=false; ringCheck(); divNotice();
   }catch(e){ F.broken=true; console.warn('[HW] 친구 서버 준비 안 됨 — setup.sql 최신 버전을 실행하세요',e) }
   refresh(); live(); reqPop();
 }
@@ -80,7 +81,8 @@ function live(){
         const r=p.new&&p.new.a?p.new:p.old; if(!r||(r.a!==me()&&r.b!==me())) return;
         if(p.eventType==='INSERT'&&r.from_id!==me()) window.SFX&&window.SFX('msg');   /* 알림창은 load() 뒤 reqPop()이 띄움 */
         if(p.eventType==='UPDATE'&&r.status==='ok'&&r.from_id===me()&&!(p.old&&p.old.status==='ok')) setTimeout(()=>{ const v=F.prof[other(r)]; say(`${v&&v.nick||'상대'}님과 친구가 되었어요`) },300);
-        if(p.eventType==='UPDATE'&&r.rel_req&&r.rel_from&&r.rel_from!==me()&&!(p.old&&p.old.rel_req===r.rel_req)) setTimeout(()=>{ const v=F.prof[other(r)]; say(`${v&&v.nick||'친구'}님이 「${r.rel_req}」 관계를 신청했어요 — 소셜 › 친구 › 관계에서 확인하세요`) },300);
+        if(p.eventType==='UPDATE'&&p.old&&p.old.rel==='부부'&&r.rel!=='부부')setTimeout(()=>divorced(other(r)),200);
+        if(p.eventType==='UPDATE'&&r.rel_req&&r.rel_req!=='이혼'&&r.rel_from&&r.rel_from!==me()&&!(p.old&&p.old.rel_req===r.rel_req)) setTimeout(()=>{ const v=F.prof[other(r)]; say(`${v&&v.nick||'친구'}님이 「${r.rel_req}」 관계를 신청했어요 — 소셜 › 친구 › 관계에서 확인하세요`) },300);
         if(p.eventType==='UPDATE'&&r.rel==='약혼'&&p.old&&p.old.rel_req==='약혼'&&p.old.rel_from===me()){ ringMove(-1); propFx(); setTimeout(()=>say(`${(F.prof[other(r)]||{}).nick||'상대'}님이 청혼을 받아들였어요! 약혼 반지를 건넸어요 — 지도 › 별빛 예배당에서 결혼식을 준비해요`),300) }
         if(p.eventType==='UPDATE'&&r.rel_req==='약혼'&&r.rel_from!==me()&&!(p.old&&p.old.rel_req==='약혼')) setTimeout(()=>{ relPop(other(r)); propFx() },600);
         if(p.eventType==='UPDATE'&&r.rel&&!(p.old&&p.old.rel===r.rel)&&r.rel_req==null&&r.rel!=='약혼') setTimeout(()=>{ const v=F.prof[other(r)]; say(`${v&&v.nick||'친구'}님과 「${r.rel}」 관계가 되었어요!`) },300);
@@ -99,8 +101,19 @@ async function request(uid){
     say(r.state==='friend'?'친구가 되었어요':'친구 신청을 보냈어요'); await load(); window.HW_ev&&window.HW_ev('friend_req',1) }
   catch(e){ say(F.broken?'친구 서버가 아직 준비되지 않았어요 (관리자: setup.sql 실행)':'실패: '+(e.message||e)) }
 }
+const DAY3=3*864e5;
+/* 이혼하면 결혼 반지는 사라짐 (끼고 있어도) */
+function dropRing(){ const n=API.dropWedRing?API.dropWedRing():0; window.HW_PX&&window.HW_PX.wed&&window.HW_PX.setWed(null); if(n&&HW.savePlayer) setTimeout(()=>HW.savePlayer(),300); return n }
+function divorced(uid){ if(Date.now()-(F.dvAt||0)<8000) return; F.dvAt=Date.now(); const v=F.prof[uid]; dropRing(); say(`${v&&v.nick||'상대'}님과의 결혼 생활이 끝났어요. 이제 친구 사이예요`); try{ window.HW_COHAB&&window.HW_COHAB.load(true) }catch(e){} try{ window.HW_WED&&window.HW_WED.reload() }catch(e){} }
+/* 접속하지 않은 사이에 이혼이 끝난 경우 */
+function ringCheck(){ const w=window.HW_PX&&window.HW_PX.wed; if(!w||!w.with||F.norel||Date.now()-(w.at||0)<60e3) return; const r=F.rows.find(x=>other(x)===w.with); if(r&&r.status==='ok'&&r.rel!=='부부'&&!F.rows.some(x=>x.rel==='부부')) divorced(w.with) }
+function divNotice(){ const v=F.rows.filter(r=>r.status==='ok'&&r.rel_req==='이혼'&&r.rel_from!==me()).map(view)[0]; if(!v||F.divSeen===v.uid+v.reqAt) return; F.divSeen=v.uid+v.reqAt; setTimeout(()=>say(`${v.nick}님이 이혼을 신청했어요 — 소셜 › 친구 › 「관계」에서 확인해 주세요`),600) }
+async function divorce(uid,act,msg){
+  try{ const r=await rpc('hw_divorce',{p_other:uid,p_act:act,p_msg:msg||null}); if(!r||!r.ok) say(RMSG[r&&r.reason]||'처리할 수 없어요'); else if(r.state==='sent') say('이혼을 신청했어요. 상대가 동의하거나 3일이 지나면 이혼할 수 있어요'); else if(r.state==='cancel') say('이혼 신청을 취소했어요'); else if(r.state==='done') divorced(uid) }
+  catch(e){ say(/function|schema cache|PGRST202/i.test(String(e&&(e.message||e.code)))?'이혼 기능은 서버 업데이트(SQL 26) 뒤에 쓸 수 있어요':'실패: '+(e.message||e)) }
+  await load(); relPop(uid,true) }
 async function answer(uid,ok){ try{ const r=await rpc('hw_friend_ans',{p_from:uid,p_ok:ok}); if(!r||!r.ok) say(MSG[r&&r.reason]||'처리할 수 없어요'); else say(ok?'친구가 되었어요':'신청을 거절했어요') }catch(e){ say('실패: '+(e.message||e)) } load() }
-function remove(uid,label){ API.ask(`${label}`,async()=>{ try{ await rpc('hw_friend_del',{p_other:uid}); API.partyRemove(uid) }catch(e){ say('실패: '+(e.message||e)) } load() },'FRIEND') }
+function remove(uid,label){ const x=relOfV(uid); if(x&&x.rel==='부부') return say(RMSG.divorce); API.ask(`${label}`,async()=>{ try{ const r=await rpc('hw_friend_del',{p_other:uid}); if(r&&r.ok===false) say(RMSG[r.reason]||'삭제할 수 없어요'); else API.partyRemove(uid) }catch(e){ say('실패: '+(e.message||e)) } load() },'FRIEND') }
 
 /* ---------- 파티 초대 ---------- */
 const myPM=()=>(API.party()||[])[0]||{};
@@ -247,7 +260,7 @@ if(HW.on){
 /* ---------------- 관계 (단짝 · 연인 · 가족 · 약혼 · 부부) · 친밀도 ---------------- */
 function ringMove(n){ if(n<0&&API.invCount('약혼 반지')<=0) return; API.addItems({'약혼 반지':n}); HW.savePlayer&&setTimeout(()=>HW.savePlayer(),300) }
 function propFx(){ const el=document.createElement('div'); el.className='hwrel-propfx'; el.setAttribute('aria-hidden','true'); el.innerHTML='<svg viewBox="0 0 120 80"><circle cx="46" cy="46" r="22" fill="none" stroke="#ffd54a" stroke-width="7"/><circle cx="74" cy="46" r="22" fill="none" stroke="#ffd54a" stroke-width="7"/><path d="M60 8L66 18H54Z" fill="#7dd3c0"/></svg>'+Array.from({length:14},(_,i)=>`<i style="--i:${i};--x:${(i*41)%100}%"></i>`).join(''); document.body.appendChild(el); setTimeout(()=>el.remove(),2600); window.SFX&&window.SFX('win') }
-const RMSG={married:'약혼·부부 사이는 관계를 바꿀 수 없어요 (해제만 가능)',notlover:'연인 사이에서만 청혼할 수 있어요',level:'친밀도 레벨이 부족해요',lover:'연인 관계는 한 명과만 맺을 수 있어요',same:'이미 그 관계예요',notfriend:'친구와만 관계를 맺을 수 있어요',gone:'이미 지난 신청이에요',done:'오늘은 이미 인사했어요',login:'로그인한 계정에서만 쓸 수 있어요'};
+const RMSG={divorce:'부부 사이는 「이혼 신청」으로만 정리할 수 있어요',notmarried:'지금은 부부 사이가 아니에요',wait:'신청하고 3일이 지나야 혼자 확정할 수 있어요',married:'약혼·부부 사이는 관계를 바꿀 수 없어요 (해제만 가능)',notlover:'연인 사이에서만 청혼할 수 있어요',level:'친밀도 레벨이 부족해요',lover:'연인 관계는 한 명과만 맺을 수 있어요',same:'이미 그 관계예요',notfriend:'친구와만 관계를 맺을 수 있어요',gone:'이미 지난 신청이에요',done:'오늘은 이미 인사했어요',login:'로그인한 계정에서만 쓸 수 있어요'};
 const relOfV=uid=>{ const r=F.rows.find(x=>other(x)===uid&&x.status==='ok'); return r?view(r):null };
 const relIncoming=()=>F.rows.filter(r=>r.status==='ok'&&r.rel_req&&r.rel_from&&r.rel_from!==me()).map(view);
 async function relRequest(uid,type,msg){
@@ -264,18 +277,26 @@ function relBody(v,inPop){
   return `<div class="hwrel-top"><div><small class="mono">${v.on?'● 접속 중':'○ 오프라인'}</small><h3>${v.title?`<span class="hw-title">${esc(v.title)}</span>`:''}${esc(v.nick)}</h3><span class="hwrel-tag ${v.rel?'on':''}">지금 관계 · ${esc(v.rel||'친구')}</span></div></div>
     <div><div class="room-cap"><span>친밀도 Lv.${v.lvl}</span><span>${v.pct} / 100</span></div><div class="meter"><i style="width:${v.pct}%"></i></div></div>
     <div class="stats"><div><b>${v.lvl}</b>친밀도 레벨</div><div><b>${v.raids}</b>함께한 협동 전투</div><div><b>${Math.max(1,Math.ceil((Date.now()-new Date(v.since))/864e5))}</b>친구가 된 지 (일)</div></div>
-    ${v.req==='약혼'&&!v.reqMine?`<div class="hwrel-ask hwrel-prop"><div><small class="mono">PROPOSAL</small><b>${esc(v.nick)}님이 청혼했어요</b>${v.reqMsg?`<p>“${esc(v.reqMsg)}”</p>`:''}</div><div class="hwfr-acts"><button class="btn sm solid" data-hwrelans="1" data-u="${esc(v.uid)}">받아들이기</button><button class="btn sm ghost" data-hwrelans="0" data-u="${esc(v.uid)}">거절</button></div></div>`:v.req?(v.reqMine?`<p class="hwrel-note">「${esc(v.req==='약혼'?'청혼':v.req)}」 신청을 보냈어요 — 상대의 응답을 기다리는 중</p>`:`<div class="hwrel-ask"><b>${esc(v.nick)}님이 「${esc(v.req)}」 관계를 신청했어요</b><div class="hwfr-acts"><button class="btn sm solid" data-hwrelans="1" data-u="${esc(v.uid)}">수락</button><button class="btn sm ghost" data-hwrelans="0" data-u="${esc(v.uid)}">거절</button></div></div>`):''}
+    ${v.req==='약혼'&&!v.reqMine?`<div class="hwrel-ask hwrel-prop"><div><small class="mono">PROPOSAL</small><b>${esc(v.nick)}님이 청혼했어요</b>${v.reqMsg?`<p>“${esc(v.reqMsg)}”</p>`:''}</div><div class="hwfr-acts"><button class="btn sm solid" data-hwrelans="1" data-u="${esc(v.uid)}">받아들이기</button><button class="btn sm ghost" data-hwrelans="0" data-u="${esc(v.uid)}">거절</button></div></div>`:v.req&&v.req!=='이혼'?(v.reqMine?`<p class="hwrel-note">「${esc(v.req==='약혼'?'청혼':v.req)}」 신청을 보냈어요 — 상대의 응답을 기다리는 중</p>`:`<div class="hwrel-ask"><b>${esc(v.nick)}님이 「${esc(v.req)}」 관계를 신청했어요</b><div class="hwfr-acts"><button class="btn sm solid" data-hwrelans="1" data-u="${esc(v.uid)}">수락</button><button class="btn sm ghost" data-hwrelans="0" data-u="${esc(v.uid)}">거절</button></div></div>`):''}
     <div><div class="eyebrow" style="margin-bottom:6px">관계 신청 · 변경</div>
       <div class="rl-types">${types.map(t=>`<button data-hwreltype="${t}" data-u="${esc(v.uid)}" aria-pressed="${v.rel===t}" ${v.lvl<REL_NEED[t]||v.rel===t||(v.req&&v.reqMine)||v.rel==='약혼'||v.rel==='부부'?'disabled':''}>${t}${v.lvl<REL_NEED[t]?` · ♡${REL_NEED[t]}`:''}</button>`).join('')}</div>
       <p class="hwrel-note">친밀도는 하루 한 번 인사하기(+10), 함께 협동 전투에서 이기기(+15)로 올라요. 단짝 Lv.3 · 연인·가족 Lv.5부터 · 연인은 한 명만.</p></div>
     ${v.rel==='연인'?`<div class="hwrel-wed"><div><b>청혼</b><small>친밀도 Lv.7 · 「약혼 반지」 필요 (세공 Lv.3에서 제작) · 지금 Lv.${v.lvl} · 반지 ${API.invCount('약혼 반지')}개</small></div>
       ${!(v.req==='약혼'&&v.reqMine)&&v.lvl>=7&&API.invCount('약혼 반지')>0?`${v.req&&v.reqMine?`<p class="hwrel-note">보낸 「${esc(v.req)}」 신청은 청혼하면 청혼으로 바뀌어요.</p>`:''}<form class="hwrel-propf" data-hwprop="${esc(v.uid)}"><input name="m" maxlength="120" placeholder="청혼의 말 (예: 평생 함께해 줄래?)"><button class="btn solid sm">청혼하기</button></form>`:`<button class="btn sm" disabled>${v.req==='약혼'&&v.reqMine?'답을 기다리는 중':v.lvl<7?'친밀도 Lv.7 필요':'약혼 반지 필요'}</button>`}</div>`:''}
     ${v.rel==='약혼'?`<div class="hwrel-wed"><div><b>약혼 중</b><small>별빛 예배당에서 결혼식 날짜를 정하고 청첩장을 보내요</small></div><button class="btn solid sm" data-go="chapel">결혼식 준비하기</button></div>`:''}
-    ${v.rel==='부부'?`<div class="hwrel-wed"><div><b>부부</b><small>두 사람은 결혼한 사이예요</small></div><button class="btn sm" data-go="chapel">별빛 예배당</button></div>`:''}
+    ${v.rel==='부부'?`<div class="hwrel-wed"><div><b>부부</b><small>별빛 예배당에서 결혼식을 다시 올릴 수 있어요</small></div><button class="btn sm" data-go="chapel">결혼식 다시 올리기</button></div>${divBody(v)}`:''}
     <div class="rl-acts"><button class="btn solid" data-hwrelgreet="${esc(v.uid)}" ${v.greeted?'disabled':''}>${v.greeted?'오늘 인사 완료':'인사하기 (+10)'}</button>
       <button class="btn" data-hcdm="${esc(v.uid)}" data-n="${esc(v.nick)}">1:1 대화</button>${window.HW_COHAB?window.HW_COHAB.relBtn(v):''}<button class="btn" data-plprof="${esc(v.uid)}">프로필 · 선물</button>
       ${v.on&&window.HW_TRADENET?`<button class="btn" data-hwreltrade="${esc(v.uid)}" data-n="${esc(v.nick)}">거래 신청</button>`:''}
-      ${v.rel?`<button class="btn ghost" data-hwreltype="친구" data-u="${esc(v.uid)}">관계 해제</button>`:''}${inPop?`<button class="btn ghost" data-go="rel" data-hwrelsel="${esc(v.uid)}">관계 화면</button>`:''}</div>`;
+      ${v.rel&&v.rel!=='부부'?`<button class="btn ghost" data-hwreltype="친구" data-u="${esc(v.uid)}">관계 해제</button>`:''}${inPop?`<button class="btn ghost" data-go="rel" data-hwrelsel="${esc(v.uid)}">관계 화면</button>`:''}</div>`;
+}
+/* 이혼: 신청 → 상대 동의 또는 3일 뒤 확정 */
+function divBody(v){
+  if(F.nodiv) return '';
+  const u=esc(v.uid), left=v.reqAt?new Date(v.reqAt).getTime()+DAY3-Date.now():DAY3, d=left>864e5?`${Math.ceil(left/864e5)}일`:`${Math.max(1,Math.ceil(left/36e5))}시간`;
+  if(v.req==='이혼'&&v.reqMine) return `<div class="hwrel-div"><b>이혼을 신청했어요</b><small>${left>0?`${esc(v.nick)}님이 동의하면 바로 이혼해요. 답이 없으면 ${d} 뒤에 혼자 확정할 수 있어요.`:'3일이 지나서 이제 이혼을 확정할 수 있어요.'}</small><div class="hwfr-acts"><button class="btn sm" data-hwdiv="cancel" data-u="${u}">신청 취소</button>${left>0?'':`<button class="btn sm ghost" data-hwdiv="final" data-u="${u}">이혼 확정</button>`}</div></div>`;
+  if(v.req==='이혼') return `<div class="hwrel-div on"><b>${esc(v.nick)}님이 이혼을 신청했어요</b>${v.reqMsg?`<p>“${esc(v.reqMsg)}”</p>`:''}<small>먼저 1:1 대화로 이야기해 보세요. 동의하면 바로 이혼하고, 동의하지 않아도 ${left>0?`${d} 뒤에는`:'이제'} 상대가 확정할 수 있어요.</small><div class="hwfr-acts"><button class="btn sm" data-hcdm="${u}" data-n="${esc(v.nick)}">1:1 대화</button><button class="btn sm ghost" data-hwdiv="ok" data-u="${u}">이혼에 동의</button></div></div>`;
+  return `<details class="hwrel-div"><summary>이혼 신청</summary><small>신청하면 상대에게 알려요. 상대가 동의하면 바로, 답이 없으면 3일 뒤에 확정할 수 있어요. 이혼하면 친구 사이로 돌아가고 결혼 반지와 두 사람의 동거가 사라져요. 친밀도는 그대로라 나중에 다시 결혼할 수 있어요.</small><form class="hwrel-propf" data-hwdivf="${u}"><input name="m" maxlength="120" placeholder="남길 말 (선택)" aria-label="남길 말"><button class="btn sm ghost">이혼 신청하기</button></form></details>`;
 }
 let RSEL=null;
 function relPop(uid,refreshOnly){
@@ -289,7 +310,7 @@ function renderRel(){
   if(!online()||F.norel||!F.ready||!$('#rel')||!$('#rel').classList.contains('on')) return false;
   const inc=relIncoming(), fl=friends().sort((a,b)=>b.aff-a.aff);
   $('#rqCount').textContent=inc.length;
-  $('#rqList').innerHTML=inc.length?inc.map(v=>`<div class="rq"><div><b>${esc(v.nick)}</b><br><span class="mono">${v.req==='약혼'?'청혼':`「${esc(v.req)}」 신청`}</span></div><div class="acts"><button class="btn sm solid" data-hwrelans="1" data-u="${esc(v.uid)}">수락</button><button class="btn sm ghost" data-hwrelans="0" data-u="${esc(v.uid)}">거절</button></div></div>`).join(''):'<span class="mono" style="color:var(--mid)">받은 관계 신청이 없어요</span>';
+  $('#rqList').innerHTML=inc.length?inc.map(v=>`<div class="rq"><div><b>${esc(v.nick)}</b><br><span class="mono">${v.req==='약혼'?'청혼':`「${esc(v.req)}」 신청`}</span></div><div class="acts">${v.req==='이혼'?`<button class="btn sm" data-hwrelpop="${esc(v.uid)}">확인하기</button></div></div>`:`<button class="btn sm solid" data-hwrelans="1" data-u="${esc(v.uid)}">수락</button><button class="btn sm ghost" data-hwrelans="0" data-u="${esc(v.uid)}">거절</button></div></div>`}`).join(''):'<span class="mono" style="color:var(--mid)">받은 관계 신청이 없어요</span>';
   $('#prCount').textContent=fl.length;
   if(!fl.some(v=>v.uid===RSEL)) RSEL=fl[0]?fl[0].uid:null;
   $('#prList').innerHTML=fl.length?fl.map(v=>`<button class="pr" aria-pressed="${v.uid===RSEL}" data-hwrelsel="${esc(v.uid)}"><div class="ph"><span>${esc((v.nick||'시')[0])}</span></div><div><b><span class="on ${v.on?'':'off'}"></span>${esc(v.nick)} <span class="tag ${v.rel?'inv':'dash'}">${esc(v.rel||'친구')} · ♡${v.lvl}</span></b><small>${v.on?'접속 중':'최근 활동 '+esc(ago(v.seen))}${v.req&&!v.reqMine?' · 신청 받음':''}</small></div></button>`).join(''):'<span class="mono" style="color:var(--mid)">아직 친구가 없어요 — 아래 「+ 유저 검색」이나 소셜 화면에서 친구를 추가해 보세요</span>';
@@ -298,8 +319,10 @@ function renderRel(){
   return true;
 }
 document.addEventListener('click',e=>{
-  const t=e.target.closest('[data-hwrelpop],[data-hwreltype],[data-hwrelans],[data-hwrelgreet],[data-hwrelx],[data-hwrelsel],[data-hwreltrade],[data-go]'); if(!t) return;
+  const t=e.target.closest('[data-hwdiv],[data-hwrelpop],[data-hwreltype],[data-hwrelans],[data-hwrelgreet],[data-hwrelx],[data-hwrelsel],[data-hwreltrade],[data-go]'); if(!t) return;
   const d=t.dataset;
+  if(d.hwdiv){ const v=relOfV(d.u), nk=v?v.nick:'상대', a=d.hwdiv; if(a==='cancel') return divorce(d.u,a);
+    return API.ask(`${nk}님과 정말 이혼할까요? 친구 사이로 돌아가고 결혼 반지와 두 사람의 동거가 사라져요. 되돌릴 수 없지만, 나중에 다시 결혼할 수는 있어요.`,()=>divorce(d.u,a),'DIVORCE') }
   if(d.hwrelpop) return relPop(d.hwrelpop);
   if('go' in d){ const el=$('#hwRelPop'); if(el) el.hidden=true }
   if('hwrelx' in d){ const el=$('#hwRelPop'); if(el) el.hidden=true; return }
@@ -312,6 +335,7 @@ document.addEventListener('click',e=>{
   if(d.hwrelgreet) return relGreet(d.hwrelgreet);
   if(d.hwreltrade){ const el=$('#hwRelPop'); if(el) el.hidden=true; window.HW_TRADENET.request(d.hwreltrade,d.n); return }
 });
+document.addEventListener('submit',e=>{ const f=e.target.closest('[data-hwdivf]'); if(!f) return; e.preventDefault(); const m=f.m.value.trim(), u=f.dataset.hwdivf, v=relOfV(u); f.m.blur(); API.ask(`${v?v.nick:'상대'}님에게 이혼을 신청할까요? 동의하기 전까지는 언제든 취소할 수 있어요.`,()=>divorce(u,'ask',m),'DIVORCE') });
 document.addEventListener('submit',e=>{ const f=e.target.closest('[data-hwprop]'); if(!f) return; e.preventDefault(); const m=f.m.value.trim(), u=f.dataset.hwprop; f.m.blur(); API.ask('정말 청혼할까요? 상대가 받아들이면 약혼 반지를 건네요.',()=>relRequest(u,'약혼',m||'평생 함께해 줄래?'),'PROPOSAL') });
 document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ const el=$('#hwRelPop'); if(el&&!el.hidden){ el.hidden=true; e.stopPropagation() } } },true);
 if(HW.on) HW.on('screen',id=>{ if(id==='rel') setTimeout(renderRel,0) });

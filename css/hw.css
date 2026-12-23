@@ -1792,3 +1792,5 @@ html.th-xmas .co-item .ph:has(.co-cr){filter:none}
 @keyframes wedF{0%{opacity:1}50%{opacity:0}}
 @keyframes wedFlash{from{opacity:.95}to{opacity:0}}
 @media (max-width:760px){.wed-cap{min-height:0}.wed-cap p{font-size:15px}.wed-order li{font-size:11px;padding:2px 6px}}
+/* 이혼 */
+.hwrel-div{border:1px solid var(--line);padding:10px 12px;display:grid;gap:8px;font-size:13px}.hwrel-div.on{border-color:#8a3038;border-width:2px}.hwrel-div small{color:var(--ink2);line-height:1.6}.hwrel-div p{margin:0;font-style:italic}.hwrel-div summary{cursor:pointer;color:var(--ink2)}.hwrel-div[open] summary{margin-bottom:8px}.hwrel-div .hwrel-propf{margin-top:8px}

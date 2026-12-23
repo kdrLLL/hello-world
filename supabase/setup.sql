@@ -1739,6 +1739,98 @@ grant execute on function public.hw_cohab_invite(uuid), public.hw_cohab_answer(u
   public.hw_cohab_mine(), public.hw_house_put(jsonb), public.hw_house_get(uuid) to authenticated;
 
 -- =====================================================
+-- 24) v21 — 전투 누적 데미지 확실히 기록 · 동거인도 집 꾸미기
+--     · hw_dmg_rec: 한 전투 상한 20만 → 500만, 이어서 싸워도 거절하지 않음, 진 전투도 피해는 더함(처치 수는 이긴 전투만)
+--     · hw_house_edit: 집주인이 허용하면 동거인이 가구 배치 · 벽지 · 바닥을 저장 (집주인 데이터의 다른 부분은 못 바꿈)
+--     (21번 · 23번을 먼저 실행해야 해요. 여러 번 실행해도 괜찮아요)
+-- =====================================================
+alter table public.hw_dmg add column if not exists day_n integer not null default 0;
+alter table public.hw_dmg add column if not exists day_d date;
+create or replace function public.hw_dmg_rec(p_d integer, p_boss text, p_win boolean) returns json language plpgsql volatile security definer set search_path = public as $$
+declare d integer := greatest(0, least(coalesce(p_d, 0), 5000000)); w integer := case when coalesce(p_win, true) then 1 else 0 end;
+  nk text; today date := (now() at time zone 'Asia/Seoul')::date; n integer;
+begin
+  if not public.hw_is_user() or public.hw_banned() then return json_build_object('ok', false, 'reason', 'login'); end if;
+  if d <= 0 then return json_build_object('ok', false, 'reason', 'zero'); end if;
+  select case when day_d = today then day_n else 0 end into n from public.hw_dmg where user_id = auth.uid();
+  if coalesce(n, 0) >= 500 then return json_build_object('ok', false, 'reason', 'zero'); end if;   -- 하루 500전투까지 (자동 반복 방지)
+  select nick into nk from public.hw_profiles where user_id = auth.uid();
+  insert into public.hw_dmg (user_id, nick, total, kills, best, updated_at, day_n, day_d) values (auth.uid(), nk, d, w, d, now(), 1, today)
+  on conflict (user_id) do update set nick = excluded.nick, total = public.hw_dmg.total + d, kills = public.hw_dmg.kills + w,
+    best = greatest(public.hw_dmg.best, d), updated_at = now(), day_n = coalesce(n, 0) + 1, day_d = today;
+  return json_build_object('ok', true);
+end; $$;
+
+alter table public.hw_house_pub add column if not exists edit_n bigint not null default 0;
+alter table public.hw_house_pub add column if not exists edit_by uuid references auth.users(id) on delete set null;
+-- 집주인이 올리기: 아직 받지 않은 동거인 수정이 있으면 stale → 먼저 받아 옴
+create or replace function public.hw_house_put2(p_data jsonb, p_seen bigint) returns json language plpgsql volatile security definer set search_path = public as $$
+declare n bigint;
+begin
+  if not public.hw_is_user() then return json_build_object('ok', false, 'reason', 'login'); end if;
+  if p_data is null or jsonb_typeof(p_data) <> 'object' or pg_column_size(p_data) > 200000 then return json_build_object('ok', false, 'reason', 'bad'); end if;
+  select edit_n into n from public.hw_house_pub where owner = auth.uid() for update;
+  if coalesce(n, 0) > coalesce(p_seen, 0) then return json_build_object('ok', false, 'reason', 'stale'); end if;
+  insert into public.hw_house_pub (owner, data, updated_at) values (auth.uid(), p_data, now())
+  on conflict (owner) do update set data = excluded.data, updated_at = now();
+  return json_build_object('ok', true);
+end; $$;
+-- 동거인이 꾸미기: 배치(layout)와 벽지 · 바닥(deco)만 바뀜
+create or replace function public.hw_house_edit(p_owner uuid, p_data jsonb, p_at timestamptz) returns json language plpgsql volatile security definer set search_path = public as $$
+declare h public.hw_house_pub; t timestamptz := clock_timestamp();
+begin
+  if not public.hw_is_user() or public.hw_banned() then return json_build_object('ok', false, 'reason', 'login'); end if;
+  if not exists (select 1 from public.hw_cohab where owner = p_owner and member = auth.uid() and status = 'ok') then return json_build_object('ok', false, 'reason', 'gone'); end if;
+  if p_data is null or jsonb_typeof(p_data->'layout') is distinct from 'object' or jsonb_typeof(p_data->'deco') is distinct from 'object' or pg_column_size(p_data) > 150000 then return json_build_object('ok', false, 'reason', 'bad'); end if;
+  select * into h from public.hw_house_pub where owner = p_owner for update;
+  if not found or (h.data->>'house') is distinct from (p_data->>'house') then return json_build_object('ok', false, 'reason', 'stale'); end if;
+  if coalesce(h.data->>'can', 'false') <> 'true' then return json_build_object('ok', false, 'reason', 'off'); end if;
+  if p_at is null or h.updated_at <> p_at then return json_build_object('ok', false, 'reason', 'stale'); end if;
+  update public.hw_house_pub set data = data || jsonb_build_object('layout', p_data->'layout', 'deco', p_data->'deco'), edit_n = edit_n + 1, edit_by = auth.uid(), updated_at = t where owner = p_owner;
+  return json_build_object('ok', true, 'at', t);
+end; $$;
+create or replace function public.hw_house_get(p_owner uuid) returns json language sql stable security definer set search_path = public as $$
+  select case when p_owner = auth.uid() or exists (select 1 from public.hw_cohab where owner = p_owner and member = auth.uid() and status = 'ok')
+    then (select json_build_object('data', h.data, 'at', h.updated_at, 'edit_n', h.edit_n, 'edit_nick', (select nick from public.hw_profiles where user_id = h.edit_by)) from public.hw_house_pub h where h.owner = p_owner) else null end;
+$$;
+revoke execute on function public.hw_dmg_rec(integer, text, boolean), public.hw_house_put2(jsonb, bigint), public.hw_house_edit(uuid, jsonb, timestamptz), public.hw_house_get(uuid) from public, anon;
+grant execute on function public.hw_dmg_rec(integer, text, boolean), public.hw_house_put2(jsonb, bigint), public.hw_house_edit(uuid, jsonb, timestamptz), public.hw_house_get(uuid) to authenticated;
+
+-- =====================================================
+-- 25) v22 — 도트 캐릭터를 함께 사는 집에 배치
+--     · 각자 자기 캐릭터만 올림 (모습 · 자리 · 자세) · 같은 집에 사는 사람만 볼 수 있음
+--     (23번을 먼저 실행해야 해요. 여러 번 실행해도 괜찮아요)
+-- =====================================================
+create table if not exists public.hw_house_char (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  owner uuid not null references auth.users(id) on delete cascade,
+  data jsonb not null, updated_at timestamptz not null default now()
+);
+create index if not exists hw_house_char_owner_idx on public.hw_house_char(owner);
+alter table public.hw_house_char enable row level security;
+revoke all on public.hw_house_char from anon, authenticated;
+create or replace function public.hw_house_char_put(p_owner uuid, p_data jsonb) returns json language plpgsql volatile security definer set search_path = public as $$
+begin
+  if not public.hw_is_user() or public.hw_banned() then return json_build_object('ok', false, 'reason', 'login'); end if;
+  if p_owner is null or p_data is null then delete from public.hw_house_char where user_id = auth.uid(); return json_build_object('ok', true); end if;
+  if jsonb_typeof(p_data) <> 'object' or length(p_data::text) > 3000 then return json_build_object('ok', false, 'reason', 'bad'); end if;
+  if p_owner <> auth.uid() and not exists (select 1 from public.hw_cohab where owner = p_owner and member = auth.uid() and status = 'ok') then
+    delete from public.hw_house_char where user_id = auth.uid(); return json_build_object('ok', false, 'reason', 'gone'); end if;
+  insert into public.hw_house_char (user_id, owner, data, updated_at) values (auth.uid(), p_owner, p_data, now())
+  on conflict (user_id) do update set owner = excluded.owner, data = excluded.data, updated_at = now();
+  return json_build_object('ok', true);
+end; $$;
+create or replace function public.hw_house_chars(p_owner uuid) returns json language sql stable security definer set search_path = public as $$
+  select case when p_owner = auth.uid() or exists (select 1 from public.hw_cohab where owner = p_owner and member = auth.uid() and status = 'ok') then
+    coalesce((select json_agg(json_build_object('uid', c.user_id, 'nick', p.nick, 'data', c.data) order by c.user_id)
+      from public.hw_house_char c left join public.hw_profiles p on p.user_id = c.user_id
+      where c.owner = p_owner and (c.user_id = p_owner or exists (select 1 from public.hw_cohab h where h.owner = p_owner and h.member = c.user_id and h.status = 'ok'))), '[]'::json)
+  else '[]'::json end;
+$$;
+revoke execute on function public.hw_house_char_put(uuid, jsonb), public.hw_house_chars(uuid) from public, anon;
+grant execute on function public.hw_house_char_put(uuid, jsonb), public.hw_house_chars(uuid) to authenticated;
+
+-- =====================================================
 -- 6) 관리자 등록 — Authentication → Users → [Add user] 로 계정을 만든 뒤,
 --    아래 이메일을 그 계정 이메일로 바꿔서 이 한 줄만 다시 실행하세요.
 -- =====================================================

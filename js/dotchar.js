@@ -16,15 +16,15 @@ const say=m=>{ try{ API.toast(m) }catch(e){} };
 const online=()=>!!(HW&&HW.online&&HW.sb&&HW.user);
 const POSE=[['stand','서기'],['walk','걷기'],['sit','앉기'],['wave','인사'],['sleep','졸기']];
 /* 부위 칸: [부위, 이름, 색들, 그림에서 보여 줄 범위(x,y,한 변)] */
-const CATS=[['skin','피부',['skin'],[10,6,26]],['bang','앞머리',['hair'],[10,6,26]],['side','옆머리',['hair'],[8,6,28]],['back','뒷머리',['hairb'],[5,3,36]],['brow','눈썹',['hair'],[12,13,20]],['eye','눈',['eyec'],[12,13,20]],['mouth','입',[],[14,17,16]],['face','볼 · 점',[],[12,14,20]],['glass','안경',[],[11,10,24]],['hat','모자 · 장식',['hc','c2'],[5,1,34]],
-  ['top','상의',['c1','c2'],[10,25,22]],['legs','하의',['c3'],[11,30,20]],['shoe','신발',['c4','c2'],[14,34,16]],['cape','망토 · 등',['cc'],[4,14,36]],['hand','소품',['hc','c2'],[0,4,44]]];
+const CATS=[['skin','피부',['skin'],[8,14,48]],['bang','앞머리',['hair'],[8,12,48]],['side','옆머리',['hair'],[6,16,52]],['back','뒷머리',['hairb'],[0,4,72]],['brow','눈썹',['hair'],[14,32,36]],['eye','눈',['eyec'],[14,34,36]],['mouth','입',[],[20,40,24]],['face','볼 · 점',[],[14,34,36]],['glass','안경',[],[10,24,44]],['hat','모자 · 장식',['hc','c2'],[0,0,64]],
+  ['top','상의',['c1','c2'],[8,50,48]],['legs','하의',['c3'],[12,62,40]],['shoe','신발',['c4','c2'],[16,70,32]],['cape','망토 · 등',['cc'],[0,32,64]],['hand','소품',['hc','c2'],[0,0,92]]];
 const catOf=k=>CATS.find(c=>c[0]===k)||CATS[0];
 /* 고르는 파츠만 보이게 — 나머지는 맨 캐릭터 */
-function iso(k,v){ const L=E.L, plain='#e6dccb', b={...D.BLANK,skin:L.skin,hair:L.hair,hairb:L.hairb,eyec:L.eyec,hc:L.hc,cc:L.cc,c1:plain,c2:plain,c3:'#cfc3b0',c4:'#b9ab96',eye:'none',mouth:'none'};
-  if(k==='skin'||k==='glass'||k==='brow') b.eye='dot'; if(k==='skin') b.mouth='small';
+function iso(k,v){ const L=E.L, plain='#e6dccb', b={...D.BLANK,skin:L.skin,hair:L.hair,hairb:L.hairb,eyec:L.eyec,hc:L.hc,cc:L.cc,c1:plain,c2:plain,c3:'#cfc3b0',c4:'#b9ab96',eye:'none',mouth:'none',brow:'none'};
+  if(k==='skin'||k==='glass'||k==='brow') b.eye='dot'; if(k==='skin') b.mouth='small'; if(k==='skin'||k==='glass'||k==='eye') b.brow='basic';
   catOf(k)[2].forEach(c=>b[c]=L[c]); if(k==='side'||k==='back') b.hairb=L.hairb; if(k==='hand') b.c1=L.c1; b[k]=v; return b }
 const tmp=document.createElement('canvas');
-function crop(cv,k,v){ const [x,y,n]=catOf(k)[3]; D.draw(tmp,iso(k,v),{raw:1}); const N=n*4; cv.width=N; cv.height=N; const g=cv.getContext('2d'); g.imageSmoothingEnabled=false; g.drawImage(tmp,x,y,n,n,0,0,N,N) }
+function crop(cv,k,v){ const [x,y,n]=catOf(k)[3]; D.draw(tmp,iso(k,v),{raw:1}); const N=n*3; cv.width=N; cv.height=N; const g=cv.getContext('2d'); g.imageSmoothingEnabled=false; g.drawImage(tmp,x,y,n,n,0,0,N,N) }
 const look=()=>window.HW_LOOK.get();
 const mine=()=>{ const d=look().dot; return d&&typeof d==='object'?d:null };
 function store(dot){ window.HW_LOOK.set({...look(),dot}); try{ localStorage.setItem('hw-look3',JSON.stringify(look())) }catch(e){} HW.savePlayer&&setTimeout(()=>HW.savePlayer(),500); setTimeout(()=>window.HW_publishProfile&&window.HW_publishProfile(),900) }
@@ -61,9 +61,9 @@ function paint(){
 const thumbs=()=>document.querySelectorAll('#dcBox canvas[data-k]').forEach(c=>crop(c,c.dataset.k,c.dataset.val));
 const any=(l,x)=>{ const q=l.filter(v=>v!==x); return q[Math.floor(Math.random()*q.length)] };
 function rndPart(){ const C=catOf(E.part), o={...E.L}; if(D.PARTS[C[0]]) o[C[0]]=any(D.PARTS[C[0]].o.map(x=>x[0]),o[C[0]]); C[2].forEach(k=>o[k]=any(D.COLS[k].l,o[k])); change(o) }
-function png(){ const c=document.createElement('canvas'), n=16; D.draw(tmp,E.L,{pose:E.pose}); c.width=D.W*n; c.height=D.H*n; const g=c.getContext('2d'); g.imageSmoothingEnabled=false; g.drawImage(tmp,0,0,c.width,c.height);
+function png(){ const c=document.createElement('canvas'), n=12; D.draw(tmp,E.L,{pose:E.pose}); c.width=D.W*n; c.height=D.H*n; const g=c.getContext('2d'); g.imageSmoothingEnabled=false; g.drawImage(tmp,0,0,c.width,c.height);
   c.toBlob(b=>{ if(!b) return say('이미지를 만들지 못했어요'); const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='hello-world-character.png'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); say('캐릭터 이미지를 받았어요 (배경 투명)') }) }
-const big=()=>{ const c=$('#dcBig'); c&&E.L&&D.draw(c,E.L,{pose:E.pose,f:E.f}) };
+const big=()=>{ const c=$('#dcBig'); c&&E.L&&D.draw(c,E.L,{pose:E.pose,f:E.f,scale:5}) };
 function save(){ const m=mine(); store({...E.L,pos:m&&m.pos||null}); E.dirty=false; say('도트 캐릭터를 저장했어요 — 집과 결혼식에 나와요'); window.HW_ev&&window.HW_ev('dot_save',1); window.SFX&&window.SFX('ok'); push(true) }
 
 /* ---------------- 집에 배치 ----------------
@@ -83,11 +83,11 @@ function people(){
 }
 const nick=()=>{ try{ return API.name||HW.nick() }catch(e){ return '나' } };
 let SHOWN=[];
-function css(el,p,n){ el.style.left=(p.x/n.w*100)+'%'; el.style.top=((p.y+2)/(n.h+2)*100)+'%'; el.style.width=(D.W/16/n.w*100)+'%'; el.style.zIndex=String(10+Math.round((p.y+(p.p==='sit'||p.p==='sleep'?.7:0))*3)+1) }
+function css(el,p,n){ el.style.left=(p.x/n.w*100)+'%'; el.style.top=((p.y+2)/(n.h+2)*100)+'%'; el.style.width=(D.CELL/n.w*100)+'%'; el.style.zIndex=String(10+Math.round((p.y+(p.p==='sit'||p.p==='sleep'?.7:0))*3)+1) }
 function house(){                       /* game.js renderHouse 끝에서 부름 */
   const n=now(), room=$('#room'); if(!n||!room) return;
   room.querySelectorAll('.dh').forEach(e=>e.remove()); SHOWN=people();
-  SHOWN.forEach((v,i)=>{ const e=document.createElement('div'); e.className='dh'+(v.me?' me':'')+(v.me&&H.sel?' sel':''); e.dataset.dh=i; e.innerHTML=`<canvas width="${D.W}" height="${D.H}"></canvas><span>${esc(v.nick)}</span>`; css(e,v.p,n); room.appendChild(e); v.el=e; D.draw(e.firstChild,v.L,{pose:v.p.p,f:H.fr,flip:v.p.f}) });
+  SHOWN.forEach((v,i)=>{ const e=document.createElement('div'); e.className='dh'+(v.me?' me':'')+(v.me&&H.sel?' sel':''); e.dataset.dh=i; e.innerHTML=`<canvas width="${D.W}" height="${D.H}"></canvas><span>${esc(v.nick)}</span>`; css(e,v.p,n); room.appendChild(e); v.el=e; D.draw(e.firstChild,v.L,{pose:v.p.p,f:H.fr,flip:v.p.f,scale:3}) });
   room.classList.toggle('hasdeco',!!n.deco); bar(n);
 }
 function bar(n){
@@ -123,7 +123,7 @@ HW.on&&HW.on('screen',id=>{ if(id==='custom') setTimeout(open,0); if(id==='house
 /* ---- 움직임: 보이는 화면에서만 ---- */
 setInterval(()=>{ if(document.hidden) return; const s=document.body.dataset.screen;
   if(s==='custom'&&E.tab==='dot'){ E.f=(E.f+1)%8; big() }
-  else if(s==='house'){ H.fr=(H.fr+1)%8; SHOWN.forEach((v,i)=>{ if(v.el&&v.el.isConnected) D.draw(v.el.firstChild,v.L,{pose:v.p.p,f:(H.fr+i*3)%8,flip:v.p.f}) }) } },170);
+  else if(s==='house'){ H.fr=(H.fr+1)%8; SHOWN.forEach((v,i)=>{ if(v.el&&v.el.isConnected) D.draw(v.el.firstChild,v.L,{pose:v.p.p,f:(H.fr+i*3)%8,flip:v.p.f,scale:3}) }) } },170);
 
 /* ---- 끌어서 옮기기 (내 캐릭터만 · 가구 꾸미기 중이 아닐 때) ---- */
 document.addEventListener('pointerdown',e=>{ const t=e.target.closest&&e.target.closest('.dh.me'); if(!t) return; const n=now(); if(!n||n.deco) return; e.preventDefault();

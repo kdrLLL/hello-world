@@ -31,7 +31,7 @@ const W={list:[],done:[],ready:false,broken:false,ch:null,room:null};
 /* 도트 캐릭터: 내 것은 저장된 모습, 상대 것은 식장 인사(hello)나 프로필에서 받음 · 안 만든 사람은 기본 모습 */
 const myDot=()=>{ try{ const d=window.HW_LOOK.get().dot; if(!d||typeof d!=='object') return null; const {pos,on,...l}=d; return l }catch(e){ return null } };
 const dotUrl=(l,o)=>{ const D=window.HW_DOT; return D?D.url(l&&typeof l==='object'?l:D.DEF,o):'' };
-const dotImg=(l,x,y,h,o)=>{ const u=dotUrl(l,o); return u?`<image class="wed-dot" x="${x-h*.44}" y="${y-h}" width="${h*.88}" height="${h}" href="${u}"/>`:'' };
+const dotImg=(l,x,y,h,o)=>{ const u=dotUrl(l,o); return u?`<image class="wed-dot" x="${x-h*.348}" y="${y-h*.98}" width="${h*.696}" height="${h}" href="${u}"/>`:'' };
 async function pairLook(uid){ W.pl=W.pl||{}; W.plAt=W.plAt||{}; if(!uid||Date.now()-(W.plAt[uid]||0)<20000) return; W.plAt[uid]=Date.now(); const was=JSON.stringify(W.pl[uid]||null); try{ const {data}=await HW.sb.from('hw_profiles').select('look').eq('user_id',uid).maybeSingle(); W.pl[uid]=data&&data.look&&data.look.dot||null; if(JSON.stringify(W.pl[uid])!==was&&document.body.dataset.screen==='chapel') render() }catch(e){} }
 const pairPic=p=>window.HW_DOT?`<svg class="wed-pair" viewBox="0 0 200 96" aria-hidden="true"><rect width="200" height="96" fill="#cddbff"/><path d="M0 84H200V96H0Z" fill="#f3f2ee"/>${dotImg(myDot(),76,94,92)}${dotImg((W.pl||{})[p.uid],124,94,92,{flip:true})}</svg>`:'';
 const partner=()=>{ const F=window.HW_FRIENDS; return F?F.list().find(v=>v.rel==='약혼'||v.rel==='부부'):null };
@@ -318,7 +318,7 @@ function paintTime(){
   if(k==='song'&&R.run&&Date.now()-(R.heartAt||0)>7000){ R.heartAt=Date.now(); fx(Math.random()<.5?'heart':'bubble',true) }
 }
 function photo(){
-  const R=W.room; if(!R) return; const w=R.w, W0=400, H0=270, src=stageSVG(true).replace(/^<svg[^>]*>/,'').replace(/<\/svg>$/,'').replace(/class="wed-dot"/g,'style="image-rendering:pixelated"');
+  const R=W.room; if(!R) return; const w=R.w, W0=400, H0=270, src=stageSVG(true).replace(/^<svg[^>]*>/,'').replace(/<\/svg>$/,'');
   const s=`<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1080" viewBox="0 0 ${W0} ${H0}">${src}<rect y="230" width="400" height="40" fill="#f3f2ee"/><text x="200" y="249" text-anchor="middle" font-family="sans-serif" font-weight="700" font-size="14" fill="#1d2a6e">${esc(nmA(w))} ♥ ${esc(nmB(w))}</text><text x="200" y="263" text-anchor="middle" font-family="sans-serif" font-size="8" fill="#5a5560">${when(w.at)} · 별빛 예배당 · HELLO WORLD</text></svg>`;
   const u=URL.createObjectURL(new Blob([s],{type:'image/svg+xml'})), im=new Image(), bad=()=>{ URL.revokeObjectURL(u); say('사진을 만들지 못했어요') };
   im.onload=()=>setTimeout(()=>{ try{ const c=document.createElement('canvas'); c.width=1600; c.height=1080; c.getContext('2d').drawImage(im,0,0,1600,1080); URL.revokeObjectURL(u); c.toBlob(b=>{ if(!b) return bad(); const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='hello-world-wedding.png'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); say('기념사진을 저장했어요') }) }catch(e){ bad() } },60); im.onerror=bad; im.src=u;

@@ -1040,7 +1040,7 @@ do $$ declare c record; begin
   end loop;
 end $$;
 alter table public.hw_friends add constraint hw_friends_rel_ck check (rel is null or rel in ('단짝','연인','가족','약혼','부부'));
-alter table public.hw_friends add constraint hw_friends_relreq_ck check (rel_req is null or rel_req in ('단짝','연인','가족','약혼'));
+alter table public.hw_friends add constraint hw_friends_relreq_ck check (rel_req is null or rel_req in ('단짝','연인','가족','약혼','이혼'));
 create or replace function public.hw_rel_need(p_type text) returns integer language sql immutable as $$
   select case p_type when '단짝' then 3 when '연인' then 5 when '가족' then 5 when '약혼' then 7 else 1 end
 $$;
@@ -1829,6 +1829,126 @@ create or replace function public.hw_house_chars(p_owner uuid) returns json lang
 $$;
 revoke execute on function public.hw_house_char_put(uuid, jsonb), public.hw_house_chars(uuid) from public, anon;
 grant execute on function public.hw_house_char_put(uuid, jsonb), public.hw_house_chars(uuid) to authenticated;
+
+-- =====================================================
+-- 26) v27 — 부부의 결혼식 다시 올리기(리마인드 웨딩) · 이혼
+--     · 부부도 결혼식 날짜를 잡을 수 있음 (다시 올린 뒤에는 3일 쉬고 또 가능)
+--     · 이혼: 신청 → 상대가 동의하면 바로, 답이 없으면 3일 뒤 신청한 사람이 확정 가능 · 그 전에는 취소 가능
+--     · 이혼하면 친구 사이로 돌아가고, 두 사람 사이의 동거 · 예정된 결혼식이 정리됨 (친밀도는 그대로 → 다시 사귀고 결혼할 수 있음)
+--     · 부부 사이에서는 「관계 해제」 · 「친구 삭제」로 바로 끊을 수 없음 (이혼 절차로만)
+--     (14 · 23 · 25번을 먼저 실행해야 해요. 여러 번 실행해도 괜찮아요)
+-- =====================================================
+alter table public.hw_weddings add column if not exists again boolean not null default false;
+alter table public.hw_weddings add column if not exists ended_at timestamptz;
+alter table public.hw_friends add column if not exists rel_at timestamptz;
+alter table public.hw_friends drop constraint if exists hw_friends_relreq_ck;
+alter table public.hw_friends add constraint hw_friends_relreq_ck check (rel_req is null or rel_req in ('단짝','연인','가족','약혼','이혼'));
+
+create or replace function public.hw_wed_plan(p_other uuid, p_at timestamptz, p_msg text default null) returns json language plpgsql volatile security definer set search_path = public as $$
+declare x uuid := least(auth.uid(), p_other); y uuid := greatest(auth.uid(), p_other); wid bigint; na text; nb text; r record; last timestamptz;
+begin
+  if not public.hw_is_user() or not public.hw_can_play() or public.hw_banned() then return json_build_object('ok', false, 'reason', 'login'); end if;
+  select * into r from public.hw_friends where a = x and b = y and status = 'ok' and rel in ('약혼','부부') for update;
+  if not found then return json_build_object('ok', false, 'reason', 'notengaged'); end if;
+  if r.rel_req = '이혼' then return json_build_object('ok', false, 'reason', 'divorcing'); end if;
+  if p_at is null or p_at < now() - interval '1 hour' or p_at > now() + interval '30 days' then return json_build_object('ok', false, 'reason', 'time'); end if;
+  if r.rel = '부부' then
+    select max(done_at) into last from public.hw_weddings where a = x and b = y and status = 'done' and again;
+    if last > now() - interval '3 days' then return json_build_object('ok', false, 'reason', 'cool', 'until', last + interval '3 days'); end if;
+  end if;
+  select nick into na from public.hw_profiles where user_id = x; select nick into nb from public.hw_profiles where user_id = y;
+  select id into wid from public.hw_weddings where a = x and b = y and status = 'plan' order by id desc limit 1;
+  if found then update public.hw_weddings set at = p_at, msg = left(nullif(btrim(coalesce(p_msg, '')), ''), 120), nick_a = coalesce(na, nick_a), nick_b = coalesce(nb, nick_b), again = (r.rel = '부부') where id = wid;
+  else insert into public.hw_weddings (a, b, nick_a, nick_b, at, msg, again) values (x, y, na, nb, p_at, left(nullif(btrim(coalesce(p_msg, '')), ''), 120), r.rel = '부부') returning id into wid; end if;
+  return json_build_object('ok', true, 'id', wid, 'again', r.rel = '부부');
+end; $$;
+
+create or replace function public.hw_rel_request(p_other uuid, p_type text, p_msg text default null) returns json language plpgsql volatile security definer set search_path = public as $$
+declare x uuid := least(auth.uid(), p_other); y uuid := greatest(auth.uid(), p_other); r record;
+begin
+  if not public.hw_is_user() or not public.hw_can_play() or public.hw_banned() then return json_build_object('ok', false, 'reason', 'login'); end if;
+  select * into r from public.hw_friends where a = x and b = y and status = 'ok' for update;
+  if not found then return json_build_object('ok', false, 'reason', 'notfriend'); end if;
+  if p_type = '친구' then
+    if r.rel = '부부' then return json_build_object('ok', false, 'reason', 'divorce'); end if;
+    update public.hw_friends set rel = null, rel_req = null, rel_from = null, rel_msg = null where a = x and b = y;
+    update public.hw_weddings set status = 'cancel' where a = x and b = y and status = 'plan';
+    return json_build_object('ok', true, 'state', 'set');
+  end if;
+  if p_type not in ('단짝','연인','가족','약혼') then return json_build_object('ok', false, 'reason', 'bad'); end if;
+  if r.rel in ('약혼','부부') then return json_build_object('ok', false, 'reason', 'married'); end if;
+  if p_type = '약혼' and coalesce(r.rel, '') <> '연인' then return json_build_object('ok', false, 'reason', 'notlover'); end if;
+  if r.rel = p_type then return json_build_object('ok', false, 'reason', 'same'); end if;
+  if floor(r.aff / 100) + 1 < public.hw_rel_need(p_type) then return json_build_object('ok', false, 'reason', 'level'); end if;
+  if p_type in ('연인','약혼') and exists (select 1 from public.hw_friends where (a = auth.uid() or b = auth.uid()) and rel in ('연인','약혼','부부') and not (a = x and b = y)) then return json_build_object('ok', false, 'reason', 'lover'); end if;
+  if r.rel_req is not null and r.rel_from = p_other and r.rel_req = p_type then
+    update public.hw_friends set rel = p_type, rel_req = null, rel_from = null, rel_msg = null where a = x and b = y;
+    return json_build_object('ok', true, 'state', 'set');
+  end if;
+  update public.hw_friends set rel_req = p_type, rel_from = auth.uid(), rel_msg = left(nullif(btrim(coalesce(p_msg, '')), ''), 120) where a = x and b = y;
+  return json_build_object('ok', true, 'state', 'sent');
+end; $$;
+
+create or replace function public.hw_rel_answer(p_other uuid, p_ok boolean) returns json language plpgsql volatile security definer set search_path = public as $$
+declare x uuid := least(auth.uid(), p_other); y uuid := greatest(auth.uid(), p_other); r record;
+begin
+  if not public.hw_is_user() then return json_build_object('ok', false, 'reason', 'login'); end if;
+  select * into r from public.hw_friends where a = x and b = y and status = 'ok' for update;
+  if not found or r.rel_req is null or r.rel_from <> p_other or r.rel_req = '이혼' then return json_build_object('ok', false, 'reason', 'gone'); end if;
+  if p_ok then
+    if r.rel_req in ('연인','약혼') and exists (select 1 from public.hw_friends where (a = auth.uid() or b = auth.uid()) and rel in ('연인','약혼','부부') and not (a = x and b = y)) then return json_build_object('ok', false, 'reason', 'lover'); end if;
+    update public.hw_friends set rel = r.rel_req, rel_req = null, rel_from = null, rel_msg = null where a = x and b = y;
+  else
+    update public.hw_friends set rel_req = null, rel_from = null, rel_msg = null where a = x and b = y;
+  end if;
+  return json_build_object('ok', true, 'rel', case when p_ok then r.rel_req end);
+end; $$;
+
+create or replace function public.hw_friend_del(p_other uuid) returns json language plpgsql volatile security definer set search_path = public as $$
+begin
+  if not public.hw_is_user() then return json_build_object('ok', false, 'reason', 'login'); end if;
+  if exists (select 1 from public.hw_friends where a = least(auth.uid(), p_other) and b = greatest(auth.uid(), p_other) and rel = '부부') then return json_build_object('ok', false, 'reason', 'divorce'); end if;
+  delete from public.hw_friends where a = least(auth.uid(), p_other) and b = greatest(auth.uid(), p_other);
+  return json_build_object('ok', true);
+end; $$;
+
+-- p_act: ask(신청) · cancel(신청한 사람이 취소) · ok(상대가 동의) · final(3일이 지나 신청한 사람이 확정)
+create or replace function public.hw_divorce(p_other uuid, p_act text, p_msg text default null) returns json language plpgsql volatile security definer set search_path = public as $$
+declare x uuid := least(auth.uid(), p_other); y uuid := greatest(auth.uid(), p_other); r record; mine boolean; fin boolean := false;
+begin
+  if not public.hw_is_user() then return json_build_object('ok', false, 'reason', 'login'); end if;
+  select * into r from public.hw_friends where a = x and b = y and status = 'ok' for update;
+  if not found or r.rel is distinct from '부부' then return json_build_object('ok', false, 'reason', 'notmarried'); end if;
+  mine := r.rel_req = '이혼' and r.rel_from = auth.uid();
+  if p_act = 'ask' then
+    if coalesce(mine, false) then return json_build_object('ok', true, 'state', 'sent'); end if;
+    if r.rel_req = '이혼' then fin := true;                              -- 상대도 이미 신청해 둠
+    else
+      update public.hw_friends set rel_req = '이혼', rel_from = auth.uid(), rel_at = now(), rel_msg = left(nullif(btrim(coalesce(p_msg, '')), ''), 120) where a = x and b = y;
+      return json_build_object('ok', true, 'state', 'sent');
+    end if;
+  elsif p_act = 'cancel' then
+    if not coalesce(mine, false) then return json_build_object('ok', false, 'reason', 'gone'); end if;
+    update public.hw_friends set rel_req = null, rel_from = null, rel_msg = null, rel_at = null where a = x and b = y;
+    return json_build_object('ok', true, 'state', 'cancel');
+  elsif p_act = 'ok' then
+    if r.rel_req is distinct from '이혼' or coalesce(mine, false) then return json_build_object('ok', false, 'reason', 'gone'); end if;
+    fin := true;
+  elsif p_act = 'final' then
+    if not coalesce(mine, false) then return json_build_object('ok', false, 'reason', 'gone'); end if;
+    if r.rel_at is null or r.rel_at > now() - interval '3 days' then return json_build_object('ok', false, 'reason', 'wait'); end if;
+    fin := true;
+  end if;
+  if not fin then return json_build_object('ok', false, 'reason', 'bad'); end if;
+  update public.hw_friends set rel = null, rel_req = null, rel_from = null, rel_msg = null, rel_at = null where a = x and b = y;
+  update public.hw_weddings set status = 'cancel' where a = x and b = y and status = 'plan';
+  update public.hw_weddings set ended_at = now() where a = x and b = y and status = 'done' and ended_at is null;
+  delete from public.hw_house_char where (user_id = x and owner = y) or (user_id = y and owner = x);
+  delete from public.hw_cohab where (owner = x and member = y) or (owner = y and member = x);
+  return json_build_object('ok', true, 'state', 'done');
+end; $$;
+revoke execute on function public.hw_divorce(uuid, text, text), public.hw_wed_plan(uuid, timestamptz, text), public.hw_rel_request(uuid, text, text), public.hw_rel_answer(uuid, boolean), public.hw_friend_del(uuid) from public, anon;
+grant execute on function public.hw_divorce(uuid, text, text), public.hw_wed_plan(uuid, timestamptz, text), public.hw_rel_request(uuid, text, text), public.hw_rel_answer(uuid, boolean), public.hw_friend_del(uuid) to authenticated;
 
 -- =====================================================
 -- 6) 관리자 등록 — Authentication → Users → [Add user] 로 계정을 만든 뒤,

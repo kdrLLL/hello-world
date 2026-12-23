@@ -1,13 +1,13 @@
 /* =====================================================
    HELLO WORLD — 요리 미니게임 (제작 › 요리 · 생활 › 제작 › 요리)
-   「요리」 버튼을 누르면 바로 완성되지 않고 직접 만듦
-   1) 손질: 재료마다 칼이 지나갈 때 점선에 맞춰 「썰기」(Space) 3번
+   1) 손질: 재료 위 점선의 ● 를 누른 채 ○ 까지 마우스(손가락)로 그어 직접 가름 — 재료마다 3번
    2) 불 조절: 바늘이 초록 구간일 때 「불 끄기」(Space) — 목재가 들어가는 요리는 장작 불
    3) 완성: 정확도에 따라 완벽 / 좋음 / 보통 / 실패
       완벽 — 요리 1개 + 30% 확률로 1개 더, 숙련도 +20 · 좋음 — 1개, +14 · 보통 — 1개, +8 · 실패(탄 요리) — 없음, +4
+      여러 개를 한 번에 만들면 개수 × 75% 만큼 경험치
    · 재료는 시작할 때 가방에서 빠지고, 도중에 「그만두기」하면 돌려받음
-   · 「빨리 완성」: 미니게임 없이 보통 품질로 바로 완성
-   의존: js/game.js(HW_API: addItems · cookExp · cookDone · getState · toast)
+   · 「빨리 완성」: 미니게임 없이 보통 품질로 바로 완성 · 마우스를 못 쓰면 Space로 한 번씩 (보통 정확도)
+   의존: js/game.js(HW_API: addItems · cookExp · cookDone · qExp · getState · toast)
 ===================================================== */
 (()=>{
 'use strict';
@@ -29,7 +29,7 @@ function open(rec){
   if(C) return;
   const mx=maxQty(rec); if(mx<1){ const s=API.getState(); const k=Object.keys(rec.req).find(k=>(s.inv[k]||0)<rec.req[k]); return API.toast(`${k}이(가) 부족해요`) }
   const chops=Object.keys(rec.req).filter(k=>k!=='목재');
-  C={rec,chops,ci:0,cuts:[],res:[],phase:'qty',qty:1,max:mx,knife:{pos:0,last:0},heat:null,wood:!!rec.req['목재'],speed:38+rec.tier*9};
+  C={rec,chops,ci:0,cuts:[],res:[],phase:'qty',qty:1,max:mx,heat:null,wood:!!rec.req['목재']};
   let el=$('#hwCook'); if(!el){ el=document.createElement('div'); el.id='hwCook'; el.className='hwck'; el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true'); document.body.appendChild(el) }
   el.hidden=false;
   if(mx===1) begin(); else render();
@@ -47,35 +47,40 @@ function close(refund){
   C=null; const el=$('#hwCook'); if(el){ el.hidden=true; el.innerHTML='' }
 }
 
-/* ---- 손질 ---- */
+/* ---- 손질: 점선의 시작 점을 누르고 끝 점까지 그어 가르기 (좌표는 400×170 그림 기준) ---- */
+const VW=400, VH=170, Y0=26, Y1=130;
 function startChop(){
-  const gap=100/(CUTS+1);
-  C.guides=Array.from({length:CUTS},(_,i)=>(i+1)*gap+(Math.random()*6-3));
-  C.cuts=[]; C.knife={pos:0,last:performance.now()};
-  render(); cancelAnimationFrame(raf); raf=requestAnimationFrame(knifeLoop);
+  const gap=300/(CUTS+1), lean=()=>Math.random()*36-18;
+  C.guides=Array.from({length:CUTS},(_,i)=>{ const x=50+(i+1)*gap; return {x0:x+lean(),x1:x+lean(),done:false} });
+  C.cuts=[]; C.stroke=null; C.msg=''; render();
 }
-function knifeLoop(t){
-  if(!C||C.phase!=='chop') return;
-  const k=C.knife, dt=Math.min(50,t-k.last)/1000; k.last=t;
-  k.pos+=C.speed*dt;
-  const next=C.guides[C.cuts.length];
-  if(next!=null&&k.pos>next+9){ cut(true) }               /* 너무 늦으면 빗나간 것으로 */
-  if(k.pos>104) k.pos=-4;
-  const el=$('#ckKnife'); if(el) el.style.transform=`translate3d(${k.pos.toFixed(2)}%,0,0)`;
-  raf=requestAnimationFrame(knifeLoop);
+const ptOf=e=>{ const el=$('#ckBoard'); if(!el) return null; const r=el.getBoundingClientRect(); return {x:(e.clientX-r.left)/r.width*VW,y:(e.clientY-r.top)/r.height*VH} };
+const lineX=(g,y)=>g.x0+(g.x1-g.x0)*Math.max(0,Math.min(1,(y-Y0)/(Y1-Y0)));
+function strokeStart(e){
+  if(!C||C.phase!=='chop'||C.between) return; const p=ptOf(e); if(!p) return;
+  let best=null; C.guides.forEach(g=>{ if(g.done) return; [[g.x0,Y0,1],[g.x1,Y1,-1]].forEach(([x,y,dir])=>{ const d=Math.hypot(p.x-x,p.y-y); if(d<30&&(!best||d<best.d)) best={d,g,dir} }) });
+  if(!best){ tip('점선 끝의 동그라미를 누르고 시작해요'); return }
+  e.preventDefault(); C.stroke={g:best.g,dir:best.dir,pts:[p],id:e.pointerId}; try{ $('#ckBoard').setPointerCapture(e.pointerId) }catch(x){} draw();
 }
-function cut(late){
-  if(!C||C.phase!=='chop') return;
-  const idx=C.cuts.length, g=C.guides[idx]; if(g==null) return;
-  const pos=late?g+9:C.knife.pos, d=Math.abs(pos-g);
-  const q=late?0:d<=2.5?1:d<=6?.7:.25;
-  C.cuts.push({pos:Math.max(2,Math.min(98,pos)),q}); SFX(q>=1?'hookOk':q>=.7?'craft':'hookMiss');
+function strokeMove(e){ const S=C&&C.stroke; if(!S||e.pointerId!==S.id) return; const p=ptOf(e), l=S.pts[S.pts.length-1]; if(!p||Math.hypot(p.x-l.x,p.y-l.y)<2) return; S.pts.push(p); draw() }
+function strokeEnd(e){
+  const S=C&&C.stroke; if(!S||(e&&e.pointerId!==S.id)) return; C.stroke=null;
+  const ys=S.pts.map(p=>p.y), cover=(Math.min(Y1,Math.max(...ys))-Math.max(Y0,Math.min(...ys)))/(Y1-Y0);
+  if(cover<.8){ tip('끝에 있는 동그라미까지 한 번에 그어요'); draw(); return }
+  const inb=S.pts.filter(p=>p.y>=Y0-6&&p.y<=Y1+6), dev=inb.reduce((a,p)=>a+Math.abs(p.x-lineX(S.g,p.y)),0)/Math.max(1,inb.length);
+  cut(S.g,dev<=6?1:dev<=13?.75:dev<=24?.45:.2);
+}
+function cut(g,q){
+  if(!C||C.phase!=='chop'||!g||g.done) return; g.done=true; g.q=q; C.cuts.push({q});
+  SFX(q>=1?'hookOk':q>=.7?'craft':'hookMiss'); tip(q>=1?'깔끔하게 갈랐어요!':q>=.7?'좋아요':q>=.4?'조금 비뚤어졌어요':'많이 비뚤어졌어요');
   if(C.cuts.length>=C.guides.length){
-    C.res.push(C.cuts.reduce((a,c)=>a+c.q,0)/C.cuts.length);
-    C.ci++; C.between=true; render();
-    setTimeout(()=>{ if(!C) return; C.between=false; if(C.ci<C.chops.length) startChop(); else startHeat() },450);
-  } else render();
+    C.res.push(C.cuts.reduce((a,c)=>a+c.q,0)/C.cuts.length); C.between=true; draw(); const me=C;
+    setTimeout(()=>{ if(C!==me) return; C.between=false; C.ci++; if(C.ci<C.chops.length) startChop(); else startHeat() },650);
+  } else draw();
 }
+function tip(t){ const el=$('#ckTip'); if(el) el.textContent=t }
+/* 그림만 다시 그림 (누르고 있는 판은 그대로 둬야 긋는 도중에 끊기지 않음) */
+function draw(){ const el=$('#ckBoard'); if(!el||!C) return; el.innerHTML=ingSVG(C.chops[Math.min(C.ci,C.chops.length-1)],C.guides,C.stroke); const n=$('#ckN'); if(n) n.textContent=`${C.cuts.length}/${CUTS}` }
 
 /* ---- 불 조절 ---- */
 function startHeat(){
@@ -105,20 +110,23 @@ function finish(quick){
   const g=quick?'ok':score>=.9?'perfect':score>=.7?'good':score>=.45?'ok':'fail';
   const name=C.rec.name, q=C.qty||1; let n=g==='fail'?Math.floor(q/2):q, bonus=0; if(g==='perfect') for(let i=0;i<q;i++) if(Math.random()<.3) bonus++; n+=bonus; C.bonus=bonus;
   if(n) API.addItems({[name]:n});
-  API.cookExp(Math.round((g==='perfect'?20:g==='good'?14:g==='ok'?8:4)*(1+(q-1)*.6)));
+  API.cookExp(Math.round((g==='perfect'?20:g==='good'?14:g==='ok'?8:4)*API.qExp(q)));
   C.done=true; C.phase='done'; C.result={g,n,score:Math.round(score*100)};
-  API.cookDone(name); SFX(g==='fail'?'hookMiss':'win');
+  API.cookDone(name,q); SFX(g==='fail'?'hookMiss':'win');
   render();
 }
 
 /* ---- 그리기 (단색 면만 · 그라데이션/패턴 없음) ---- */
-function ingSVG(name,cuts,guides){
-  const col=COLOR[name]||'#bbbbbb';
-  return `<svg class="hwck-ing" viewBox="0 0 400 110" preserveAspectRatio="none" aria-hidden="true">
-    <rect x="6" y="64" width="388" height="40" rx="6" fill="#e9dcc3"/>
-    <rect x="22" y="18" width="356" height="62" rx="26" fill="${col}"/>
-    ${(guides||[]).map((gp,i)=>i<cuts.length?'':`<line x1="${22+gp*3.56}" y1="12" x2="${22+gp*3.56}" y2="86" stroke="#151515" stroke-width="2" stroke-dasharray="5 5"/>`).join('')}
-    ${cuts.map(c=>`<rect x="${22+c.pos*3.56-3}" y="10" width="6" height="80" fill="#f6f5f1"/>`).join('')}
+function ingSVG(name,guides,stroke){
+  const col=COLOR[name]||'#bbbbbb', done=guides.filter(g=>g.done).sort((p,q)=>p.x0-q.x0), top=Y0+14, bot=Y1-14;
+  /* 가른 자리마다 조각이 살짝 벌어짐 */
+  const edges=[{x0:44,x1:44},...done,{x0:356,x1:356}], n=edges.length-1;
+  const pieces=edges.slice(0,-1).map((L,i)=>{ const R=edges[i+1], sh=(i-(n-1)/2)*7, a=L.x0+sh, b=R.x0+sh, c=R.x1+sh, d=L.x1+sh, m=(top+bot)/2, hw=(top-bot)/2;
+    const right=i===n-1?`C${b+4} ${top} ${b+16} ${m+hw/2} ${b+16} ${m} C${b+16} ${m-hw/2} ${b+4} ${bot} ${c-34} ${bot}`:`L${c} ${bot}`, left=i?'Z':`C${a-4} ${bot} ${a-16} ${m-hw/2} ${a-16} ${m} C${a-16} ${m+hw/2} ${a-4} ${top} ${a+34} ${top}Z`;
+    return `<path d="M${i?a:a+34} ${top} L${i===n-1?b-34:b} ${top} ${right} L${i?d:d+34} ${bot} ${left}" fill="${col}" stroke="#151515" stroke-width="2.5" stroke-linejoin="round"/><path d="M${(i?a:a+34)+6} ${top+12} L${(i===n-1?b-34:b)-6} ${top+12}" stroke="#fff" stroke-opacity=".35" stroke-width="5" stroke-linecap="round"/>` }).join('');
+  return `<svg class="hwck-ing" viewBox="0 0 ${VW} ${VH}" preserveAspectRatio="none" aria-hidden="true"><rect x="6" y="14" width="388" height="142" rx="8" fill="#e9dcc3"/><rect x="6" y="146" width="388" height="10" rx="5" fill="#cdb68f"/>${pieces}
+    ${guides.map(g=>g.done?'':`<line x1="${g.x0}" y1="${Y0}" x2="${g.x1}" y2="${Y1}" stroke="#151515" stroke-width="2.5" stroke-dasharray="6 6"/><circle cx="${g.x0}" cy="${Y0}" r="9" fill="#1d3ce0" stroke="#fff" stroke-width="2.5"/><circle cx="${g.x1}" cy="${Y1}" r="9" fill="#fff" stroke="#1d3ce0" stroke-width="3"/>`).join('')}
+    ${stroke?`<polyline points="${stroke.pts.map(p=>p.x.toFixed(1)+','+p.y.toFixed(1)).join(' ')}" fill="none" stroke="#d0344f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`:''}
   </svg>`;
 }
 const POT=on=>`<svg class="hwck-pot" viewBox="0 0 200 130" aria-hidden="true"><rect x="18" y="30" width="164" height="72" rx="10" fill="#1d3ce0"/><rect x="10" y="22" width="180" height="14" rx="5" fill="#151515"/><rect x="0" y="40" width="22" height="9" rx="4" fill="#151515"/><rect x="178" y="40" width="22" height="9" rx="4" fill="#151515"/>${[40,70,100,130,160].map(x=>`<path class="${on?'fl':''}" d="M${x} 128 C${x-10} 118 ${x-3} 110 ${x} 102 C${x+3} 110 ${x+10} 118 ${x} 128Z" fill="${on?'#e0402c':'#b9b9b9'}"/>`).join('')}</svg>`;
@@ -135,10 +143,9 @@ function render(){
       <button class="btn solid hwck-act" data-ckstart>요리 시작 (Space)</button></div>`;
   }else if(C.phase==='chop'){
     const k=C.chops[Math.min(C.ci,C.chops.length-1)];
-    body=`<div class="hwck-stage"><small class="eyebrow">STEP ${Math.min(C.ci,C.chops.length-1)+1} · ${esc(VERB[k]||'썰기')}</small><h3>${esc(k)} <em class="mono">${C.cuts.length}/${CUTS}</em></h3>
-      <div class="hwck-board">${ingSVG(k,C.cuts,C.guides)}<div class="hwck-knifew" id="ckKnife" style="transform:translate3d(${C.knife.pos}%,0,0)"><i></i></div></div>
-      <p class="hwck-tip">칼이 <b>점선</b> 위를 지날 때 눌러요</p>
-      <button class="btn solid hwck-act" data-ckcut ${C.between?'disabled':''}>썰기 (Space)</button></div>`;
+    body=`<div class="hwck-stage"><small class="eyebrow">STEP ${Math.min(C.ci,C.chops.length-1)+1} · ${esc(VERB[k]||'썰기')}</small><h3>${esc(k)} <em class="mono" id="ckN">${C.cuts.length}/${CUTS}</em></h3>
+      <div class="hwck-board" id="ckBoard" aria-label="${esc(k)} 도마">${ingSVG(k,C.guides,null)}</div>
+      <p class="hwck-tip" id="ckTip">파란 점을 누른 채 점선을 따라 반대쪽 점까지 그어서 직접 갈라요</p></div>`;
   }else if(C.phase==='heat'){
     const h=C.heat;
     body=`<div class="hwck-stage"><small class="eyebrow">STEP ${C.chops.length+1} · ${C.wood?'장작 불':'불 조절'}</small><h3>${esc(R.name)} 익히기</h3>
@@ -158,20 +165,23 @@ function render(){
 }
 
 document.addEventListener('click',e=>{
-  const t=e.target.closest('#hwCook [data-ckcut],#hwCook [data-ckfire],#hwCook [data-ckclose],#hwCook [data-ckquit],#hwCook [data-ckquick],#hwCook [data-ckq],#hwCook [data-ckstart]'); if(!t||!C) return;
+  const t=e.target.closest('#hwCook [data-ckfire],#hwCook [data-ckclose],#hwCook [data-ckquit],#hwCook [data-ckquick],#hwCook [data-ckq],#hwCook [data-ckstart]'); if(!t||!C) return;
   const d=t.dataset;
   if(d.ckq){ C.qty=d.ckq==='max'?C.max:Math.max(1,Math.min(C.max,C.qty+(+d.ckq))); render(); return }
   if('ckstart' in d){ begin(); return }
-  if('ckcut' in d) cut(false);
-  else if('ckfire' in d) fire();
+  if('ckfire' in d) fire();
   else if('ckclose' in d) close(false);
   else if('ckquit' in d){ close(true); API.toast('요리를 그만두고 재료를 돌려받았어요') }
   else if('ckquick' in d){ cancelAnimationFrame(raf); finish(true) }
 });
+document.addEventListener('pointerdown',e=>{ if(C&&e.target.closest&&e.target.closest('#ckBoard')) strokeStart(e) });
+document.addEventListener('pointermove',e=>{ if(C&&C.stroke) strokeMove(e) });
+document.addEventListener('pointerup',e=>strokeEnd(e));
+document.addEventListener('pointercancel',e=>strokeEnd(e));
 document.addEventListener('keydown',e=>{
   if(!C) return;
   if(e.key===' '||e.key==='Enter'){ e.preventDefault(); e.stopPropagation(); if(e.repeat) return;
-    if(C.phase==='qty') begin(); else if(C.phase==='chop'&&!C.between) cut(false); else if(C.phase==='heat') fire(); else if(C.phase==='done') close(false); return }
+    if(C.phase==='qty') begin(); else if(C.phase==='chop'&&!C.between) cut(C.guides.find(g=>!g.done),.6); else if(C.phase==='heat') fire(); else if(C.phase==='done') close(false); return }
   if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); if(C.phase==='done'||C.phase==='qty') close(false); else { close(true); API.toast('요리를 그만두고 재료를 돌려받았어요') } }
 },true);
 window.HW_COOKCRAFT={open,get state(){return C}};

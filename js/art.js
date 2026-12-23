@@ -12,6 +12,8 @@ const cloud=(x,y,s,o=1)=>`<g fill='#fff' opacity='${o}'>${[[0,0,1],[.95,-.4,.85]
 const sky=(top,bot,clouds,extra='')=>svg(400,300,`<defs><linearGradient id='g' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='${top}'/><stop offset='1' stop-color='${bot}'/></linearGradient><filter id='b'><feGaussianBlur stdDeviation='2'/></filter></defs>
   <rect width='400' height='300' fill='url(#g)'/>${extra}<g filter='url(#b)'>${clouds}</g>`);
 const ICON={
+ mace:'M14 4L20 10L15 14L10 9ZM11 13L4 20',bell:'M6 17H18L16 14V9A4 4 0 0 0 8 9V14ZM10 20H14M12 3V5',harp:'M6 4V20H17C17 12 14 6 6 4ZM9 7V20M12 10V20M15 14V20',
+ buckler:'M12 3L20 6V12C20 17 16 20 12 21C8 20 4 17 4 12V6ZM12 7V17M8 12H16',tooth:'M8 4C10 5 14 5 16 4C18 12 14 17 11 21C10 15 6 11 8 4Z',
  sprout:'M12 21V11M12 11C12 7 9 5 5 5C5 9 8 11 12 11ZM12 13C12 9 15 7 19 7C19 11 16 13 12 13Z',
  fish:'M3 12C6 7 13 6 17 12C13 18 6 17 3 12ZM17 12L21 8V16ZM7.5 11.2V11.3',
  compass:'M12 3A9 9 0 1 0 12.01 3ZM15.5 8.5L13.5 13.5L8.5 15.5L10.5 10.5Z',
@@ -65,7 +67,7 @@ const ICON={
  can:'M7 5H17V20H7ZM7 8H17M7 17H17',
  bag:'M5 8H19L18 21H6ZM9 8V6A3 3 0 0 1 15 6V8'
 };
-const KW=[[/씨앗/,'seed'],[/곡괭이/,'pick'],[/낚싯대|찌/,'rod'],[/약혼 반지|결혼 반지/,'ring'],[/청첩장|편지|초대/,'letter'],[/케이크/,'cake'],[/빵|차$|샐러드|리조또|죽$|타르트|매운탕|화채|정식|튀김|스테이크|구이|수프|볶음|스튜/,'bowl'],[/팔찌/,'bracelet'],[/귀걸이|티아라|반지|브로치/,'ring'],[/랜턴/,'lamp'],[/물뿌리개|비료/,'sprout'],[/밧줄/,'rope'],[/미끼/,'bait'],[/석탄/,'coal'],[/별가루/,'dust'],[/파편/,'shard'],[/약초/,'herb'],[/버섯/,'mush'],[/원석|감정/,'gem'],[/광석|광물/,'ore'],[/수정게/,'shell'],[/붕어|송어|피라미|은어|송사리|빙어|메기|뱀장어|연어|쏘가리|잉어|농어|아귀|철갑상어|정령어|물고기/,'fish'],[/밀$|토마토|양배추|옥수수|호박|딸기|수박|감자|당근|작물/,'veg'],[/빵|차$|샐러드|리조또|죽$|타르트|매운탕|화채|정식|튀김|스테이크|구이|수프|볶음|스튜/,'bowl'],[/귀걸이|티아라/,'ring'],[/석탄|파편|별가루/,'crystal'],[/약초|버섯/,'plant'],[/밀$|토마토|양배추|옥수수|호박|딸기|수박/,'veg'],[/은어|메기|연어|잉어/,'fish'],[/수프|볶음|구이|스테이크|스튜/,'bowl'],[/반지|팔찌|브로치/,'ring'],[/원석|감정/,'gem'],[/검$/,'sword'],[/투구/,'helmet'],[/갑옷/,'armor'],[/망토/,'cape'],[/목걸이/,'necklace'],[/소파/,'sofa'],[/침대/,'bed'],[/조명/,'lamp'],[/화분|정원/,'plant'],[/러그/,'rug'],[/책장/,'shelf'],[/의자/,'chair'],[/씨앗/,'seed'],[/목재/,'wood'],[/광석|광물/,'crystal'],[/물약/,'potion'],[/미끼/,'hook'],[/낚싯대/,'rod'],[/곡괭이/,'pick'],[/지도/,'map'],[/붕어|송어|물고기/,'fish'],[/감자|당근|작물/,'veg'],[/패키지/,'box'],[/사건|기록/,'scroll']];
+const KW=[[/씨앗/,'seed'],[/방패|방벽|수호창/,'buckler'],[/철퇴/,'mace'],[/손종|조율종/,'bell'],[/하프/,'harp'],[/기록서/,'scroll'],[/섬유/,'herb'],[/점액/,'dust'],[/갑각$|비늘/,'shell'],[/송곳니/,'tooth'],[/그라탱|덮밥|만찬|파이/,'bowl'],[/곡괭이/,'pick'],[/낚싯대|찌/,'rod'],[/약혼 반지|결혼 반지/,'ring'],[/청첩장|편지|초대/,'letter'],[/케이크/,'cake'],[/빵|차$|샐러드|리조또|죽$|타르트|매운탕|화채|정식|튀김|스테이크|구이|수프|볶음|스튜/,'bowl'],[/팔찌/,'bracelet'],[/귀걸이|티아라|반지|브로치/,'ring'],[/랜턴/,'lamp'],[/물뿌리개|비료/,'sprout'],[/밧줄/,'rope'],[/미끼/,'bait'],[/석탄/,'coal'],[/별가루/,'dust'],[/파편/,'shard'],[/약초/,'herb'],[/버섯/,'mush'],[/원석|감정/,'gem'],[/광석|광물/,'ore'],[/수정게/,'shell'],[/붕어|송어|피라미|은어|송사리|빙어|메기|뱀장어|연어|쏘가리|잉어|농어|아귀|철갑상어|정령어|물고기/,'fish'],[/밀$|토마토|양배추|옥수수|호박|딸기|수박|감자|당근|작물/,'veg'],[/빵|차$|샐러드|리조또|죽$|타르트|매운탕|화채|정식|튀김|스테이크|구이|수프|볶음|스튜/,'bowl'],[/귀걸이|티아라/,'ring'],[/석탄|파편|별가루/,'crystal'],[/약초|버섯/,'plant'],[/밀$|토마토|양배추|옥수수|호박|딸기|수박/,'veg'],[/은어|메기|연어|잉어/,'fish'],[/수프|볶음|구이|스테이크|스튜/,'bowl'],[/반지|팔찌|브로치/,'ring'],[/원석|감정/,'gem'],[/검$/,'sword'],[/투구/,'helmet'],[/갑옷/,'armor'],[/망토/,'cape'],[/목걸이/,'necklace'],[/소파/,'sofa'],[/침대/,'bed'],[/조명/,'lamp'],[/화분|정원/,'plant'],[/러그/,'rug'],[/책장/,'shelf'],[/의자/,'chair'],[/씨앗/,'seed'],[/목재/,'wood'],[/광석|광물/,'crystal'],[/물약/,'potion'],[/미끼/,'hook'],[/낚싯대/,'rod'],[/곡괭이/,'pick'],[/지도/,'map'],[/붕어|송어|물고기/,'fish'],[/감자|당근|작물/,'veg'],[/패키지/,'box'],[/사건|기록/,'scroll']];
 const iconFor=t=>{t=String(t||'').replace(/\s*\(?(일반|고급|희귀|전설)\)?\s*$/,'');for(const [r,k] of KW) if(r.test(t)) return k; return 'box'};
 /* 아이콘 타일: 밝은 블루 그라데이션 + 하프톤 + 라인 아이콘 */
 const tile=(k,dark)=>svg(100,100,`<rect width='100' height='100' fill='${dark?B:'#e4eaff'}'/>
@@ -256,7 +258,7 @@ window.renderCustom=()=>{
   const box=document.querySelector('#czOpts'); if(!box) return;
   val=hex2hsv(draft[target])[2]||1;
   box.innerHTML=`${[['shape','형태'],['ring','링']].map(([k,l])=>`<div class="cz-g"><div class="cz-gh"><span class="eyebrow">${l}</span><span class="mono">${OPT[k][draft[k]]}</span></div>
-     <div class="cz-row">${OPT[k].map((v,i)=>`<button class="cz-st" data-cz="${k}" data-v="${i}" aria-pressed="${draft[k]===i}">${avatarSVG({...draft,[k]:i})}<span>${v}</span></button>`).join('')}</div></div>`).join('')}
+     <div class="cz-row">${OPT[k].map((v,i)=>`<button class="cz-st" data-cz="${k}" data-v="${i}" aria-pressed="${draft[k]===i}">${avatarSVG({...draft,dot:null,[k]:i})}<span>${v}</span></button>`).join('')}</div></div>`).join('')}
     <div class="cz-g"><div class="cz-gh"><span class="eyebrow">색상</span><span class="mono">색상환을 누르거나 끌어서 선택</span></div>
       <div class="cz-tabs" role="tablist"><button role="tab" data-czt="c1" aria-selected="${target==='c1'}"><i style="background:${draft.c1}"></i>메인 색</button><button role="tab" data-czt="c2" aria-selected="${target==='c2'}"><i style="background:${draft.c2}"></i>보조 색</button></div>
       <div class="cz-color">
@@ -278,9 +280,9 @@ window.renderCustom=()=>{
 const refreshTabs=()=>document.querySelectorAll('[data-czt]').forEach(b=>b.querySelector('i').style.background=draft[b.dataset.czt]);
 function drawPreview(){
   const big=document.querySelector('#czBig'),dirs=document.querySelector('#czDirs'); if(!big) return;
-  big.innerHTML=avatarSVG(draft,spin);
-  dirs.innerHTML=[['프로필',''],['어두운 배경','dk'],['채팅 아이콘','sm'],['전투 마커','bt']].map(([l,c])=>`<figure class="${c}">${avatarSVG(draft,c==='bt'&&spin)}<figcaption>${l}</figcaption></figure>`).join('');
-  document.querySelectorAll('.cz-st').forEach(b=>{const k=b.dataset.cz,i=+b.dataset.v;b.querySelector('svg').outerHTML=avatarSVG({...draft,[k]:i})});
+  big.innerHTML=avatarSVG({...draft,dot:null},spin);
+  dirs.innerHTML=[['프로필',''],['어두운 배경','dk'],['채팅 아이콘','sm'],['전투 마커','bt']].map(([l,c])=>`<figure class="${c}">${avatarSVG({...draft,dot:null},c==='bt'&&spin)}<figcaption>${l}</figcaption></figure>`).join('');
+  document.querySelectorAll('.cz-st').forEach(b=>{const k=b.dataset.cz,i=+b.dataset.v;b.querySelector('svg').outerHTML=avatarSVG({...draft,dot:null,[k]:i})});
 }
 document.addEventListener('click',e=>{
   const b=e.target.closest('button'); if(!b) return;
@@ -288,7 +290,7 @@ document.addEventListener('click',e=>{
   if(b.dataset.czt){ target=b.dataset.czt; window.renderCustom(); return }
   if(b.dataset.czc){ draft[target]=b.dataset.czc; window.renderCustom(); return }
   if(b.id==='czWalk'){ spin=!spin; b.setAttribute('aria-pressed',spin); b.textContent=spin?'회전 멈춤':'회전 보기'; drawPreview(); return }
-  if(b.id==='czRand'){ draft={shape:Math.floor(Math.random()*4),ring:Math.floor(Math.random()*3),c1:hsv2hex(Math.random()*360,.5+Math.random()*.5,.55+Math.random()*.4),c2:hsv2hex(Math.random()*360,Math.random()*.3,1)}; window.renderCustom(); return }
+  if(b.id==='czRand'){ draft={...draft,shape:Math.floor(Math.random()*4),ring:Math.floor(Math.random()*3),c1:hsv2hex(Math.random()*360,.5+Math.random()*.5,.55+Math.random()*.4),c2:hsv2hex(Math.random()*360,Math.random()*.3,1)}; window.renderCustom(); return }
   if(b.id==='czReset'){ draft={...myLook}; window.renderCustom(); return }
   if(b.id==='czSave'){ myLook={...draft}; try{localStorage.setItem('hw-look3',JSON.stringify(myLook))}catch(err){} LOOKV++; document.querySelectorAll('.ph').forEach(p=>delete p.dataset.art); run();
     const t=document.querySelector('#toast'); if(t){t.textContent='캐릭터 엠블럼을 저장했습니다 — 파티·하우징·전투에 반영';t.classList.add('on');setTimeout(()=>t.classList.remove('on'),1900)} return }

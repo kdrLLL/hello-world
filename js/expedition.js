@@ -88,8 +88,23 @@ setInterval(()=>{ document.querySelectorAll('[data-exradio]').forEach(el=>{ cons
    2) 누적 데미지 (개인별)
 ===================================================== */
 const DM={top:null,mine:null,at:0,err:null};
+const LG={busy:false,oldSql:false,
+  key:k=>'hw-dmg-'+k+'-'+((HW.user&&HW.user.id)||'me'),
+  read(k){ try{ const v=JSON.parse(localStorage.getItem(LG.key(k))||'[]'); return Array.isArray(v)?v:[] }catch(e){ return [] } },
+  write(k,v){ try{ localStorage.setItem(LG.key(k),JSON.stringify(v)) }catch(e){} },
+  async flush(){ if(LG.busy||!online()) return; LG.busy=true;
+    try{ for(let i=0;i<60;i++){ const q=LG.read('q'); if(!q.length) break; const e=q[0]; let r;
+      try{ r=await rpc('hw_dmg_rec',{p_d:e.d,p_boss:e.b,p_win:!!e.w}) }
+      catch(x){ if(!noSql(x)) break; LG.oldSql=true; if(!e.w) { LG.write('q',[...q.slice(1),e]); if(q.every(y=>!y.w)) break; continue }   /* SQL 24 전: 이긴 전투만 예전 방식으로 보내고, 진 전투는 보관 */
+        try{ r=await rpc('hw_dmg_add',{p_d:e.d,p_boss:e.b}) }catch(y){ break } if(r&&r.reason==='fast') break }
+      if(r&&(r.ok||r.reason==='zero')){ LG.write('q',LG.read('q').filter(y=>!(y.at===e.at&&y.d===e.d))); DM.at=0 } else break }
+    }finally{ LG.busy=false } } };
+setInterval(()=>LG.flush(),25000);
 window.HW_DMGNET={
-  async add(d,boss){ if(!online()||!(d>0)) return; try{ const r=await rpc('hw_dmg_add',{p_d:Math.round(d),p_boss:String(boss||'').slice(0,40)}); if(r&&r.ok) DM.at=0 }catch(e){ if(!noSql(e)) console.warn('[HW] 누적 데미지 저장 실패',e) } }
+  /* 먼저 이 브라우저에 적어 두고 서버로 보냄 → 연결이 끊기거나 너무 빨리 이어 싸워 거절돼도 나중에 다시 보냄 */
+  add(d,boss,res,x){ if(!(d>0)) return; const e={d:Math.round(d),b:String(boss||'').slice(0,40),w:res!=='lose'&&res!=='quit',res:res||'win',n:(x&&x.n)||1,r:(x&&x.r)||0,at:Date.now()};
+    LG.log=[e,...LG.read('log')].slice(0,30); LG.write('log',LG.log); if(online()){ LG.write('q',[...LG.read('q'),e].slice(-60)); LG.flush() } },
+  log:()=>LG.read('log')
 };
 async function dmgLoad(force){
   if(!online()){ DM.err='login'; return }
@@ -111,9 +126,13 @@ function coop(c){
   if(!box){ const after=document.getElementById('coDrops')||document.querySelector('#coop .co-head'); if(!after) return;
     after.insertAdjacentHTML('afterend','<section class="co-dmg" id="coDmg" aria-label="누적 데미지 순위"></section>'); box=document.getElementById('coDmg') }
   const draw=()=>{ box.innerHTML=`<div class="dm-h"><small class="eyebrow">DAMAGE LEDGER · 누적 데미지</small><span><button class="btn sm ghost" data-dmg="reload">새로고침</button>${HW.isAdmin?'<button class="btn sm ghost dm-reset" data-dmg="reset">전체 초기화</button>':''}</span></div>
-    <p class="dm-note">보스를 처치할 때마다 그 전투에서 내가 넣은 피해가 더해져요. 전투 중에는 오른쪽 「피해 기여」 창에서 파티원별 피해를 볼 수 있어요.</p>${dmgHTML()}` };
+    <p class="dm-note">이기든 지든 전투가 끝나면 그 전투에서 내가 넣은 피해가 더해져요. 전투 중에는 오른쪽 「피해 기여」 창에서 파티원별 피해를 볼 수 있어요.</p>${dmgHTML()}${logHTML()}` };
   draw(); dmgLoad(false).then(draw);
 }
+/* 내 최근 전투 기록 (이 브라우저에 남는 기록 · 최근 30전투 중 10개) */
+function logHTML(){ const L=LG.read('log').slice(0,10), wait=LG.read('q').length; if(!L.length) return '';
+  const R={win:'승리',lose:'패배',quit:'중단'};
+  return `<div class="dm-log"><small class="eyebrow">MY BATTLES · 내 최근 전투${wait?` · 서버로 보내는 중 ${wait}건`:''}</small><ol>${L.map(e=>{ const t=new Date(e.at); return `<li class="${e.res}"><span class="mono">${t.getMonth()+1}.${t.getDate()} ${String(t.getHours()).padStart(2,'0')}:${String(t.getMinutes()).padStart(2,'0')}</span><b>${esc(e.b)}</b><small>${R[e.res]||'승리'}${e.n>1?` · ${+e.n}인`:''}${e.r?` · ${+e.r}라운드`:''}</small><span class="mono">${fmt(e.d)}</span></li>` }).join('')}</ol></div>` }
 async function dmgReset(){
   if(!HW.isAdmin) return;
   const b=document.querySelector('[data-dmg="reset"]'); if(b&&!b.dataset.arm){ b.dataset.arm='1'; b.textContent='한 번 더 누르면 모두 0으로 (되돌릴 수 없음)'; setTimeout(()=>{ if(b.isConnected){ delete b.dataset.arm; b.textContent='전체 초기화' } },4000); return }
@@ -235,15 +254,16 @@ function chartSVG(){
   const pts=[];
   R.forEach((r,i)=>pts.push({t:'r',i,n:r.n,m:r.m,a:-90+i*(300/Math.max(1,R.length))+12,busy:API.exBusy(i),stuck:runs.some(x=>x.r===i&&x.stuck),rope:r.rope}));
   ZONES.forEach((z,i)=>pts.push({t:'z',k:z.k,n:z.n,m:z.m,a:-60+i*(300/ZONES.length)+34,lock:myLv()<z.lv}));
+  pts.forEach(p=>{ if(p.t==='r'&&R[p.i]&&R[p.i].hid) p.lock=true });
   const ticks=Array.from({length:72},(_,i)=>{ const a=i*5*Math.PI/180, r1=C-14, r2=C-(i%6?8:2); return `<line x1="${C+Math.cos(a)*r1}" y1="${C+Math.sin(a)*r1}" x2="${C+Math.cos(a)*r2}" y2="${C+Math.sin(a)*r2}"/>` }).join('');
   const rings=RINGS.map((m,k)=>{ const r=40+(k+1)*((C-30)/RINGS.length); return `<circle cx="${C}" cy="${C}" r="${r}" class="sc-ring"/><text x="${C+4}" y="${C-r+11}" class="sc-rl">${m}분</text>` }).join('');
   const spokes=Array.from({length:12},(_,i)=>{ const a=i*30*Math.PI/180; return `<line x1="${C}" y1="${C}" x2="${C+Math.cos(a)*(C-16)}" y2="${C+Math.sin(a)*(C-16)}" class="sc-spoke"/>` }).join('');
-  const nodes=pts.map(p=>{ const a=p.a*Math.PI/180, r=rad(p.m), x=C+Math.cos(a)*r, y=C+Math.sin(a)*r, lx=x+(Math.cos(a)>=0?12:-12), anc=Math.cos(a)>=0?'start':'end';
+  const nodes=pts.map(p=>{ const a=p.a*Math.PI/180, r=rad(p.m), x=C+Math.cos(a)*r, y=C+Math.sin(a)*r, side=x<75?1:x>W-60?-1:Math.cos(a)>=0?1:-1, lx=x+side*12, anc=side>0?'start':'end';
     const cls=`sc-n ${p.t} ${p.busy?'busy':''} ${p.stuck?'stuck':''} ${p.lock?'lock':''}`;
     const mark=p.t==='z'?`<path d="M${x} ${y-9} L${x+9} ${y} L${x} ${y+9} L${x-9} ${y}Z" class="sc-dia"/>`:`<circle cx="${x}" cy="${y}" r="${p.busy?7:5}" class="sc-dot"/>`;
     return `<g class="${cls}" tabindex="0" role="button" ${p.t==='r'?`data-scr="${p.i}"`:`data-scz="${p.k}"`} aria-label="${esc(p.n)} · ${p.m}분${p.t==='z'?' · 단체 원정':''}">
       <line x1="${C}" y1="${C}" x2="${x}" y2="${y}" class="sc-ray"/><circle cx="${x}" cy="${y}" r="20" class="sc-hit"/>${p.busy||p.stuck?`<circle cx="${x}" cy="${y}" r="14" class="sc-halo"/>`:''}${mark}
-      <text x="${lx}" y="${y-2}" text-anchor="${anc}" class="sc-lb">${esc(p.n)}</text><text x="${lx}" y="${y+11}" text-anchor="${anc}" class="sc-sub">${p.stuck?'SOS · 조난':p.busy?'탐사 중':p.t==='z'?(p.lock?'잠김':'단체 원정'):`${p.m}분${p.rope?' · 밧줄':''}`}</text></g>` }).join('');
+      <text x="${lx}" y="${y-2}" text-anchor="${anc}" class="sc-lb">${esc(p.n)}</text><text x="${lx}" y="${y+11}" text-anchor="${anc}" class="sc-sub">${p.stuck?'SOS · 조난':p.busy?'탐사 중':p.t==='z'?(p.lock?'잠김':'단체 원정'):p.lock?'탐사 지도로 열기':`${p.m}분${p.rope?' · 밧줄':''}`}</text></g>` }).join('');
   return `<svg class="sc-svg" viewBox="0 0 ${W} ${W}" role="img" aria-label="탐사 성도"><g class="sc-tick">${ticks}</g><circle cx="${C}" cy="${C}" r="${C-16}" class="sc-ring out"/>${spokes}${rings}
     <circle cx="${C}" cy="${C}" r="26" class="sc-core"/><text x="${C}" y="${C-2}" text-anchor="middle" class="sc-cl">HOME</text><text x="${C}" y="${C+11}" text-anchor="middle" class="sc-sub">마을</text>${nodes}</svg>`;
 }

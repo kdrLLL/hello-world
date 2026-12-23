@@ -1,6 +1,6 @@
 /* =====================================================
    HELLO WORLD — 펫 (커스텀 동반자)
-   ─ 종 5가지 · 몸 색 · 무늬 · 눈 모양 · 눈 색 · 장신구 · 이름을 마음대로 골라 꾸밈
+   ─ 종 5가지 · 크기 · 몸 색 · 보조 색 · 무늬(색) · 눈 모양 · 눈 색 · 볼 · 장신구 2개 · 이름을 (색은 직접 고르기 가능) 마음대로 골라 꾸밈
    ─ 하루 3번 간식을 주면 유대감이 오르고, 유대 레벨(최대 10)만큼 탐사 시간이 줄어듦 (레벨당 1%)
    ─ 펫 정보는 캐릭터 꾸미기(HW_LOOK)에 같이 저장 → 진행 저장 · 프로필 · 파티 전투에서 다른 사람에게도 보임
    ─ 그림은 선 + 단색 면만 사용 (그라데이션 · 망점 무늬 없음)
@@ -25,13 +25,17 @@ const SPECIES=[
   ['cat','그림자 고양이','큰 머리에 작은 몸. 어둠 속에서도 눈만은 반짝여요.'],
   ['fluff','솜털 고양이','볼이 몽실몽실한 하얀 고양이. 낮잠을 제일 좋아해요.']
 ];
-const BODY=['#f5efe2','#e9ecf2','#cfc6e8','#b9a3d9','#8fa6c9','#3a3f5c','#1f2130','#e8b7a0','#d9c38a','#a7c7a2'];
-const EYEC=['#f2b23a','#ffd54a','#7fd3ff','#d0344f','#7dd3c0','#2a2a35','#c9a2ff'];
-const PATTERN=[['none','없음'],['star','별 무늬'],['patch','반점'],['stripe','줄무늬'],['feather','깃털 끝']];
-const EYES=[['round','동그란 눈'],['sleepy','졸린 눈'],['star','별 눈'],['mono','외눈'],['dot','점 눈']];
-const ACC=[['none','없음'],['crown','작은 왕관'],['bell','방울 리본'],['scarf','목도리'],['brooch','별 브로치'],['flower','꽃'],['umbrella','우산']];
-const ACC_C=['#d0344f','#f2b23a','#3f8aa6','#7dd3c0','#ffffff'];
-const DEF={sp:'owl',c:'#f5efe2',pt:'feather',ey:'round',ec:'#f2b23a',acc:'none',ac:'#d0344f',nm:'',bond:0,fed:null};
+const BODY=['#f5efe2','#e9ecf2','#cfc6e8','#b9a3d9','#8fa6c9','#3a3f5c','#1f2130','#e8b7a0','#d9c38a','#a7c7a2','#f6c9d4','#e58a9b','#c8503f','#e79a4c','#f2d16b','#8cc7b5','#4f8f8a','#7ab8e0','#4d6fb8','#8a5a3c','#9a9aa2'];
+/* 색은 #rrggbb 형식이면 무엇이든 가능 (직접 고르기) */
+const HEX=/^#[0-9a-f]{6}$/i, col=(v,d)=>typeof v==='string'&&HEX.test(v)?v.toLowerCase():d;
+const EYEC=['#f2b23a','#ffd54a','#7fd3ff','#d0344f','#7dd3c0','#2a2a35','#c9a2ff','#f58fb0','#5fae5a','#ffffff'];
+const PATTERN=[['none','없음'],['star','별 무늬'],['patch','반점'],['stripe','줄무늬'],['feather','깃털 끝'],['dots','물방울'],['heart','하트'],['belly','배 색'],['moon','초승달'],['sock','양말']];
+const EYES=[['round','동그란 눈'],['sleepy','졸린 눈'],['star','별 눈'],['mono','외눈'],['dot','점 눈'],['happy','웃는 눈'],['heart','하트 눈'],['odd','오드아이'],['sharp','새침한 눈']];
+const ACC=[['none','없음'],['crown','작은 왕관'],['bell','방울 리본'],['scarf','목도리'],['brooch','별 브로치'],['flower','꽃'],['umbrella','우산'],['glasses','안경'],['cape','망토'],['hat','마녀 모자'],['santa','산타 모자'],['halo','천사 고리'],['sprout','새싹'],['pearl','진주 목걸이'],['bag','탐사 가방']];
+const CHEEK=[['none','없음'],['blush','발그레'],['swirl','동글 볼'],['freckle','주근깨']];
+const SIZE=[['s','작게'],['m','보통'],['l','크게']], SIZE_K={s:.82,m:1,l:1.1};
+const ACC_C=['#d0344f','#f2b23a','#3f8aa6','#7dd3c0','#ffffff','#1d3ce0','#6a4fb3','#2f7a4d','#f58fb0','#2a2a35'];
+const DEF={sp:'owl',c:'#f5efe2',pt:'feather',ey:'round',ec:'#f2b23a',acc:'none',ac:'#d0344f',acc2:'none',ac2:'#f2b23a',c2:'',pc:'',ec2:'#7fd3ff',ck:'none',ckc:'#f2a7a7',sz:'m',nm:'',bond:0,fed:null};
 const FOOD=['당근','감자','토마토','옥수수','딸기','양배추','유리피라미','이끼붕어','백화송사리','버섯','약초'];
 const FEED_MAX=3;
 
@@ -39,8 +43,8 @@ const FEED_MAX=3;
 const look=()=>{ try{ return window.HW_LOOK?window.HW_LOOK.get():{} }catch(e){ return {} } };
 const pick=(v,list,d)=>list.some(x=>(Array.isArray(x)?x[0]:x)===v)?v:d;
 function norm(p){ if(!p||typeof p!=='object') return null; return {
-  sp:pick(p.sp,SPECIES,DEF.sp), c:pick(p.c,BODY,DEF.c), pt:pick(p.pt,PATTERN,DEF.pt), ey:pick(p.ey,EYES,DEF.ey), ec:pick(p.ec,EYEC,DEF.ec),
-  acc:pick(p.acc,ACC,DEF.acc), ac:pick(p.ac,ACC_C,DEF.ac), nm:String(p.nm||'').slice(0,10), bond:Math.max(0,Math.min(999,+p.bond||0)),
+  sp:pick(p.sp,SPECIES,DEF.sp), c:col(p.c,DEF.c), c2:col(p.c2,''), pc:col(p.pc,''), ec2:col(p.ec2,DEF.ec2), ck:pick(p.ck,CHEEK,'none'), ckc:col(p.ckc,DEF.ckc), sz:pick(p.sz,SIZE,'m'), acc2:pick(p.acc2,ACC,'none'), ac2:col(p.ac2,DEF.ac2), pt:pick(p.pt,PATTERN,DEF.pt), ey:pick(p.ey,EYES,DEF.ey), ec:col(p.ec,DEF.ec),
+  acc:pick(p.acc,ACC,DEF.acc), ac:col(p.ac,DEF.ac), nm:String(p.nm||'').slice(0,10), bond:Math.max(0,Math.min(999,+p.bond||0)),
   fed:p.fed&&typeof p.fed==='object'?{d:String(p.fed.d||''),n:+p.fed.n||0}:null } }
 const pet=()=>norm(look().pet);
 function save(p){ try{ const L=look(); window.HW_LOOK.set({...L,pet:p?norm(p):null}); window.HW_refreshArt&&window.HW_refreshArt(); HW.savePlayer&&setTimeout(()=>HW.savePlayer(),300) }catch(e){ console.warn('[HW] 펫 저장 실패',e) } }
@@ -97,18 +101,27 @@ const SP={
     eyes:[[80,88],[120,88]], er:9, mono:[100,86], head:[100,30], neck:[100,124], chest:[100,150], side:[150,44]
   }
 };
+const heartP=(x,y,r,f)=>`<path d="M${x} ${y+r} C${x-r*1.6} ${y-r*.1} ${x-r*.9} ${y-r*1.1} ${x} ${y-r*.3} C${x+r*.9} ${y-r*1.1} ${x+r*1.6} ${y-r*.1} ${x} ${y+r}Z" fill="${f}"/>`;
 function patternSVG(p,D){
-  const ink=dark(p.c)?shade(p.c,2.2):INK, light=dark(p.c)?'#fff4c2':shade(p.c,.7);
+  const ink=p.pc||(dark(p.c)?shade(p.c,2.2):INK), light=p.pc||(dark(p.c)?'#fff4c2':shade(p.c,.7)), [X,Y]=D.chest;
+  if(p.pt==='dots') return `<g fill="${light}">${[[-26,-6,6],[24,-4,5],[-8,10,5],[14,16,6],[-24,18,4]].map(([a,b,r])=>`<circle cx="${X+a}" cy="${Y+b}" r="${r}"/>`).join('')}</g>`;
+  if(p.pt==='heart') return heartP(X-20,Y+2,9,light)+heartP(X+22,Y+12,7,light)+heartP(X+4,Y-6,5,light);
+  if(p.pt==='belly') return `<ellipse cx="${X}" cy="${Y+6}" rx="26" ry="20" fill="${light}"/>`;
+  if(p.pt==='moon') return `<path d="M${X+6} ${Y-14} A16 16 0 1 0 ${X+6} ${Y+18} A12 12 0 1 1 ${X+6} ${Y-14}Z" fill="${light}"/>`;
+  if(p.pt==='sock') return `<g fill="${light}" stroke="${INK}" stroke-width="3"><rect x="${X-24}" y="168" width="14" height="16" rx="5"/><rect x="${X+10}" y="168" width="14" height="16" rx="5"/></g>`;
   if(p.pt==='star') return star(D.chest[0]-24,D.chest[1]-2,7,light)+star(D.chest[0]+26,D.chest[1]+10,5,light)+star(D.chest[0]+4,D.chest[1]+20,4,light);
-  if(p.pt==='patch') return `<g fill="${shade(p.c,dark(p.c)?1.5:.78)}"><ellipse cx="${D.chest[0]-22}" cy="${D.chest[1]}" rx="14" ry="10"/><ellipse cx="${D.chest[0]+24}" cy="${D.chest[1]+12}" rx="10" ry="8"/></g>`;
-  if(p.pt==='stripe') return `<g stroke="${shade(p.c,dark(p.c)?1.6:.72)}" stroke-width="5" stroke-linecap="round" fill="none"><path d="M${D.chest[0]-30} ${D.chest[1]-6} q10 -6 20 0"/><path d="M${D.chest[0]+10} ${D.chest[1]-6} q10 -6 20 0"/><path d="M${D.chest[0]-14} ${D.chest[1]+12} q14 -6 28 0"/></g>`;
+  if(p.pt==='patch') return `<g fill="${p.pc||shade(p.c,dark(p.c)?1.5:.78)}"><ellipse cx="${D.chest[0]-22}" cy="${D.chest[1]}" rx="14" ry="10"/><ellipse cx="${D.chest[0]+24}" cy="${D.chest[1]+12}" rx="10" ry="8"/></g>`;
+  if(p.pt==='stripe') return `<g stroke="${p.pc||shade(p.c,dark(p.c)?1.6:.72)}" stroke-width="5" stroke-linecap="round" fill="none"><path d="M${D.chest[0]-30} ${D.chest[1]-6} q10 -6 20 0"/><path d="M${D.chest[0]+10} ${D.chest[1]-6} q10 -6 20 0"/><path d="M${D.chest[0]-14} ${D.chest[1]+12} q14 -6 28 0"/></g>`;
   if(p.pt==='feather') return D.feather?D.feather.replace(/fill="#1b1b22"/,`fill="${ink}"`):`<g fill="${ink}"><path d="M${D.chest[0]-26} ${D.chest[1]} l8 -4 l-2 8z"/><path d="M${D.chest[0]+26} ${D.chest[1]} l-8 -4 l2 8z"/></g>`;
   return '';
 }
 function eyesSVG(p,D){
   const r=D.er, ec=p.ec, lid=dark(p.c)?'#fff':INK;
   if(p.ey==='mono'){ const [x,y]=D.mono; return `<circle cx="${x}" cy="${y}" r="${r*1.9}" fill="#fff" stroke="${INK}" stroke-width="4"/><circle cx="${x}" cy="${y}" r="${r*1.2}" fill="${ec}"/><circle cx="${x}" cy="${y}" r="${r*.5}" fill="${INK}"/><circle cx="${x-r*.5}" cy="${y-r*.6}" r="${r*.3}" fill="#fff"/>` }
-  return D.eyes.map(([x,y])=>{
+  return D.eyes.map(([x,y],i)=>{ const ec=p.ey==='odd'&&i?p.ec2:p.ec;
+    if(p.ey==='happy') return `<path d="M${x-r} ${y+r*.4} q${r} ${-r*1.3} ${r*2} 0" fill="none" stroke="${lid}" stroke-width="4" stroke-linecap="round"/>`;
+    if(p.ey==='heart') return heartP(x,y,r*.95,ec);
+    if(p.ey==='sharp') return `<path d="M${x-r} ${y-r*.3} L${x+r} ${y-r*.3} Q${x+r} ${y+r} ${x} ${y+r} Q${x-r} ${y+r} ${x-r} ${y-r*.3}Z" fill="${ec}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><ellipse cx="${x}" cy="${y+r*.3}" rx="${r*.28}" ry="${r*.5}" fill="${INK}"/>`;
     if(p.ey==='sleepy') return `<path d="M${x-r} ${y} q${r} ${r*.9} ${r*2} 0" fill="none" stroke="${lid}" stroke-width="4" stroke-linecap="round"/>`;
     if(p.ey==='star') return star(x,y,r*1.05,ec);
     if(p.ey==='dot') return `<circle cx="${x}" cy="${y}" r="${r*.45}" fill="${lid}"/>`;
@@ -117,6 +130,13 @@ function eyesSVG(p,D){
 }
 function accSVG(p,D){
   const a=p.ac;
+  if(p.acc==='glasses'){ const E=D.eyes, r=D.er*1.5; return `<g fill="none" stroke="${a}" stroke-width="4">${E.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="${r}"/>`).join('')}<path d="M${E[0][0]+r} ${E[0][1]} L${E[1][0]-r} ${E[1][1]}"/></g>` }
+  if(p.acc==='hat'){ const [x,y]=D.head; return `<g fill="${a}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"><path d="M${x-18} ${y+2} L${x+4} ${y-34} L${x+18} ${y+2}Z"/><ellipse cx="${x}" cy="${y+4}" rx="32" ry="7"/></g><path d="M${x-15} ${y-3} L${x+16} ${y-3}" stroke="#f2c14e" stroke-width="5"/>` }
+  if(p.acc==='santa'){ const [x,y]=D.head; return `<path d="M${x-22} ${y+4} Q${x-10} ${y-34} ${x+26} ${y-14} L${x+20} ${y+4}Z" fill="${a}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><rect x="${x-26}" y="${y}" width="52" height="11" rx="5" fill="#fff" stroke="${INK}" stroke-width="3"/><circle cx="${x+27}" cy="${y-13}" r="7" fill="#fff" stroke="${INK}" stroke-width="3"/>` }
+  if(p.acc==='halo'){ const [x,y]=D.head; return `<ellipse cx="${x}" cy="${y-16}" rx="24" ry="7" fill="none" stroke="${INK}" stroke-width="8"/><ellipse cx="${x}" cy="${y-16}" rx="24" ry="7" fill="none" stroke="${a}" stroke-width="4"/>` }
+  if(p.acc==='sprout'){ const [x,y]=D.head; return `<path d="M${x} ${y+4} V${y-14}" stroke="${INK}" stroke-width="4"/><path d="M${x} ${y-12} C${x-4} ${y-26} ${x-20} ${y-26} ${x-22} ${y-22} C${x-20} ${y-10} ${x-8} ${y-8} ${x} ${y-12}Z M${x} ${y-12} C${x+4} ${y-26} ${x+20} ${y-26} ${x+22} ${y-22} C${x+20} ${y-10} ${x+8} ${y-8} ${x} ${y-12}Z" fill="${a}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>` }
+  if(p.acc==='pearl'){ const [x,y]=D.neck; return `<g fill="${a}" stroke="${INK}" stroke-width="2">${[-28,-19,-10,0,10,19,28].map(k=>`<circle cx="${x+k}" cy="${(y+10-Math.abs(k)*.35).toFixed(1)}" r="5"/>`).join('')}</g>` }
+  if(p.acc==='bag'){ const [x,y]=D.chest; return `<path d="M${x-34} ${y-28} L${x+22} ${y+14}" stroke="${INK}" stroke-width="5"/><rect x="${x+8}" y="${y+4}" width="32" height="24" rx="5" fill="${a}" stroke="${INK}" stroke-width="3"/><path d="M${x+8} ${y+13} h32" stroke="${INK}" stroke-width="3"/><circle cx="${x+24}" cy="${y+16}" r="3" fill="#f2c14e"/>` }
   if(p.acc==='crown'){ const [x,y]=D.head; return `<path d="M${x-16} ${y+6} L${x-16} ${y-10} L${x-8} ${y-2} L${x} ${y-14} L${x+8} ${y-2} L${x+16} ${y-10} L${x+16} ${y+6}Z" fill="#f2c14e" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><circle cx="${x}" cy="${y-1}" r="3" fill="${a}"/>` }
   if(p.acc==='bell'){ const [x,y]=D.neck; return `<path d="M${x-22} ${y-6} L${x-4} ${y} L${x-22} ${y+8}Z M${x+22} ${y-6} L${x+4} ${y} L${x+22} ${y+8}Z" fill="${a}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><circle cx="${x}" cy="${y+8}" r="8" fill="#f2c14e" stroke="${INK}" stroke-width="3"/><path d="M${x-4} ${y+10} h8" stroke="${INK}" stroke-width="2"/>` }
   if(p.acc==='scarf'){ const [x,y]=D.neck; return `<path d="M${x-34} ${y-6} Q${x} ${y+10} ${x+34} ${y-6} L${x+34} ${y+4} Q${x} ${y+20} ${x-34} ${y+4}Z" fill="${a}" stroke="${INK}" stroke-width="3"/><path d="M${x+18} ${y+6} l6 22 l10 -4 l-6 -20" fill="${a}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/><path d="M${x-26} ${y+2} h6 M${x-12} ${y+6} h6 M${x+2} ${y+7} h6" stroke="#fff" stroke-width="3" opacity=".8"/>` }
@@ -125,10 +145,15 @@ function accSVG(p,D){
   if(p.acc==='umbrella'){ const x=44, y=38; return `<path d="M${x+2} ${y} L${x+10} ${y+46} q2 6 8 2" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/><path d="M${x-26} ${y+8} Q${x} ${y-30} ${x+30} ${y-4} Q${x+18} ${y-4} ${x+12} ${y+2} Q${x+2} ${y-4} ${x-8} ${y+4} Q${x-18} ${y-2} ${x-26} ${y+8}Z" fill="${a}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>` }
   return '';
 }
+/* 망토는 몸 뒤에 */
+function capeSVG(p,D){ const c=p.acc==='cape'?p.ac:p.acc2==='cape'?p.ac2:''; if(!c) return ''; const [x,y]=D.neck; return `<path d="M${x-30} ${y-10} C${x-70} ${y+20} ${x-76} ${y+50} ${x-66} ${y+66} L${x+66} ${y+66} C${x+76} ${y+50} ${x+70} ${y+20} ${x+30} ${y-10}Z" fill="${c}" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>` }
+function cheekSVG(p,D){ if(p.ck==='none') return ''; const r=D.er, E=D.eyes;
+  return E.map(([x,y],i)=>{ const X=x+(i?1:-1)*r*.9, Y=y+r*1.9; if(p.ck==='blush') return `<ellipse cx="${X}" cy="${Y}" rx="${r}" ry="${r*.55}" fill="${p.ckc}"/>`; if(p.ck==='swirl') return `<circle cx="${X}" cy="${Y}" r="${r*.7}" fill="none" stroke="${p.ckc}" stroke-width="3"/><circle cx="${X}" cy="${Y}" r="${r*.25}" fill="${p.ckc}"/>`;
+    return `<g fill="${p.ckc}"><circle cx="${X-4}" cy="${Y-2}" r="2"/><circle cx="${X+3}" cy="${Y-3}" r="2"/><circle cx="${X}" cy="${Y+3}" r="2"/></g>` }).join('') }
 function svg(p0,opt){
-  const p=norm(p0)||DEF, D=SP[p.sp]||SP.owl, sec=shade(p.c,dark(p.c)?1.45:.82);
+  const p=norm(p0)||DEF, D=SP[p.sp]||SP.owl, sec=p.c2||shade(p.c,dark(p.c)?1.45:.82);
   let body=D.body(p.c,sec); if(dark(p.c)) body=body.replace(/"#1b1b22"/g,'"#8d92b4"');   /* 어두운 몸이면 선을 밝게 — 부리 · 입 · 다리가 묻히지 않게 */
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -6 212 212" class="hwpet-svg" role="img" aria-label="${esc(p.nm||'펫')}">${opt&&opt.shadow===false?'':'<ellipse cx="100" cy="190" rx="56" ry="7" fill="#000" opacity=".16"/>'}${body}${patternSVG(p,D)}${eyesSVG(p,D)}${accSVG(p,D)}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -6 212 212" class="hwpet-svg" role="img" aria-label="${esc(p.nm||'펫')}">${opt&&opt.shadow===false?'':'<ellipse cx="100" cy="190" rx="56" ry="7" fill="#000" opacity=".16"/>'}<g transform="translate(100 188) scale(${SIZE_K[p.sz]}) translate(-100 -188)">${capeSVG(p,D)}${body}${patternSVG(p,D)}${cheekSVG(p,D)}${eyesSVG(p,D)}${accSVG(p,D)}${p.acc2!=='none'&&p.acc2!==p.acc?accSVG({...p,acc:p.acc2,ac:p.ac2},D):''}</g></svg>`;
 }
 
 /* ---------------- 대사 ---------------- */
@@ -146,7 +171,8 @@ function el(){ let e=$('#hwPet'); if(!e){ e=document.createElement('div'); e.id=
 function open(){ W.open=true; W.draft=pet()||{...DEF}; W.isNew=!pet(); render(); el().hidden=false; document.body.classList.add('hw-lockdlg') }
 function close(){ W.open=false; el().hidden=true; document.body.classList.remove('hw-lockdlg') }
 const chips=(key,list,cur)=>`<div class="hwpet-chips" role="group">${list.map(([v,l])=>`<button type="button" class="${v===cur?'on':''}" aria-pressed="${v===cur}" data-petset="${key}:${v}">${esc(l)}</button>`).join('')}</div>`;
-const sw=(key,list,cur)=>`<div class="hwpet-sw" role="group">${list.map(c=>`<button type="button" class="${c===cur?'on':''}" aria-pressed="${c===cur}" aria-label="${c}" style="--c:${c}" data-petset="${key}:${c}"></button>`).join('')}</div>`;
+const sw=(key,list,cur)=>`<div class="hwpet-sw" role="group">${list.map(c=>`<button type="button" class="${c===cur?'on':''}" aria-pressed="${c===cur}" aria-label="${c}" style="--c:${c}" data-petset="${key}:${c}"></button>`).join('')}<label class="hwpet-pick ${cur&&!list.includes(cur)?'on':''}" title="색 직접 고르기"><input type="color" data-petcol="${key}" value="${cur||'#ffffff'}" aria-label="색 직접 고르기"><span>직접</span></label></div>`;
+const auto=(key,cur)=>`<button type="button" class="hwpet-auto ${cur?'':'on'}" aria-pressed="${!cur}" data-petset="${key}:">자동</button>`;
 function foods(){ let inv={}; try{ inv=API.getState().inv||{} }catch(e){} return FOOD.filter(f=>(inv[f]||0)>0).map(f=>[f,inv[f]]) }
 function render(){
   const e=el(), d=W.draft, cur=pet(), lv=lvOf(cur), fed=fedToday(cur), sp=SPECIES.find(x=>x[0]===d.sp);
@@ -161,10 +187,14 @@ function render(){
       </section>
       <section class="hwpet-opts">
         <div class="hwpet-row"><label>종</label>${chips('sp',SPECIES.map(x=>[x[0],x[1]]),d.sp)}<p class="hwpet-mut">${esc(sp?sp[2]:'')}</p></div>
+        <div class="hwpet-row"><label>크기</label>${chips('sz',SIZE,d.sz)}</div>
         <div class="hwpet-row"><label>몸 색</label>${sw('c',BODY,d.c)}</div>
-        <div class="hwpet-row"><label>무늬</label>${chips('pt',PATTERN,d.pt)}</div>
-        <div class="hwpet-row"><label>눈</label>${chips('ey',EYES,d.ey)}${sw('ec',EYEC,d.ec)}</div>
+        <div class="hwpet-row"><label>보조 색 · 날개 · 갈기 · 귀 ${auto('c2',d.c2)}</label>${sw('c2',BODY,d.c2)}</div>
+        <div class="hwpet-row"><label>무늬</label>${chips('pt',PATTERN,d.pt)}${d.pt!=='none'?`<span class="hwpet-mut">무늬 색 ${auto('pc',d.pc)}</span>${sw('pc',BODY,d.pc)}`:''}</div>
+        <div class="hwpet-row"><label>눈</label>${chips('ey',EYES,d.ey)}${sw('ec',EYEC,d.ec)}${d.ey==='odd'?`<span class="hwpet-mut">오른쪽 눈 색</span>${sw('ec2',EYEC,d.ec2)}`:''}</div>
+        <div class="hwpet-row"><label>볼</label>${chips('ck',CHEEK,d.ck)}${d.ck!=='none'?sw('ckc',['#f2a7a7','#f58fb0','#e79a4c','#c9a2ff','#8a5a3c'],d.ckc):''}</div>
         <div class="hwpet-row"><label>장신구</label>${chips('acc',ACC,d.acc)}${d.acc!=='none'?sw('ac',ACC_C,d.ac):''}</div>
+        <div class="hwpet-row"><label>장신구 하나 더</label>${chips('acc2',ACC.map(([v,l])=>[v,l]).filter(([v])=>v==='none'||v!==d.acc),d.acc2)}${d.acc2!=='none'?sw('ac2',ACC_C,d.ac2):''}</div>
         <div class="hwpet-row"><label for="hwPetNm">이름</label><input id="hwPetNm" maxlength="10" value="${esc(d.nm)}" placeholder="최대 10자" autocomplete="off"></div>
         <div class="hwpet-acts"><button type="button" class="btn ghost" data-petrnd>무작위</button>${cur?'<button type="button" class="btn ghost" data-petreset>되돌리기</button>':''}<button type="button" class="btn solid" data-petsave>${cur?'꾸민 모습 저장':'이 친구로 맞이하기'}</button></div>
         ${cur?'<p class="hwpet-mut">꾸민 모습은 파티 전투에서 다른 사람에게도 보여요. 유대감은 그대로 유지돼요.</p>':'<p class="hwpet-mut">처음 맞이하는 건 무료예요. 맞이한 뒤에도 언제든 모습을 바꿀 수 있어요.</p>'}
@@ -189,13 +219,16 @@ document.addEventListener('click',e=>{
   const d=t.dataset;
   if('petx' in d) return close();
   if(d.petset){ const i=d.petset.indexOf(':'); setDraft(d.petset.slice(0,i),d.petset.slice(i+1)); return }
-  if('petrnd' in d){ const r=a=>a[Math.floor(Math.random()*a.length)]; W.draft={...W.draft,sp:r(SPECIES)[0],c:r(BODY),pt:r(PATTERN)[0],ey:r(EYES)[0],ec:r(EYEC),acc:r(ACC)[0],ac:r(ACC_C)}; render(); return }
+  if('petrnd' in d){ const r=a=>a[Math.floor(Math.random()*a.length)]; W.draft={...W.draft,sp:r(SPECIES)[0],c:r(BODY),pt:r(PATTERN)[0],ey:r(EYES)[0],ec:r(EYEC),ec2:r(EYEC),acc:r(ACC)[0],ac:r(ACC_C),acc2:Math.random()<.4?r(ACC)[0]:'none',ac2:r(ACC_C),c2:Math.random()<.5?r(BODY):'',pc:Math.random()<.4?r(BODY):'',ck:r(CHEEK)[0]}; render(); return }
   if('petreset' in d){ W.draft=pet()||{...DEF}; render(); return }
   if('petsave' in d){ const nm=($('#hwPetNm')||{}).value||''; const cur=pet(); const p={...W.draft,nm:nm.trim().slice(0,10),bond:cur?cur.bond:0,fed:cur?cur.fed:null}; const first=!cur; save(p); W.draft=pet();
     SFX('win'); say(first?`${p.nm||'새 펫'}을(를) 맞이했어요!`:'펫 모습을 저장했어요'); window.HW_ev&&window.HW_ev(first?'pet_adopt':'pet_style',1); render(); return }
   if(d.petfeed){ feed(d.petfeed); return }
   if('petpat' in d){ const p=pet(); if(!p) return; heart(); const s=$('#hwPetSay'); if(s) s.textContent=lineOf(p) }
 });
+/* 색 직접 고르기: 고르는 동안에는 그림만 바꾸고(색 창이 닫히지 않게), 다 고르면 창을 다시 그림 */
+document.addEventListener('input',e=>{ const t=e.target; if(!W.open||!t||!t.dataset||!t.dataset.petcol) return; W.draft={...W.draft,[t.dataset.petcol]:t.value}; const f=document.querySelector('#hwPet .hwpet-fig'); if(f) f.innerHTML=svg(W.draft) });
+document.addEventListener('change',e=>{ const t=e.target; if(W.open&&t&&t.dataset&&t.dataset.petcol) setDraft(t.dataset.petcol,t.value) });
 document.addEventListener('input',e=>{ if(W.open&&e.target&&e.target.id==='hwPetNm') W.draft={...W.draft,nm:e.target.value.slice(0,10)} });
 document.addEventListener('keydown',e=>{ if(W.open&&e.key==='Escape') close() });
 

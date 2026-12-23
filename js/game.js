@@ -18,11 +18,6 @@ if(Array.isArray(HWC.nav)) NAV.splice(0,NAV.length,...HWC.nav.map(x=>[x[0],x[1]]
 /* 새로 생긴 메뉴(광장·업적)는 관리자가 메뉴를 바꿔 둔 사이트에도 자동으로 추가 (관리자가 숨기면 그대로) */
 function hwNavAuto(){ const off=(window.HW&&window.HW.content&&window.HW.content.navOff)||HWC.navOff||[]; [['map','지도']].forEach(([k,l])=>{ if(!NAV.some(x=>x[0]===k)&&!off.includes(k)){ const i=NAV.findIndex(x=>x[0]==='lobby'); NAV.splice(i<0?0:i+1,0,[k,l]) } }) }
 hwNavAuto();
-const NOTICES=[
-  {a:['이벤트 · 겨울 낚시 대회','기간 중 낚은 물고기 크기로 순위를 겨룹니다.','상위 랭커에게 칭호 지급.'],b:['업데이트 노트','신규 협동 던전 「백화 갑각충 떼」 추가.','상세는 공지 모달에서 확인.']},
-  {a:['점검 안내','정기 점검 일정과 영향 범위.','점검 보상 안내 한 줄.'],b:['커뮤니티','공식 채널 소식 요약 두 줄.','외부 링크로 연결.']},
-  {a:['주간 협동 보스','이번 주 보스: 수호종 아르케.','클리어 시 희귀 광석 지급.'],b:['수집 현황','전체 도감 수집률 42%.','미해금 항목 힌트 제공.']}
-];
 const ACTS={
   farm:   {n:'농사',en:'FARMING',tool:'괭이',verb:'농장 열기',lv:5,exp:40,cost:3,costTxt:'씨앗 1개 심을 때 3',desc:'밭 구역마다 씨앗을 심고 기다립니다. 작물마다 10분에서 2시간이 걸리며, 다 자라면 수확합니다. 창을 닫아도 실제 시간으로 자랍니다.',drops:['감자','당근','밀','토마토','양배추','옥수수','호박','딸기','수박'],place:'마을 동쪽 농장'},
   fish:   {n:'낚시',en:'FISHING',tool:'낚싯대',verb:'낚시 시작',lv:3,exp:72,cost:6,costTxt:'찌 던질 때 6',desc:'찌를 던지고 입질이 오면, 움직이는 바늘이 초록 구간에 들어올 때 낚아챕니다. 귀한 물고기일수록 빠르고 구간이 좁습니다.',drops:['붕어','송어','은어','메기','연어','황금잉어'],place:'호숫가 · 강 하류'},
@@ -31,6 +26,7 @@ const ACTS={
   craft:  {n:'제작',en:'CRAFTING',tool:'제작대',verb:'제작대 열기',lv:2,exp:30,cost:0,desc:'모은 재료로 도구와 소모품을 만듭니다. 숙련도가 오르면 새 레시피가 열립니다.',drops:[],place:'마을 공방'}
 };
 const ACT_KEYS=Object.keys(ACTS);
+const HW_SN={atk:'공격',def:'방어',str:'근력',agi:'민첩',int:'지능',vit:'체력',luk:'행운',heal:'회복량%',grd:'피해 경감%'};
 const INV={'응급 수액':0,'감자 씨앗':10,'감자':3,'당근':0,'붕어':1,'송어':0,'철광석':4,'구리광석':2,'목재':6,'지도 조각':1,'철 곡괭이':0,'구리 낚싯대':0,'미끼 묶음':0,'탐사 지도':0};
 const RECIPES=[['철 곡괭이',{'철광석':3,'목재':2}],['구리 낚싯대',{'구리광석':2,'목재':1}],['미끼 묶음',{'감자':1}],['탐사 지도',{'지도 조각':3}],
   ['은 곡괭이',{'은광석':3,'목재':2}],['금 곡괭이',{'금광석':3,'석탄':2,'목재':2}],['고급 낚싯대',{'은광석':2,'목재':3}],['낚시 찌 세트',{'구리광석':1,'목재':1}],
@@ -86,10 +82,11 @@ COOP.push({n:'하얀 바다의 군주 「레비아탄」',type:'군단 레이드
 COOP.push({n:'거울 쌍두룡 「디오스」',type:'듀오 레이드',lv:16,size:'2인 전용',min:2,max:2,diff:'★★★★',hp:300,atk:1.2,duo:true,rescue:true});
 /* 크리스마스 보스 — 이벤트 기간(한국 날짜)에만 목록에 보여요 */
 COOP.push({n:'눈보라 순록왕 「노엘」',type:'크리스마스 보스',lv:12,size:'1~4인',min:1,diff:'★★★',hp:300,art:3,tint:-15,sat:.5,atk:1,event:'xmas',from:'2026-12-01',until:'2026-12-31'});
+/* 레비아탄 1인 전투 — 혼자서만 (감금 · 행동 불능 없음 · 목록 순서가 저장과 연결돼 있어 맨 뒤에 추가) */
+COOP.push({n:'레비아탄의 그림자 · 단독전',type:'단독 레이드',lv:30,size:'1인 전용',min:1,max:1,diff:'★★★★★★',hp:560,atk:1.35,extreme:true,solo:true,minLv:20});
 const hwKday=()=>{ const k=new Date(Date.now()+9*3600e3); return k.toISOString().slice(0,10) };
 const hwEvOn=c=>!c||!c.event||((!c.from||hwKday()>=c.from)&&(!c.until||hwKday()<=c.until));
 const hwCoHidden=i=>{ const c=COOP[i]; if(!c) return true; if(c.story) return !(window.HW&&window.HW.isAdmin); return !hwEvOn(c) };
-const NAMES=['리아','노아','세라','카이','루카','미오'];
 const ROLES=['탱커','딜러','서포터'];
 const AR_TABS=[['인물',12],['사건 기록',18],['물고기',20],['광물',14],['작물',16]];
 const AR=AR_TABS.map(([l,n])=>({name:l,items:Array.from({length:n},(_,i)=>({name:`${l} 항목 ${i+1}`,locked:i>=Math.ceil(n*.6)}))}));
@@ -174,6 +171,8 @@ const SFXLIB={
 };
 function SFX(n){ if(!AU.sfx) return; acInit(); if(!AC) return; const now=performance.now(); if(now-(lastSfx[n]||0)<25) return; lastSfx[n]=now; try{SFXLIB[n]&&SFXLIB[n]()}catch(e){} }
 window.SFX=SFX;
+window.HW_TONE=(f,d,o)=>{ if(!AU.sfx) return; acInit(); tone(f,d,o) };
+window.HW_DUCK=k=>{ if(AC) G.b.gain.setTargetAtTime(AU.bgm?AU.bv/100*.32*k:0,AC.currentTime,.4) };
 /* BGM: 장면별 생성형 루프 (패드 · 베이스 · 아르페지오) */
 const N=s=>440*Math.pow(2,(s-69)/12);
 const BGM={
@@ -384,12 +383,7 @@ function renderNotice(k){
 }
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-ntcat]'); if(!b||!b.closest('#notice')) return; ntCat=b.dataset.ntcat; renderNotice() });
 /* 우편 (공지와 분리) */
-const MAILS=[
-  {from:'운영팀',t:'정기 점검 보상',body:'점검 시간 동안 이용에 불편을 드려 죄송합니다. 보상을 확인해 주세요.',items:{'철광석':3,'구리광석':2},exp:'D-3'},
-  {from:'운영팀',t:'출석 보상 · 7일차',body:'7일 연속 접속을 축하합니다.',items:{'감자 씨앗':10},exp:'D-6'},
-  {from:'리아',t:'레이드 고마웠어요',body:'지난번 아르케 레이드 같이 해줘서 고마워요. 작은 선물입니다!',items:{'붕어':2},exp:'D-14'},
-  {from:'시스템',t:'겨울 낚시 대회 참가 안내',body:'대회 기간과 규칙을 확인하세요. 첨부 아이템은 없습니다.',items:{},exp:'D-20'}
-].map(m=>({...m,read:false,got:false}));
+const MAILS=[].map(m=>({...m,read:false,got:false}));
 let mlSel=0;
 const hasItems=m=>Object.keys(m.items).length>0;
 function mailCount(){return MAILS.filter(m=>hasItems(m)&&!m.got).length}
@@ -430,9 +424,11 @@ function renderOverview(){
 /* ======================= INVENTORY / CRAFT ======================= */
 let bagTab='bag';
 function canCraft(req){return Object.entries(req).every(([k,v])=>(INV[k]||0)>=v)}
-let cfTab='craft', cfCat='전체';
-const CF_CATS=['전체','무기','지팡이','갑옷','투구','도구','소모품','가구'];
-function cfCatOf(r){ const [name]=r; if(r[2]&&typeof r[2]==='string'&&FURN[r[2]]) return '가구'; const it=ITEM[name]||{}; if(it.slot==='weapon') return /지팡이/.test(name)?'지팡이':'무기'; if(it.slot==='body') return '갑옷'; if(it.slot==='head') return '투구'; if(it.cat==='소모품') return '소모품'; if(it.cat==='도구') return '도구'; return '도구' }
+let cfTab='craft', cfCat='전체', cfQty=1;
+/* 여러 개를 한 번에 만들면 개수 × 75% 경험치 */
+const hwQExp=q=>q>1?q*.75:1;
+const CF_CATS=['전체','무기','지팡이','방패·둔기','종·하프','갑옷','투구','도구','소모품','가구'];
+function cfCatOf(r){ const [name]=r; if(r[2]&&typeof r[2]==='string'&&FURN[r[2]]) return '가구'; const it=ITEM[name]||{}; if(it.wt) return it.wt==='tank'?'방패·둔기':'종·하프'; if(it.slot==='weapon') return /지팡이/.test(name)?'지팡이':'무기'; if(it.slot==='body') return '갑옷'; if(it.slot==='head') return '투구'; if(it.cat==='소모품') return '소모품'; if(it.cat==='도구') return '도구'; return '도구' }
 const CF_TABS=[['craft','제작'],['cook','요리'],['jewel','세공']];
 const CF_LIST=k=>k==='cook'?COOK:k==='jewel'?JEWEL:RECIPES;
 const reqHTML=req=>Object.entries(req).map(([k,v])=>{const h=INV[k]||0;return h>=v?`${k} ${h}/${v}`:`<s>${k} ${h}/${v}</s>`}).join(' · ');
@@ -441,29 +437,35 @@ function hwRcDesc(kind,name,r){
   if(name==='원석 감정') return '감정하면 자수정·청옥 원석 중 하나가 나와요.';
   if(name==='상급 원석 감정') return '감정하면 홍옥·비취 원석 중 하나가 나와요.';
   const it=ITEM[name]; if(!it) return '';
-  const SN={atk:'공격',def:'방어',str:'근력',agi:'민첩',int:'지능',vit:'체력',luk:'행운'};
+  const SN=HW_SN;
   const st=it.st?' '+Object.entries(it.st).map(([k,v])=>`${SN[k]} +${v}`).join(' · '):'';
   return (it.slot?`${EQ_SLOT[it.slot]} 장비${st} — `:it.use?`${it.use} — `:'')+it.d+(kind==='craft'&&it.slot?' · 만들 때 주사위 2개를 굴려 품질이 정해져요 (합 9+ 고급 · 11 희귀 · 12+ 전설, 제작 숙련도 5레벨마다 +1)':'')+(kind==='jewel'&&it.slot&&!it.bound?' · 미니게임 결과에 따라 고급·희귀·전설 품질이 나와요 (전설은 능력치 약 2배)':'');
 }
 function recipesHTML(kind=cfTab){
   const L=CF_LIST(kind), P=PROF[kind];
   const catBar=kind==='craft'?`<div class="cf-cats" role="group" aria-label="제작 분류">${CF_CATS.map(c=>{ const n=c==='전체'?L.length:L.filter(r=>cfCatOf(r)===c).length; return n?`<button class="${c===cfCat?'on':''}" data-cfcat="${c}">${c}<small>${n}</small></button>`:'' }).join('')}</div>`:'';
-  return `${catBar}<div class="recipes">${L.map((r,i)=>{ if(kind==='craft'&&cfCat!=='전체'&&cfCatOf(r)!==cfCat) return ''; const [name,req]=r, need=P?r[2]:0, lk=P&&P.lv<need, ok=!lk&&canCraft(req);
+  const qBar=kind==='craft'?`<div class="cf-qty" role="group" aria-label="한 번에 만들 개수"><span class="mono">한 번에</span>${[1,5,10].map(n=>`<button data-cfqty="${n}" class="${n===cfQty?'on':''}" aria-pressed="${n===cfQty}">${n}개</button>`).join('')}<small>재료가 모자라면 되는 만큼만 · 여러 개면 경험치는 개수의 75%</small></div>`:'';
+  return `${kind==='cook'?hwFoodHTML():''}${catBar}${qBar}<div class="recipes">${L.map((r,i)=>{ if(kind==='craft'&&cfCat!=='전체'&&cfCatOf(r)!==cfCat) return ''; const [name,req]=r, need=P?r[2]:0, lk=P&&P.lv<need, ok=!lk&&canCraft(req);
     const it=ITEM[name], have=kind==='craft'&&r[2]&&FURN[r[2]]?FURN[r[2]].n:(INV[name]||0);
-    const info=kind==='cook'&&it?` <span class="tag">${it.use}</span>`:kind==='jewel'&&it?.st?` <span class="tag">${Object.entries(it.st).map(([k,v])=>`${{atk:'공격',def:'방어',str:'근력',agi:'민첩',int:'지능',vit:'체력',luk:'행운'}[k]} +${v}`).join(' ')}</span>`:kind==='jewel'&&!it?` <span class="tag">${name==='상급 원석 감정'?'홍옥·비취':'자수정·청옥'} 원석 1개 (무작위)</span>`:(kind==='craft'&&r[2]?' <span class="tag">가구</span>':'');
+    const info=kind==='cook'&&it?` <span class="tag">${it.use}</span>`:kind==='jewel'&&it?.st?` <span class="tag">${Object.entries(it.st).map(([k,v])=>`${HW_SN[k]} +${v}`).join(' ')}</span>`:kind==='jewel'&&!it?` <span class="tag">${name==='상급 원석 감정'?'홍옥·비취':'자수정·청옥'} 원석 1개 (무작위)</span>`:(kind==='craft'&&r[2]?' <span class="tag">가구</span>':'');
     return `<div class="rc ${lk?'lk':''} ${kind==='craft'&&r[2]&&FURN[r[2]]?'rc-furn':''}"><div class="ph"><span>${kind==='craft'&&r[2]&&FURN[r[2]]?'FURN:'+r[2]:'IT'}</span></div>
     <div><b>${name}${info}</b><small>${lk?`숙련도 Lv.${need} 필요`:reqHTML(req)}${P&&have?` · 보유 ${have}`:''}</small><small class="rc-desc">${esc(hwRcDesc(kind,name,r))}</small></div>
-    <div class="rc-acts">${kind==='cook'&&have?`<button class="btn sm ghost" data-eat="${esc(name)}">먹기</button>`:''}<button class="btn sm ${ok?'solid':''}" data-craft="${kind}:${i}" ${ok?'':'disabled'}>${lk?'잠김':kind==='cook'?'요리':kind==='jewel'?(it?'세공':'감정'):'제작'}</button></div></div>`}).join('')}</div>`;
+    <div class="rc-acts">${kind==='cook'&&have?`<button class="btn sm ghost" data-eat="${esc(name)}">먹기</button>${hwPartyOn()?`<button class="btn sm ghost" data-eatparty="${esc(name)}">나눠 먹기</button>`:''}`:''}<button class="btn sm ${ok?'solid':''}" data-craft="${kind}:${i}" ${ok?'':'disabled'}>${lk?'잠김':kind==='cook'?'요리':kind==='jewel'?(it?'세공':'감정'):'제작'}</button></div></div>`}).join('')}</div>`;
 }
 function craftBlock(){
-  const P=PROF[cfTab];
+  const P=PROF[cfTab]||{...ACTS.craft};
   return `<div class="cf-tabs" role="tablist" aria-label="제작 종류">${CF_TABS.map(([k,l])=>`<button role="tab" aria-selected="${k===cfTab}" data-cftab="${k}">${l}</button>`).join('')}</div>
     ${P?`<div class="cf-prof"><span class="eyebrow">${P.en} — 숙련도 Lv.${P.lv}</span><span class="mono">${P.lv>=LV_CAP?'최대 레벨':`다음 레벨까지 ${Math.ceil(100-P.exp)} · Lv.${P.lv}/${LV_CAP}`}</span><div class="meter"><i style="width:${P.exp}%"></i></div></div>`:''}
-    <p class="cf-desc">${cfTab==='cook'?'농사·낚시로 얻은 재료로 요리합니다. 요리를 먹으면 스태미나가 회복됩니다.':cfTab==='jewel'?'광석을 감정해 원석을 얻고, 원석으로 장신구를 세공합니다. 장신구는 캐릭터 정보에서 장착합니다.':'모은 재료로 도구와 소모품을 만듭니다.'}</p>
+    <p class="cf-desc">${cfTab==='cook'?'농사·낚시로 얻은 재료로 요리합니다. 요리를 먹으면 스태미나가 회복되고, 특별한 요리는 잠시 능력치가 올라요. 파티 중이면 나눠 먹을 수 있어요.':cfTab==='jewel'?'광석을 감정해 원석을 얻고, 원석으로 장신구를 세공합니다. 장신구는 캐릭터 정보에서 장착합니다.':'모은 재료로 도구와 소모품을 만듭니다.'}</p>
     ${recipesHTML(cfTab)}`;
 }
+const hwDiceBonus=()=>Math.floor(ACTS.craft.lv/5)+(window.HW_PX&&window.HW_PX.job&&window.HW_PX.job('대장장이')?1:0)+Math.floor((window.HW_PX&&window.HW_PX.ls?window.HW_PX.ls('dex'):0)/5);
+function hwRollQ(){ const b=hwDiceBonus(), s=2+Math.floor(Math.random()*6)+Math.floor(Math.random()*6)+b; return s>=12?3:s>=11?2:s>=9?1:0 }
+/* 장비를 여러 개 만들면 하나씩 따로 굴린 결과를 모아 보여 줌 */
+function hwCraftMany(name,q){ const got={}; for(let i=0;i<q;i++){ const n=hwQName(name,hwRollQ()); got[n]=(got[n]||0)+1 } addItems(got); SFX('win'); refreshInvViews();
+  ask(`${name} ×${q} 제작 완료!\n${itemsTxt(got)}\n품질은 하나씩 따로 굴렸어요.`,()=>{},'CRAFT',true) }
 function hwCraftDice(name){
-  const bonus=Math.floor(ACTS.craft.lv/5)+(window.HW_PX&&window.HW_PX.job&&window.HW_PX.job('대장장이')?1:0)+Math.floor((window.HW_PX&&window.HW_PX.ls?window.HW_PX.ls('dex'):0)/5), d=[1+Math.floor(Math.random()*6),1+Math.floor(Math.random()*6)], sum=d[0]+d[1]+bonus;
+  const bonus=hwDiceBonus(), d=[1+Math.floor(Math.random()*6),1+Math.floor(Math.random()*6)], sum=d[0]+d[1]+bonus;
   const qi=sum>=12?3:sum>=11?2:sum>=9?1:0, made=hwQName(name,qi);
   INV[made]=(INV[made]||0)+1; window.HW_PX&&window.HW_PX.gotItems&&window.HW_PX.gotItems({[made]:1}); refreshInvViews&&refreshInvViews();
   let el=document.getElementById('hwCraftDice'); if(!el){ el=document.createElement('div'); el.id='hwCraftDice'; el.className='hw-letter hw-cdice'; el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true'); document.body.appendChild(el) }
@@ -478,28 +480,38 @@ function hwCraftDice(name){
   let n=0; SFX('tap'); const t=setInterval(()=>{ n++; paint(1+Math.floor(Math.random()*6),1+Math.floor(Math.random()*6),false); if(n>=9){ clearInterval(t); paint(d[0],d[1],true); SFX(qi>=2?'win':'ok') } },70);
   toast(`${made} 제작 완료 (+1)`);
 }
-document.addEventListener('click',e=>{ if(e.target.closest('[data-cdok]')||e.target.id==='hwCraftDice'){ const el=document.getElementById('hwCraftDice'); if(el) el.hidden=true; try{ renderBag(bagTab) }catch(x){} } });
+document.addEventListener('click',e=>{ if(e.target.closest('[data-cdok]')||e.target.id==='hwCraftDice'){ const el=document.getElementById('hwCraftDice'); if(el) el.hidden=true; try{ refreshInvViews() }catch(x){} } });
 function craft(kind,i){
   if(i===undefined){i=kind;kind='craft'}
   if(kind==='jewel'&&window.HW_JEWELCRAFT){ const r=JEWEL[i]; if(!r||PROF.jewel.lv<r[2]||!canCraft(r[1])) return; window.HW_JEWELCRAFT.open({name:r[0],req:r[1],tier:r[2],appraise:!ITEM[r[0]]}); return }
   if(kind==='cook'&&window.HW_COOKCRAFT){ const r=COOK[i]; if(!r||PROF.cook.lv<r[2]||!canCraft(r[1])) return; window.HW_COOKCRAFT.open({name:r[0],req:r[1],tier:r[2]}); return }
   const r=CF_LIST(kind)[i]; if(!r) return; const [name,req]=r; const P=PROF[kind];
-  if(P&&P.lv<r[2]) return; if(!canCraft(req)) return;
-  Object.entries(req).forEach(([k,v])=>INV[k]-=v);
-  if(kind==='craft'){ let made=name; if(r[2]) FURN[r[2]].n++; else if(hwQable(name)){ ACTS.craft.exp+=12; levelCheck('craft'); hwCraftDice(name); window.HW_ev&&window.HW_ev('craft_craft',1,{item:name,gear:1}); return } else { const ex=/수액$/.test(made)&&window.HW_PX&&window.HW_PX.job&&window.HW_PX.job('연금술사')?1:0; INV[made]=(INV[made]||0)+1+ex; if(ex) toast('연금술사 — 하나 더 만들었어요'); window.HW_PX&&window.HW_PX.gotItems&&window.HW_PX.gotItems({[made]:1}) } ACTS.craft.exp+=12; levelCheck('craft'); toast(r[2]&&FURN[r[2]]?`${made} 제작 완료 — 하우징 › 꾸미기 보관함에 1개 (보유 ${FURN[r[2]].n})`:`${made} 제작 완료 (+1)`) }
-  else{
-    let got=name;
-    if(kind==='jewel'&&!ITEM[name]) got=name==='상급 원석 감정'?(Math.random()<.5?'홍옥 원석':'비취 원석'):(Math.random()<.55?'자수정 원석':'청옥 원석');
-    INV[got]=(INV[got]||0)+1; P.exp+=P.lv>=LV_CAP?0:(kind==='cook'?14:16);
-    if(P.exp>=100){P.exp-=100;P.lv++;toast(`${P.n} 숙련도 Lv.${P.lv} 달성! 새 레시피가 열렸습니다`)} else toast(`${got} ${kind==='cook'?'요리':'획득'} 완료 (+1)`);
-  }
-  SFX('craft'); refreshInvViews(); window.HW_ev&&window.HW_ev('craft_'+kind,1,{item:name});
+  if(P||!canCraft(req)) return;
+  const q=Math.max(1,Math.min(cfQty,...Object.entries(req).map(([k,v])=>Math.floor((INV[k]||0)/v)))), furn=r[2]&&FURN[r[2]], gear=!furn&&hwQable(name);
+  Object.entries(req).forEach(([k,v])=>INV[k]-=v*q);
+  hwCraftExp(12*hwQExp(q)); window.HW_ev&&window.HW_ev('craft_craft',q,{item:name,gear:gear?1:0});
+  if(furn){ FURN[r[2]].n+=q; toast(`${name} ×${q} 제작 완료 — 하우징 › 꾸미기 보관함 (보유 ${FURN[r[2]].n})`) }
+  else if(gear){ if(q>1) hwCraftMany(name,q); else hwCraftDice(name); return }
+  else{ const ex=/수액$/.test(name)&&window.HW_PX&&window.HW_PX.job&&window.HW_PX.job('연금술사')?q:0; addItems({[name]:q+ex}); toast(`${name} 제작 완료 (+${q+ex})${ex?' — 연금술사 보너스':''}`) }
+  SFX('craft'); refreshInvViews();
 }
-function eatFood(n){
-  const it=ITEM[n]; if(!it?.eat||!(INV[n]>0)) return;
-  if(st>=100) return toast('스태미나가 이미 가득 찼습니다');
-  INV[n]--; SFX('eat'); const before=st; st=Math.min(100,st+it.eat); toast(`${n}을(를) 먹었습니다 — 스태미나 +${Math.round(st-before)}`); refreshInvViews();
+/* 제작 숙련도: 제작 · 요리 · 세공 어느 쪽으로 만들어도 오름 (요리 · 세공은 절반) */
+function hwCraftExp(v){ ACTS.craft.exp+=v; levelCheck('craft'); window.HW_PX&&window.HW_PX.gain(Math.max(1,Math.ceil(v/2)),'life'); hwSaveSoon() }
+/* 요리 효과: 먹으면 일정 시간 능력치가 오름 (한 번에 한 가지 · 새로 먹으면 바뀜) — LGS.food에 저장돼 새로고침해도 유지 */
+function hwFood(){ const f=LGS.food, it=f&&ITEM[f.n]; return it&&it.buff&&f.until>Date.now()?{n:f.n,st:it.buff.st,until:f.until}:null }
+const hwBuffTxt=st=>Object.entries(st).map(([k,v])=>`${HW_SN[k]} +${v}`).join(' · ');
+function hwFoodHTML(){ const F=hwFood(); return F?`<p class="hw-food"><b>${esc(F.n)}</b> 효과 중 — ${hwBuffTxt(F.st)} <span class="mono">${Math.max(1,Math.ceil((F.until-Date.now())/60000))}분 남음</span></p>`:'' }
+function hwTaste(n,who){
+  const it=ITEM[n]; if(!it||!it.eat) return; const b0=st; st=Math.min(100,st+it.eat);
+  if(it.buff){ LGS.food={n,until:Date.now()+it.buff.m*60000}; lgSave() }
+  SFX('eat'); toast(`${who?who+'님이 나눠 준 ':''}${n} — 스태미나 +${Math.round(st-b0)}${it.buff?` · ${it.buff.m}분 동안 ${hwBuffTxt(it.buff.st)}`:''}`);
+  refreshInvViews(); if($('#char').classList.contains('on')) renderChar(); hwSaveSoon();
 }
+function eatFood(n){ const it=ITEM[n]; if(!it?.eat||!(INV[n]>0)) return; if(st>=100&&!it.buff) return toast('스태미나가 이미 가득 찼습니다'); INV[n]--; hwTaste(n) }
+const hwPartyOn=()=>!!(window.HW_COOPNET&&window.HW_COOPNET.live&&window.HW_COOPNET.live());
+function eatParty(n){ const it=ITEM[n]; if(!it?.eat||!(INV[n]>0)) return; if(!hwPartyOn()) return toast('파티원이 있을 때 나눠 먹을 수 있어요 — 친구를 파티에 초대해 보세요');
+  INV[n]--; window.HW_COOPNET.meal(n); hwTaste(n); addChat({ch:'party',w:'하루',t:`${n}을(를) 파티와 나눠 먹었어요`}) }
+let hwSvT=0; function hwSaveSoon(){ clearTimeout(hwSvT); hwSvT=setTimeout(()=>{ try{ window.HW&&window.HW.savePlayer&&window.HW.savePlayer() }catch(e){} },4000) }
 function renderBag(tab){
   bagTab=tab;
   $('#bagTabs').innerHTML=[['bag','재료 · 도구'],['craft','제작']].map(([k,l])=>`<button role="tab" aria-selected="${k===tab}" data-bagtab="${k}">${l}</button>`).join('');
@@ -507,7 +519,10 @@ function renderBag(tab){
     ?`${hwIvSearch(Object.entries(INV).filter(([n,v])=>v>0&&hwItemHit({n,...itemOf(n)},ivQ)).length)}${sortBar()}<div class="inv">${sortItems(Object.entries(INV).map(([n,v])=>({n,v,...itemOf(n)})).filter(x=>!ivQ||hwItemHit(x,ivQ))).sort((a,b)=>(b.v>0)-(a.v>0)).map(x=>`<div class="it ${x.v?'':'zero'}"><div class="ph"><span>IT</span></div><em>${x.v}</em>${hwQLabel(x.n)}</div>`).join('')}</div>`
     :craftBlock();
 }
-function refreshInvViews(){ if($('#bag').classList.contains('on')) renderBag(bagTab); if($('#life').classList.contains('on')) renderLifeDetail() }
+/* 다시 그려도 보던 자리 그대로: 제작 목록 · 판매 목록 등 안쪽 스크롤을 기억했다가 되돌림 */
+function hwKeep(fn){ const SEL=['#bagBody','#bagBody .recipes','#bagBody .inv','#lfDet','#lfDet .recipes','#bag .modal','#life','#chPane .iv-grid','#shGrid'], y=SEL.map(s=>{ const e=document.querySelector(s); return e?e.scrollTop:0 }), Y=window.scrollY;
+  fn(); SEL.forEach((s,i)=>{ const e=document.querySelector(s); if(e&&y[i]&&e.scrollTop!==y[i]) e.scrollTop=y[i] }); if(window.scrollY!==Y) window.scrollTo(0,Y) }
+function refreshInvViews(){ hwKeep(()=>{ if($('#bag').classList.contains('on')) renderBag(bagTab); if($('#life').classList.contains('on')) renderLife() }) }
 const LV_CAP=30;
 function levelCheck(k){const a=ACTS[k]; while(a.exp>=100&&a.lv<LV_CAP){a.exp-=100;a.lv++;toast(`${a.n} 숙련도 Lv.${a.lv} 달성!${a.lv>=LV_CAP?' (최대 레벨)':''}`)} if(a.lv>=LV_CAP){a.lv=LV_CAP;a.exp=0}}
 
@@ -515,7 +530,7 @@ function levelCheck(k){const a=ACTS[k]; while(a.exp>=100&&a.lv<LV_CAP){a.exp-=10
 let lifeSel='farm';
 function renderLife(){
   $('#lfCards').innerHTML=ACT_KEYS.map((k,i)=>{const a=ACTS[k];return `<button class="act" data-act="${k}" aria-pressed="${k===lifeSel}">
-    <span class="n">${pad(i+1)}</span><div class="ph"><span>${a.en}</span></div><b>${a.n}</b><small><span>Lv.${a.lv}</span><span>${a.exp}%</span></small><div class="meter"><i style="width:${a.exp}%"></i></div></button>`}).join('');
+    <span class="n">${pad(i+1)}</span><div class="ph"><span>${a.en}</span></div><b>${a.n}</b><small><span>Lv.${a.lv}</span><span>${Math.floor(a.exp)}%</span></small><div class="meter"><i style="width:${a.exp}%"></i></div></button>`}).join('');
   renderLifeDetail();
 }
 function renderLifeDetail(){
@@ -549,7 +564,7 @@ const has=n=>LSLOT[n]?Object.values(EQL).includes(n):(INV[n]||0)>0;
 const LS_RANK=['금 곡괭이','은 곡괭이','철 곡괭이','고급 낚싯대','구리 낚싯대','낚시 찌 세트','물뿌리개','탐사용 랜턴'];
 function eqlAuto(){ LS_RANK.forEach(n=>{ const sl=LSLOT[n]; if(!EQL[sl]&&(INV[n]||0)>0){ EQL[sl]=n; INV[n]-- } }) }
 const useSt=c=>{ if(st<c){ toast(`스태미나가 부족합니다 (필요 ${c}) — 요리를 먹거나 잠시 기다리세요`); return false } st-=c; return true };
-const gainExp=(k,v)=>{ ACTS[k].exp+=v; levelCheck(k); window.HW_PX&&window.HW_PX.gain(Math.max(1,Math.ceil(v/2)),'life'); window.HW_ev&&window.HW_ev('life_'+k,1) };
+const gainExp=(k,v)=>{ ACTS[k].exp+=v; levelCheck(k); hwSaveSoon(); window.HW_PX&&window.HW_PX.gain(Math.max(1,Math.ceil(v/2)),'life'); window.HW_ev&&window.HW_ev('life_'+k,1) };
 const addItems=o=>{ Object.entries(o).forEach(([k,v])=>INV[k]=(INV[k]||0)+v); window.HW_PX&&window.HW_PX.gotItems&&window.HW_PX.gotItems(o) };
 const itemsTxt=o=>Object.entries(o).map(([k,v])=>`${k} ×${v}`).join(', ');
 function lifeAct(){ if(lifeSel==='craft') return; lgMode=lifeSel; open('lfGame') }
@@ -717,8 +732,15 @@ const ROUTES=[
   {n:'버려진 유적',m:30,loot:[['지도 조각',1,2],['고대 파편',0,1],['석탄',1,2],['옥수수 씨앗',0,1]],d:'무너진 돌기둥 사이의 옛 기록.'},
   {n:'호수 동굴',m:40,loot:[['은광석',1,2],['버섯',1,2],['비취 원석',0,1],['호박 씨앗',0,1]],d:'물이 스며드는 서늘한 동굴.'},
   {n:'안개 협곡',m:50,rope:1,loot:[['금광석',1,2],['고대 파편',1,2],['지도 조각',1,2],['딸기 씨앗',0,1]],d:'밧줄 없이는 내려갈 수 없는 협곡.'},
-  {n:'별이 지는 언덕',m:60,rope:1,loot:[['별가루',1,2],['홍옥 원석',0,1],['고대 파편',1,1],['수박 씨앗',0,1]],d:'밤마다 별 조각이 떨어지는 언덕.'}
+  {n:'별이 지는 언덕',m:60,rope:1,loot:[['별가루',1,2],['홍옥 원석',0,1],['고대 파편',1,1],['수박 씨앗',0,1]],d:'밤마다 별 조각이 떨어지는 언덕.'},
+  /* 비공개 탐사지 (hid: 처음 한 번 열 때 드는 「탐사 지도」 수) — 목록 순서는 저장 데이터와 연결돼 있으니 뒤에만 추가 */
+  {n:'잊힌 관측 초소',m:45,hid:1,loot:[['지도 조각',2,3],['고대 파편',1,2],['심해 빛비늘',0,1],['별가루',0,1]],d:'지도에서 지워진 초소. 마지막 근무자의 기록이 아직 켜져 있다.'},
+  {n:'백화의 정원',m:70,hid:2,rope:1,loot:[['백화 섬유',3,5],['백화 결정',1,2],['약초',2,4],['별빛 수정',0,1]],d:'백화가 사람 손길처럼 가지런히 핀 곳. 누가 가꾸는지는 알 수 없다.'},
+  {n:'가라앉은 아크 선미',m:90,hid:3,rope:1,loot:[['골렘 코어 파편',2,3],['미스릴광석',1,3],['금강석 원석',0,1],['월장석 원석',0,1],['고대 파편',2,3]],d:'착륙하던 날 떨어져 나간 아크의 뒷부분. 문이 안쪽에서 잠겨 있다.'}
 ];
+const exOpen=i=>!ROUTES[i].hid||(LGS.unl||[]).includes(i);
+function hwExUnlock(i){ const r=ROUTES[i]; if(!r||exOpen(i)) return; if((INV['탐사 지도']||0)<r.hid) return toast(`탐사 지도 ${r.hid}장이 필요해요 (지금 ${INV['탐사 지도']||0}장) — 제작에서 지도 조각 3개로 만들어요`);
+  INV['탐사 지도']-=r.hid; LGS.unl=[...(LGS.unl||[]),i]; lgSave(); SFX('win'); hwSaveSoon(); toast(`비공개 탐사지 「${r.n}」을(를) 발견했어요!`); if(lgOpen()&&lgMode==='explore') renderLg(); lgRefreshOuter() }
 const exMs=r=>r.m*60000*(has('탐사용 랜턴')?.8:1)*(window.HW_PX&&window.HW_PX.job&&window.HW_PX.job('탐험가')?.8:1)*(1-Math.min(20,(window.HW_PX&&window.HW_PX.ls?window.HW_PX.ls('sense'):0))/100)*(window.HW_PET&&window.HW_PET.cut?window.HW_PET.cut():1);
 const exSlots=()=>Math.min(4,1+Math.floor(ACTS.explore.lv/5));
 function exList(){ if(LGS.ex){ LGS.exs=(LGS.exs||[]).concat([LGS.ex]); LGS.ex=null } if(!Array.isArray(LGS.exs)) LGS.exs=[]; return LGS.exs }
@@ -761,21 +783,21 @@ function renderExplore(){
     ${ready>1?`<button class="btn solid" data-exclaimall>귀환한 탐사대 모두 보상 받기 (${ready})</button>`:''}</div>`:'';
   const on=new Set(L.map(E=>E.r)), full=L.length>=slots;
   $('#lgBody').innerHTML=`<div class="ex-slots"><span class="mono">탐사대 <b>${L.length} / ${slots}</b> 출발 중</span><small class="mono">${slots<4?`탐사 숙련도 Lv.${slots*5}이 되면 ${slots+1}팀까지 보낼 수 있어요`:'최대 4팀까지 보낼 수 있어요'}</small></div>${runs}
-    <div class="ex-list">${ROUTES.map((r,i)=>{ const need=r.rope&&!has('밧줄'), busy=on.has(i), dis=busy||full||need;
+    <div class="ex-list">${ROUTES.map((r,i)=>{ if(!exOpen(i)){ const hv=INV['탐사 지도']||0; return `<div class="ex-r hid"><div class="ex-h"><b>비공개 탐사지</b><span class="mono">??:??</span></div><p>지도에 없는 곳이에요. 「탐사 지도」를 쓰면 위치를 알아낼 수 있어요. 한 번 열면 계속 갈 수 있어요.</p><div class="mats"><span class="tag ${hv>=r.hid?'':'dash'}">탐사 지도 ${hv}/${r.hid}</span></div><button class="btn sm ${hv>=r.hid?'solid':''}" data-exunlock="${i}" ${hv>=r.hid?'':'disabled'}>${hv>=r.hid?`탐사 지도 ${r.hid}장 쓰고 열기`:'탐사 지도 부족'}</button></div>` } const need=r.rope&&!has('밧줄'), busy=on.has(i), dis=busy||full||need;
       return `<div class="ex-r"><div class="ex-h"><b>${r.n}</b><span class="mono">${mmss(exMs(r))}</span></div><p>${r.d}</p>
       <div class="mats">${r.loot.map(([n])=>exTag(n)).join('')}${r.rope?'<span class="tag dash">밧줄 1 소모</span>':''}${[...FISH_SPOTS.filter(s=>s.from===i).map(s=>s.k),...VEINS.filter(v=>v.from===i).map(v=>v.zone)].some(k=>!zoneOn(k))?'<span class="tag dash">??? 장소</span>':''}</div>
       <button class="btn sm ${dis?'':'solid'}" data-exgo="${i}" ${dis?'disabled':''}>${busy?'탐사 중':full?'탐사대가 모두 나가 있어요':need?'밧줄 필요':'탐사 보내기 · ST 10'}</button></div>` }).join('')}</div>
     <p class="lg-note mono">같은 곳에는 한 팀만 보낼 수 있어요. 탐사에서 처음 발견한 씨앗은 그때부터 농장·보급창에서 살 수 있어요.${has('탐사용 랜턴')?' 탐사용 랜턴으로 시간 20% 단축 중.':''}${has('탐사 지도')?' 탐사 지도 덕분에 전리품 한 번 더 굴림.':''} 창을 닫아도 진행돼요.</p>`;
   try{ window.HW_EXUI&&window.HW_EXUI.after($('#lgBody')) }catch(e){ console.warn(e) }
 }
-function exGo(i){ const r=ROUTES[i], L=exList(); if(L.length>=exSlots()||L.some(E=>E.r===i)) return; if(r.rope&&!has('밧줄')) return; if(!useSt(10)) return; if(r.rope) INV['밧줄']--;
+function exGo(i){ const r=ROUTES[i], L=exList(); if(!exOpen(i)) return toast('아직 위치를 모르는 곳이에요 — 탐사 화면에서 탐사 지도로 열 수 있어요'); if(L.length>=exSlots()||L.some(E=>E.r===i)) return; if(r.rope&&!has('밧줄')) return; if(!useSt(10)) return; if(r.rope) INV['밧줄']--;
   L.push({r:i,at:NOW(),dur:exMs(r)}); lgSave(); SFX('whoosh'); toast(`${r.n}(으)로 탐사대를 보냈습니다`); renderLg(); lgRefreshOuter() }
 function exClaim(idx){
   const L=exList(), now=NOW(); L.forEach(hwExTick); const pickI=(idx||L.map((_,j)=>j)).filter(j=>exDone(L[j])); if(!pickI.length) return;
   const got={}; let g=0, names=[];
   const newZones=[];
   pickI.forEach(j=>{ const r=ROUTES[L[j].r]; names.push(r.n); if(window.HW_PX&&window.HW_PX.findZones){ [...FISH_SPOTS.filter(s=>s.from===L[j].r).map(s=>({k:s.k,n:'낚시터 「'+s.n+'」'})),...VEINS.filter(v=>v.from===L[j].r).map(v=>({k:v.zone,n:'광맥 「'+v.n+'」'}))].forEach(z=>{ if(window.HW_PX.findZones(z.k,L[j].r)) newZones.push(z.n) }) } const E=L[j], gE={}, roll=()=>r.loot.forEach(([n,a,b])=>{const q=a+Math.floor(Math.random()*(b-a+1)); if(q) gE[n]=(gE[n]||0)+q}); roll(); if(has('탐사 지도')) roll(); const M=E.mod||{}; for(let x=0;x<(M.loot||0);x++) roll(); if(M.item) Object.entries(M.item).forEach(([k,v])=>gE[k]=(gE[k]||0)+v);
-    Object.entries(gE).forEach(([k,v])=>{ const q=E.half?Math.floor(v/2):v; if(q>0) got[k]=(got[k]||0)+q }); g+=Math.round((r.m*8+(M.gold||0))*(E.half?.5:1)); gainExp('explore',r.m/2) });
+    Object.entries(gE).forEach(([k,v])=>{ const q=E.half?Math.floor(v/2):v; if(q>0) got[k]=(got[k]||0)+q }); g+=Math.round((r.m*8+(M.gold||0))*(E.half?.5:1)); gainExp('explore',r.m) });
   pickI.sort((a,b)=>b-a).forEach(j=>L.splice(j,1));
   WALLET.gold+=g; renderWallet(); addItems(got); SFX('ok'); lgSave();
   const found=window.HW_PX?window.HW_PX.seedsFrom(got):[];
@@ -887,7 +909,7 @@ function hwRaidLock(co){
 }
 function renderCoop(){
   if(hwCoHidden(coSel)&&!(()=>{ try{ return STORY_FIGHT }catch(e){ return null } })()) coSel=0;
-  let coN=0; $('#coList').innerHTML=COOP.map((c,i)=>hwCoHidden(i)?'':`<button class="co-item ${c.story?'is-story':''} ${c.extreme?'is-ex':''} ${c.event?'is-ev':''}" aria-pressed="${i===coSel}" data-co="${i}"><div class="ph"><span>${++coN}</span></div><div><b>${c.n}${hwRaidLock(i)?' <span class="hw-raid-tag">잠김</span>':''}${c.story?' <span class="hw-raid-tag st">스토리 전용</span>':''}${c.min>=4?' <span class="hw-raid-tag ex">4인</span>':c.duo?' <span class="hw-raid-tag duo">2인</span>':''}${c.event?' <span class="hw-raid-tag ev">~'+c.until.slice(5).replace('-','.')+'</span>':''}</b><small>${c.type} · Lv.${c.lv}+ · ${c.size} · ${c.diff}</small></div></button>`).join('');
+  let coN=0; $('#coList').innerHTML=COOP.map((c,i)=>hwCoHidden(i)?'':`<button class="co-item ${c.story?'is-story':''} ${c.extreme?'is-ex':''} ${c.event?'is-ev':''}" aria-pressed="${i===coSel}" data-co="${i}"><div class="ph"><span>${++coN}</span></div><div><b>${c.n}${hwRaidLock(i)?' <span class="hw-raid-tag">잠김</span>':''}${c.story?' <span class="hw-raid-tag st">스토리 전용</span>':''}${c.min>=4?' <span class="hw-raid-tag ex">4인</span>':c.duo?' <span class="hw-raid-tag duo">2인</span>':c.solo?' <span class="hw-raid-tag duo">1인</span>':''}${c.event?' <span class="hw-raid-tag ev">~'+c.until.slice(5).replace('-','.')+'</span>':''}</b><small>${c.type} · Lv.${c.lv}+ · ${c.size} · ${c.diff}</small></div></button>`).join('');
   const c=COOP[coSel];
   $('#coName').textContent=c.n;
   const rl=hwRaidLock(coSel);
@@ -906,7 +928,7 @@ function hwDropsUI(co){
       ${(T.ore||[]).map(([n,a,b])=>row(n,q(a,b),'확정',false)).join('')}
       ${(T.rare||[]).map(([n,p,a,b])=>row(n,q(a,b),pct(p),p<1)).join('')}
     </ul>
-    <p class="co-drops-note">경험치 +${window.HW_PX?window.HW_PX.battleExp(co):0} · 희귀 표시는 확률로 나오는 아이템이에요${(T.rare||[]).some(r=>/핵석|호박석|형광석|혈석|진주석|쌍성|꽃잎석|눈결정/.test(r[0]))?' · 보스 전용 광석은 세공(장신구) · 제작(무기 · 갑옷) 재료예요':''}</p>`;
+    <p class="co-drops-note">경험치 +${window.HW_PX?window.HW_PX.battleExp(co):0} · 희귀 표시는 확률로 나오는 아이템이에요${(T.rare||[]).some(r=>/핵석|호박석|형광석|혈석|진주석|쌍성|꽃잎석|눈결정/.test(r[0]))?' · 보스 전용 부산물은 세공(장신구) · 제작(무기 · 갑옷) 재료예요':''}</p>`;
 }
 const hwPImg=p=>{ const v=p.me?window.HW_CHARIMG:(window.HW_IMGNET&&window.HW_IMGNET.cached?window.HW_IMGNET.cached(p.uid):null); return typeof v==='string'&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(v)?v:'' };
 function renderParty(){
@@ -925,12 +947,9 @@ function renderParty(){
   $('#readyBtn').textContent=party[0].ready?'준비 취소':'준비';
   window.HW_COOPNET&&window.HW_COOPNET.note&&window.HW_COOPNET.note();
 }
-let rooms=[];
 function renderRooms(){
-  $('#rooms').innerHTML='<span class="mono" style="color:var(--mid)">열린 공개 방이 없습니다 · 준비를 누르면 혼자서도 출격할 수 있어요</span>'; return;
-  $('#rooms').innerHTML=rooms.map((r,i)=>`<div class="room"><b>${esc(r.n)}</b><small>${COOP[r.c].n} · ${r.m}/4</small><button class="btn sm" data-room="${i}">참가</button></div>`).join('');
+  $('#rooms').innerHTML='<span class="mono" style="color:var(--mid)">열린 공개 방이 없습니다 · 준비를 누르면 혼자서도 출격할 수 있어요</span>';
 }
-function newMember(){const used=party.filter(Boolean).map(p=>p.name);return {name:pick(NAMES.filter(n=>!used.includes(n))),role:pick(ROLES),lv:8+Math.floor(Math.random()*14),ready:true}}
 /* 로비 파티 확인창 + 파티 상세 모달 */
 function renderLobbyParty(){
   const n=party.filter(Boolean).length;
@@ -948,24 +967,7 @@ function renderPartyView(){
     :`<div class="pv-row"><div class="ph" style="border-style:dashed"><span>+</span></div><div><b style="color:var(--mid)">Character ${pad(i+1)} — 빈 자리</b><small>협동 전투에서 매칭 또는 공개 방 참가</small></div><div class="r"></div></div>`).join('');
   $('#pvLeave').disabled=n<2;
 }
-function toggleMatch(){
-  return toast('다른 플레이어와의 매칭은 준비 중이에요. 준비를 누르면 혼자 출격할 수 있습니다.');
-  if(matchT){clearInterval(matchT);matchT=null;renderParty();return}
-  if(party.every(Boolean)) return toast('파티가 가득 찼습니다');
-  matchT=setInterval(()=>{
-    const i=party.indexOf(null);
-    if(i<0){clearInterval(matchT);matchT=null;toast('매칭 완료! 준비 후 출발하세요');addChat({ch:'sys',w:'SYSTEM',t:'파티 매칭이 완료되었습니다.'});renderParty();return}
-    party[i]=newMember();addChat({ch:'party',w:party[i].name,t:pick(['안녕하세요!','잘 부탁드려요','준비됐어요'])});renderParty();
-  },1100);
-  renderParty();
-}
-function joinRoom(i){
-  const r=rooms[i]; if(matchT){clearInterval(matchT);matchT=null}
-  coSel=r.c; party=[party[0],null,null,null];
-  for(let k=0;k<r.m;k++) party[k+1]=newMember();
-  toast(`「${r.n}」 방에 참가했습니다`); addChat({ch:'sys',w:'SYSTEM',t:`「${r.n}」 파티에 참가했습니다.`});
-  renderCoop();
-}
+function toggleMatch(){ toast('다른 플레이어와의 매칭은 준비 중이에요. 준비를 누르면 혼자 출격할 수 있습니다.') }
 
 /* ---- 스킬 데이터 (스킬창 · 전투 공용) ---- */
 const SKICON={
@@ -1451,7 +1453,7 @@ const ITEM={
  '비료':{cat:'소모품',d:'농사: 심을 때 사용하면 그 칸의 성장 시간이 절반이 됩니다.',price:60},'밧줄':{cat:'소모품',d:'탐사: 안개 협곡·별이 지는 언덕에 갈 때 1개 소모.',price:60},
  '고농축 수액':{cat:'소모품',d:'약효를 진하게 졸인 고농축 수액. 전투 중 「아이템」으로 사용 — HP 70% · SP 30 회복 (턴 소모).',price:300},
  '자수정 원석':{cat:'재료',d:'세공의 「원석 감정」으로 얻는 보랏빛 원석.',price:180},'청옥 원석':{cat:'재료',d:'세공의 「원석 감정」으로 얻는 푸른 원석.',price:200},
- '철 곡괭이':{cat:'도구',d:'채광: 한 번 두드릴 때 피해 2.',price:200},'구리 낚싯대':{cat:'도구',d:'낚시: 초록 구간이 조금 넓어집니다.',price:180},'탐사 지도':{cat:'도구',d:'미탐사 지역이 표시된 지도.',price:220}
+ '철 곡괭이':{cat:'도구',d:'채광: 한 번 두드릴 때 피해 2.',price:200},'구리 낚싯대':{cat:'도구',d:'낚시: 초록 구간이 조금 넓어집니다.',price:180},'탐사 지도':{cat:'도구',d:'가지고 있으면 탐사 전리품을 한 번 더 굴려요. 탐사 화면에서 써서 비공개 탐사지를 열 수도 있어요.',price:220}
 };
 Object.assign(ITEM,{
  '유리피라미':{cat:'재료',d:'몸이 유리처럼 비치는 작은 물고기. 저수 호수 어디서나 보여요.',price:40},
@@ -1467,22 +1469,22 @@ Object.assign(ITEM,{
  '오르비스 철갑상어':{cat:'재료',d:'오르비스-7에 원래 살던 거대한 철갑상어. 몸이 갑옷 같아요.',price:800},
  '무지개 정령어':{cat:'재료',d:'빛에 따라 일곱 색으로 보이는 전설의 물고기.',price:1600},
  '약혼 반지':{cat:'도구',d:'연인에게 청혼할 때 필요한 반지. 청혼이 받아들여지면 상대에게 건네져요. (세공 Lv.3)',price:1500},
- '결혼 반지':{cat:'장비',slot:'acc',st:{str:2,agi:2,int:2,vit:2,luk:2},d:'결혼식에서 배우자와 나눈 전용 반지. 거래·판매·선물할 수 없어요.',price:0,bound:true},
+ '결혼 반지':{cat:'장비',slot:'ring',st:{str:2,agi:2,int:2,vit:2,luk:2},d:'결혼식에서 배우자와 나눈 전용 반지. 거래·판매·선물할 수 없어요.',price:0,bound:true},
  '청첩장':{cat:'소모품',d:'결혼식 초대장. 지도 › 별빛 예배당에서 예정된 결혼식을 보고 참석할 수 있어요.',price:0,bound:true},
  '웨딩 케이크':{cat:'요리',eat:60,use:'스태미나 +60',d:'결혼식에서 하객에게 나눠 주는 축하 케이크.',price:0}
 });
 ['철 곡괭이','은 곡괭이','금 곡괭이'].forEach((n,i)=>{ if(ITEM[n]) ITEM[n].d=`채광: 한 번 두드릴 때 피해 ${i+3}.` });
 const itemOf=n=>ITEM[n]||{cat:'재료',d:'생활 활동으로 얻는 재료입니다.',price:SELL[n]||20};
 ['견습 검','강철 검','철 투구','푸른 망토','별 목걸이'].forEach(n=>INV[n]=(INV[n]||0)+1); INV['응급 수액']+=3; INV['미끼 묶음']+=2;
-const EQ={weapon:null,head:null,body:'가죽 갑옷',acc:null,acc2:null,acc3:null};
+const EQ={weapon:null,head:null,body:'가죽 갑옷',acc:null,acc2:null,acc3:null,ring:null};
 const ACC_SL=['acc','acc2','acc3'];
-const EQ_GRID={weapon:'무기',head:'머리',body:'몸',acc:'장신구 1',acc2:'장신구 2',acc3:'장신구 3'};
-const EQ_SLOT={weapon:'무기',head:'머리',body:'몸',acc:'장신구'};
+const EQ_GRID={weapon:'무기',head:'머리',body:'몸',acc:'장신구 1',acc2:'장신구 2',acc3:'장신구 3',ring:'결혼반지'};
+const EQ_SLOT={weapon:'무기',head:'머리',body:'몸',acc:'장신구',ring:'결혼반지'};
 const STAT={str:8,agi:6,int:5,vit:7,luk:4}; let STP=6; const STAT0={...STAT}; const STAT_CAP=25;
 const STAT_N={str:['근력','공격력에 영향'],agi:['민첩','쿨타임 감소·회피'],int:['지능','최대 SP·스킬 위력'],vit:['체력','최대 HP·방어력'],luk:['행운','치명타 확률']};
 const CAP=40;
 let ciTab='stat',ivCat='전체',ivSel=null,ivSort='기본',ivDir=1;
-function eqBonus(){const b={atk:0,def:0,str:0,agi:0,int:0,vit:0,luk:0};Object.values(EQ).forEach(n=>{if(n)Object.entries(ITEM[n].st||{}).forEach(([k,v])=>b[k]+=v)});return b}
+function eqBonus(){const b={atk:0,def:0,str:0,agi:0,int:0,vit:0,luk:0,heal:0,grd:0};Object.values(EQ).forEach(n=>{if(n&&ITEM[n])Object.entries(ITEM[n].st||{}).forEach(([k,v])=>b[k]=(b[k]||0)+v)});const F=hwFood();if(F)Object.entries(F.st).forEach(([k,v])=>b[k]=(b[k]||0)+v);return b}
 function derived(){const b=eqBonus(),s=k=>STAT[k]+(b[k]||0);return [
  ['공격력',10+s('str')*2+b.atk],['방어력',Math.round(s('vit')*1.5+b.def)],['최대 HP',80+s('vit')*10],['최대 SP',60+s('int')*6],
  ['치명타',(3+s('luk')*.8).toFixed(1)+'%'],['쿨타임 감소',(s('agi')*.7).toFixed(1)+'%'],['스킬 위력',`+${s('int')*2}%`],['회피율',(s('agi')*.5+s('luk')*.2).toFixed(1)+'%']]}
@@ -1499,7 +1501,7 @@ function renderChar(){
 }
 function renderStat(){
   const b=eqBonus();
-  $('#chPane').innerHTML=`${window.HW_PX?window.HW_PX.charHTML():''}<div class="st-wrap">
+  $('#chPane').innerHTML=`${window.HW_PX?window.HW_PX.charHTML():''}${hwFoodHTML()}<div class="st-wrap">
     <div><div class="lp-head" style="margin:0 0 6px"><span class="eyebrow">BASE STATS</span><span class="mono">남은 포인트 <b>${STP}</b></span></div>
       ${Object.entries(STAT_N).map(([k,[n,h]])=>`<div class="st-row"><div><b>${n}</b><small>${h}</small></div>
         <div class="st-bar"><i style="width:${Math.min(100,(STAT[k]+(b[k]||0))*4)}%"></i></div>
@@ -1508,7 +1510,7 @@ function renderStat(){
       <div class="rl-acts" style="margin-top:12px"><button class="btn ghost sm" id="stReset">분배 초기화</button><button class="btn solid sm" id="stSave">확정</button></div></div>
     <div><div class="lp-head" style="margin:0 0 6px"><span class="eyebrow">DERIVED</span><span class="mono">장비 포함</span></div>
       <div class="dv">${derived().map(([a,v])=>`<div><small>${a}</small><b>${v}</b></div>`).join('')}</div>
-      <p class="mono" style="color:var(--mid);margin-top:10px">※ 스탯은 다이스 전투의 주사위 범위(1+스탯 ~ 6+스탯)에 그대로 반영돼요. 기본 스탯은 각각 최대 25.</p></div></div>`;
+      <p class="mono" style="color:var(--mid);margin-top:10px">※ 스탯은 다이스 전투의 주사위 범위(1+스탯 ~ 6+스탯)에 반영돼요. 장비를 더해 20을 넘으면 넘은 만큼은 60%만 반영돼요. 기본 스탯은 각각 최대 25.</p></div></div>`;
 }
 /* 인벤토리 정렬: 기본(획득 순) · 종류 · 이름 · 수량 · 가격, 오름/내림 전환 */
 const IV_SORTS=['기본','종류','이름','수량','가격'];
@@ -1538,12 +1540,12 @@ function renderInv(){
       <span class="mono grow">${all} / ${CAP} 칸</span></div>${hwIvSearch(L.length)}${sortBar()}
     <div class="iv-grid">${L.map(x=>`<button class="iv ${hwQCls(x.n)}" data-iv="${esc(x.n)}" aria-pressed="${x.n===ivSel}"><div class="ph"><span>IT</span></div><b>${hwQLabel(x.n)}</b><em>${x.v}</em></button>`).join('')}
       ${Array.from({length:Math.max(0,(ivCat==='전체'?CAP:Math.ceil(L.length/8)*8||8)-L.length)},()=>'<span class="iv void"></span>').join('')}</div></div>
-    <aside class="iv-det">${it?`<div class="ph iv-big"><span>IT</span></div><b class="nm" hidden>${esc(ivSel)}</b><div class="eyebrow">${it.cat}${it.slot?' · '+EQ_SLOT[it.slot]:''}</div><h3>${hwQLabel(ivSel)}</h3><p>${it.d}</p>${hwQable(ivSel)?`<p class="q-note q${hwQ(ivSel).qi}">품질 <b>${QUAL[hwQ(ivSel).qi].n}</b> · ${hwQ(ivSel).qi?`일반 품질보다 능력치 약 ${QUAL[hwQ(ivSel).qi].m}배`:'세공 미니게임을 잘하면 더 높은 품질이 나와요'}${hwQ(ivSel).qi&&ITEM[hwQ(ivSel).base]?` <small>(일반: ${Object.entries(ITEM[hwQ(ivSel).base].st||{}).map(([k,v])=>`${({atk:'공격력',def:'방어력',...Object.fromEntries(Object.entries(STAT_N).map(([a,[n]])=>[a,n]))})[k]} ${v>0?'+':''}${v}`).join(' · ')})</small>`:''}</p>`:''}
-      ${it.st?`<div class="mats">${Object.entries(it.st).map(([k,v])=>`<span class="tag">${({atk:'공격력',def:'방어력',...Object.fromEntries(Object.entries(STAT_N).map(([a,[n]])=>[a,n]))})[k]} ${v>0?'+':''}${v}</span>`).join('')}</div>`:''}
+    <aside class="iv-det">${it?`<div class="ph iv-big"><span>IT</span></div><b class="nm" hidden>${esc(ivSel)}</b><div class="eyebrow">${it.cat}${it.slot?' · '+EQ_SLOT[it.slot]:''}</div><h3>${hwQLabel(ivSel)}</h3><p>${it.d}</p>${hwQable(ivSel)?`<p class="q-note q${hwQ(ivSel).qi}">품질 <b>${QUAL[hwQ(ivSel).qi].n}</b> · ${hwQ(ivSel).qi?`일반 품질보다 능력치 약 ${QUAL[hwQ(ivSel).qi].m}배`:'세공 미니게임을 잘하면 더 높은 품질이 나와요'}${hwQ(ivSel).qi&&ITEM[hwQ(ivSel).base]?` <small>(일반: ${Object.entries(ITEM[hwQ(ivSel).base].st||{}).map(([k,v])=>`${HW_SN[k]} ${v>0?'+':''}${v}`).join(' · ')})</small>`:''}</p>`:''}
+      ${it.st?`<div class="mats">${Object.entries(it.st).map(([k,v])=>`<span class="tag">${HW_SN[k]} ${v>0?'+':''}${v}</span>`).join('')}</div>`:''}
       <dl class="kv"><dt>보유</dt><dd>${INV[ivSel]}개</dd><dt>판매가</dt><dd>${it.price} 글라디</dd></dl>
       <div class="rl-acts">${LSLOT[ivSel]?`<button class="btn solid sm" data-lequip="${esc(ivSel)}">생활 장비로 장착${EQL[LSLOT[ivSel]]?` (${esc(EQL[LSLOT[ivSel]])} 교체)`:''}</button>`:''}${it.slot==='acc'?(ACC_SL.some(k=>!EQ[k])?`<button class="btn solid sm" data-equip="${esc(ivSel)}">장착 (장신구 ${ACC_SL.findIndex(k=>!EQ[k])+1}번 칸)</button>`:ACC_SL.map((k,i)=>`<button class="btn solid sm" data-equip="${esc(ivSel)}" data-eqslot="${k}" title="${esc(EQ[k])} 해제">${i+1}번 교체</button>`).join('')):it.slot?`<button class="btn solid sm" data-equip="${esc(ivSel)}">장착${EQ[it.slot]?` (${esc(EQ[it.slot])} 교체)`:''}</button>`:''}
-        ${it.use?`<button class="btn solid sm" data-useitem="${esc(ivSel)}">사용</button>`:''}${it.cat==='소모품'&&!it.use?`<button class="btn sm" disabled title="전투 중에만 사용">전투 전용</button>`:''}
-        <button class="btn sm" data-sellitem="${esc(ivSel)}">1개 판매</button><button class="btn ghost sm" data-dropitem="${esc(ivSel)}">버리기</button></div>`
+        ${it.use?`<button class="btn solid sm" data-useitem="${esc(ivSel)}">${it.eat?'먹기':'사용'}</button>`:''}${it.eat?`<button class="btn sm" data-eatparty="${esc(ivSel)}" ${hwPartyOn()?'':'disabled title="파티원이 있을 때 쓸 수 있어요"'}>파티와 나눠 먹기</button>`:''}${it.cat==='소모품'&&!it.use?`<button class="btn sm" disabled title="전투 중에만 사용">전투 전용</button>`:''}
+        <span class="sell-q"><input type="number" min="1" max="${INV[ivSel]}" value="1" inputmode="numeric" aria-label="판매 개수" data-sellq="${it.price}"><button class="btn sm" data-sellitem="${esc(ivSel)}">판매</button><button class="btn sm ghost" data-sellmax>최대</button></span><button class="btn ghost sm" data-dropitem="${esc(ivSel)}">버리기</button></div>`
       :'<span class="mono">아이템을 선택하세요</span>'}</aside></div>`;
 }
 /* 캐릭터 이미지 칸 */
@@ -1593,9 +1595,12 @@ function charClick(t,d){
   if(d.lequip){ const n=d.lequip, sl=LSLOT[n]; if(!sl||!(INV[n]>0)) return true; if(EQL[sl]) INV[EQL[sl]]=(INV[EQL[sl]]||0)+1; EQL[sl]=n; INV[n]--; SFX('ok'); toast(`${n} — 생활 장비 장착`); renderChar(); return true }
   if(d.unleq){ const n=EQL[d.unleq]; if(n){ INV[n]=(INV[n]||0)+1; EQL[d.unleq]=null; toast(`${n} 해제 — 장착해야 효과가 나요`); renderChar() } return true }
   if(d.uneq){ const n=EQ[d.uneq]; if(n){ INV[n]=(INV[n]||0)+1; EQ[d.uneq]=null; toast(`${n} 해제`); renderChar() } return true }
-  if(d.useitem&&ITEM[d.useitem]?.eat){ const n=d.useitem; if(st>=100){toast('스태미나가 이미 가득 찼습니다');return true} INV[n]--; const b0=st; st=Math.min(100,st+ITEM[n].eat); toast(`${n}을(를) 먹었습니다 — 스태미나 +${Math.round(st-b0)}`); renderInv(); return true }
+  if(d.useitem&&ITEM[d.useitem]?.eat){ eatFood(d.useitem); renderInv(); return true }
+  if(d.eatparty){ eatParty(d.eatparty); return true }
   if(d.useitem){ const n=d.useitem; INV[n]--; ACTS.fish.exp+=15; levelCheck('fish'); toast(`${n} 사용 — ${ITEM[n].use}`); renderInv(); return true }
-  if(d.sellitem){ const n=d.sellitem,p=itemOf(n).price; INV[n]--; WALLET.gold+=p; renderWallet(); toast(`${n} 판매 +${p} 글라디`); renderInv(); return true }
+  if('sellmax' in d){ const i=t.parentElement.querySelector('[data-sellq]'); i.value=i.max; return true }
+  if(d.sellitem){ const n=d.sellitem,p=itemOf(n).price,q=Math.floor(+t.parentElement.querySelector('[data-sellq]').value||0); if(itemOf(n).bound) return toast('이 아이템은 판매할 수 없어요'),true; if(!(q>=1)) return toast('판매할 개수를 적어 주세요'),true; if(q>INV[n]) return toast(`${INV[n]}개까지만 팔 수 있어요`),true;
+    INV[n]-=q; WALLET.gold+=p*q; renderWallet(); window.HW_ev&&window.HW_ev('sell',q,{earn:p*q}); toast(`${n} ×${q} 판매 +${fmt(p*q)} 글라디`); hwKeep(renderInv); hwSaveSoon(); return true }
   if(d.dropitem){ const n=d.dropitem; ask(`${n} ${INV[n]}개를 모두 버립니다. 되돌릴 수 없습니다.`,()=>{INV[n]=0;renderInv()}); return true }
   return false;
 }
@@ -1604,13 +1609,9 @@ document.addEventListener('click',e=>{ const t=e.target.closest('button'); if(!t
 /* ======================= TRADE: 거래소 · 1:1 거래 · 기록 ======================= */
 const TR_FEE=.05;
 let trTab='market',trCat='전체',trWith=null,trState='idle',trMine={},trMyGold=0,trTheirs={},trTheirGold=0,trLockMe=false,trLockThem=false,trSellItem=null;
-let MARKET=[
- {id:1,item:'강철 검',qty:1,price:450,seller:'리아'},{id:2,item:'구리광석',qty:5,price:70,seller:'노아'},
- {id:3,item:'푸른 망토',qty:1,price:520,seller:'세라'},{id:4,item:'송어',qty:3,price:110,seller:'미오'},
- {id:5,item:'응급 수액',qty:4,price:130,seller:'카이'},{id:6,item:'별 목걸이',qty:1,price:600,seller:'루카'},
- {id:7,item:'목재',qty:10,price:25,seller:'노아'},{id:8,item:'철 투구',qty:1,price:240,seller:'리아'}];
+let MARKET=[];
 let MYLIST=[],TR_LOG=[],trSeq=100;
-const PARTNER_OFFER={'리아':[{'붕어':2},120],'노아':[{'지도 조각':2},0],'세라':[{'철광석':3},80],'카이':[{'응급 수액':1},50],'미오':[{'당근':4},0],'루카':[{'목재':5},150]};
+const PARTNER_OFFER={};
 const trItemCard=(n,q,extra='')=>`<div class="ph"><span>IT</span></div><b>${esc(n)}</b>${q>1?`<em>${q}</em>`:''}${extra}`;
 const tradable=()=>Object.entries(INV).filter(([,v])=>v>0);
 const logTr=(t)=>{TR_LOG.unshift({t,at:stamp()});};
@@ -1735,18 +1736,15 @@ document.addEventListener('input',e=>{ if(e.target.id==='mkQty'||e.target.id==='
 /* ======================= CHAT · SOCIAL (월드 · 파티 · 1:1 · 그룹 · 친구 · 활동) ======================= */
 let chTab='all',unread=0,dmSel='세라',grpSel='g1';
 const SEEN={};
-const GROUPS=[{id:'g1',n:'주말 레이드팟',members:['리아','노아','세라']},{id:'g2',n:'낚시 동호회',members:['미오','세라','하린']}];
-let FRIENDS=new Set(['리아','노아','세라','미오','카이']);
-let FREQS=['서아'];
+const GROUPS=[];
+let FRIENDS=new Set();
+let FREQS=[];
 const SENT_REQ=new Set();
-const USER_POOL=['리아','노아','세라','카이','미오','루카','하린','도윤','서아','유진','태오','시온'];
+const USER_POOL=[];
 const ACTS_POOL=[['협동 전투 중','수호종 아르케'],['협동 전투 중','백화 갑각충 떼'],['낚시 중','호숫가'],['농사 중','동쪽 농장'],['채광 중','서쪽 폐광'],['하우징 꾸미는 중',''],['거래소 이용 중',''],['광장에서 대기 중',''],['탐사 중','북쪽 숲']];
 const STATUS={};
-USER_POOL.forEach((n,i)=>{const on=i%4!==3;STATUS[n]=on?{on:true,a:ACTS_POOL[i%ACTS_POOL.length]}:{on:false,ago:1+i%5}});
 const FEED=[];
 const pushFeed=t=>{FEED.unshift({t,at:new Date()});FEED.length=Math.min(FEED.length,30)};
-['리아가 「연쇄 번개」를 배웠습니다','노아가 수호종 아르케 레이드를 클리어했습니다','미오가 「금붕어 어항」을 구매했습니다'].forEach(pushFeed);
-CHAT.push({ch:'group',g:'g1',w:'리아',t:'이번 주말 아르케 다시 가요?'},{ch:'group',g:'g1',w:'노아',t:'토요일 저녁 9시 어때요'},{ch:'group',g:'g2',w:'미오',t:'호숫가 송어 많이 나와요!'},{ch:'whisper',w:'리아',t:'아까 레이드 고마웠어요 :)'});
 const threadOf=m=>m.ch==='whisper'?(m.w==='하루'?m.to:m.w):m.ch==='group'?m.g:m.ch==='sys'?'all':m.ch;
 const keyOf=(tab,sub)=>tab==='whisper'?sub:tab==='group'?sub:tab;
 const unreadOf=k=>CHAT.reduce((a,m,i)=>a+(threadOf(m)===k&&m.w!=='하루'&&i>(SEEN[k]??-1)?1:0),0);
@@ -1922,7 +1920,7 @@ function renderShop(){
     $('#shCount').textContent=`${rows.length}종`;
     $('#shGrid').className='';
     $('#shGrid').innerHTML=rows.length?rows.map(([k,v])=>`<div class="sell"><div class="ph"><span>IT</span></div><div>${k}<small>보유 ${INV[k]} · 개당 ${v} 글라디</small></div>
-      <button class="btn sm" data-sell="${k}" data-all="0">1개 판매</button><button class="btn sm ghost" data-sell="${k}" data-all="1">전부 (${fmt(INV[k]*v)})</button></div>`).join(''):'<span class="mono">판매할 재료가 없습니다</span>';
+      <div class="sell-q"><input type="number" min="1" max="${INV[k]}" value="1" inputmode="numeric" aria-label="${k} 판매 개수" data-sellq="${v}"><button class="btn sm" data-sell="${k}" data-all="0">판매</button></div><button class="btn sm ghost" data-sell="${k}" data-all="1">전부 (${fmt(INV[k]*v)})</button></div>`).join(''):'<span class="mono">판매할 재료가 없습니다</span>';
     return;
   }
   const list=SHOP.map((p,i)=>[p,i]).filter(([p,i])=>shCat==='추천'?p.rec:p.cat===shCat);
@@ -1965,14 +1963,8 @@ setInterval(()=>{const el=$('#dealTm'); if(!el||!$('#shop').classList.contains('
 /* ======================= RELATIONSHIP ======================= */
 const REL_TYPES=[['친구',1],['단짝',3],['연인',5],['가족',5]]; // [관계, 필요 친밀도 Lv]
 const COHAB_OK=['단짝','연인','가족'];
-const PEOPLE=[
-  {name:'리아',ch:'물빛 낚시꾼',lv:18,type:'단짝',aff:72,alv:6,online:true,raids:14,gifts:9},
-  {name:'노아',ch:'숲의 탐사가',lv:15,type:'친구',aff:35,alv:3,online:true,raids:6,gifts:2},
-  {name:'세라',ch:'공방 장인',lv:21,type:'연인',aff:90,alv:8,online:false,raids:22,gifts:31},
-  {name:'카이',ch:'신참 모험가',lv:9,type:null,aff:20,alv:1,online:true,raids:1,gifts:0},
-  {name:'미오',ch:'언덕 정원사',lv:12,type:'친구',aff:55,alv:4,online:false,raids:3,gifts:5}
-];
-let REQS=[{name:'루카',ch:'떠돌이 음유시인',type:'친구'}];
+const PEOPLE=[];
+let REQS=[];
 let relSel=0;
 function renderRel(){
   if(window.HW_FRIENDS&&window.HW_FRIENDS.renderRel&&window.HW_FRIENDS.renderRel()) return;
@@ -2037,13 +2029,27 @@ window.HW_FURN=FURN;
 HOUSES.forEach(h=>{ if(!LAYOUTS[h.id]) LAYOUTS[h.id]=Object.fromEntries(h.rooms.map(r=>[r,[]])) });
 let HSV=null;   /* 동거 중인 집주인의 집을 보는 중이면 {house,layout,deco,nick} — 이때는 꾸미기 불가 */
 const H=()=>HOUSES.find(h=>h.id===(HSV?HSV.house:curHouse))||HOUSES.find(h=>h.id===curHouse);
-window.HW_HSVIEW=v=>{ HSV=v&&HOUSES.some(h=>h.id===v.house)?v:null; deco=false; palSel=null; fuSel=null; if(HSV&&!H().rooms.includes(room)) room=H().rooms[0]; try{ if(document.getElementById('house').classList.contains('on')) renderHouse() }catch(e){} };
-window.HW_HSPUB=()=>({house:mainHouse,layout:hwClone(LAYOUTS[mainHouse]||{}),deco:Object.fromEntries(Object.entries(ROOMDECO).filter(([k])=>k.startsWith(mainHouse+'|')))});
+/* 서버에서 받은 집 데이터는 아는 가구 · 숫자만 남겨서 씀 */
+function hwCleanHouse(v){ const hs=v&&HOUSES.find(h=>h.id===v.house); if(!hs) return null; const L={}, D={}, int=(x,a,b)=>Math.max(a,Math.min(b,Math.round(+x)||0));
+  hs.rooms.forEach(r=>{ const A=v.layout&&Array.isArray(v.layout[r])?v.layout[r]:[]; L[r]=A.slice(0,300).filter(o=>o&&typeof o.f==='string'&&Object.prototype.hasOwnProperty.call(FURN,o.f)).map(o=>{ const F=FURN[o.f], n={f:o.f,x:int(o.x,0,hs.w-1),y:int(o.y,-WR,hs.h-1),w:int(o.w||F.w,1,8),h:int(o.h||F.h,1,8)}; if(o.r!=null) n.r=int(o.r,0,3); if(FSTYLES.includes(o.st)) n.st=o.st; return n });
+    const d=v.deco&&v.deco[hs.id+'|'+r]; if(d&&typeof d==='object') D[hs.id+'|'+r]={wall:WALLS.some(w=>w.id===d.wall)?d.wall:'timber',floor:FLOORS.some(w=>w.id===d.floor)?d.floor:'wood',style:FSTYLES.includes(d.style)?d.style:'기본'} });
+  const furn={}; Object.entries(v.furn||{}).forEach(([k,n])=>{ if(Object.prototype.hasOwnProperty.call(FURN,k)) furn[k]=int(n,0,9999) });
+  const ids=(a,T)=>(Array.isArray(a)?a:[]).filter(x=>T.some(w=>w.id===x));
+  return {house:hs.id,layout:L,deco:D,furn,walls:ids(v.walls,WALLS),floors:ids(v.floors,FLOORS),can:v.can===true} }
+const hsCount=(L,f)=>Object.values(L||{}).reduce((b,arr)=>b+arr.filter(o=>o.f===f).length,0);
+/* 동거인이 꾸민 모습을 집주인 집에 반영: 가진 가구 수를 넘는 것은 빼고 적용 */
+window.HW_HSAPPLY=v=>{ const c=hwCleanHouse(v); if(!c||c.house!==mainHouse) return false; const used={}; Object.values(c.layout).forEach(A=>{ for(let i=A.length-1;i>=0;i--){ const f=A[i].f, other=placedCount(f)-hsCount(LAYOUTS[mainHouse],f); used[f]=(used[f]||0)+1; if(used[f]+other>FURN[f].n){ used[f]--; A.splice(i,1) } } });
+  LAYOUTS[mainHouse]=c.layout; Object.entries(c.deco).forEach(([k,d])=>{ const o=ROOMDECO[k]||{}; ROOMDECO[k]={wall:OWN_WALL.has(d.wall)?d.wall:o.wall||'timber',floor:OWN_FLOOR.has(d.floor)?d.floor:o.floor||'wood',style:d.style} });
+  if(!HSV&&curHouse===mainHouse){ layout=LAYOUTS[mainHouse]; fuSel=null } hwSaveSoon(); try{ if($('#house').classList.contains('on')) renderHouse() }catch(e){} return true };
+window.HW_HSDRAFT=()=>HSV&&{house:HSV.house,layout:hwClone(HSV.layout),deco:hwClone(HSV.deco)};
+window.HW_HSBUSY=()=>deco;
+window.HW_HSVIEW=v=>{ const nick=v&&v.nick, c=v&&hwCleanHouse(v); HSV=c?{...c,nick:String(nick||'').slice(0,20)}:null; deco=false; palSel=null; fuSel=null; if(HSV&&!H().rooms.includes(room)) room=H().rooms[0]; try{ if(document.getElementById('house').classList.contains('on')) renderHouse() }catch(e){} };
+window.HW_HSPUB=()=>({house:mainHouse,can:!!coDeco,furn:Object.fromEntries(Object.keys(FURN).map(k=>[k,FURN[k].n-placedCount(k)+hsCount(LAYOUTS[mainHouse],k)]).filter(([,n])=>n>0)),walls:[...OWN_WALL],floors:[...OWN_FLOOR],layout:hwClone(LAYOUTS[mainHouse]||{}),deco:Object.fromEntries(Object.entries(ROOMDECO).filter(([k])=>k.startsWith(mainHouse+'|')))});
 let ROOMS=H().rooms, layout=LAYOUTS[curHouse];
 let room='거실',deco=false,palSel=null,fuSel=null,coDeco=true;
 let residents=[{name:'하루 (나)',role:'집주인',lv:12}];
 const placedCount=f=>Object.values(LAYOUTS).reduce((a,L)=>a+Object.values(L).reduce((b,arr)=>b+arr.filter(o=>o.f===f).length,0),0);
-const free=f=>FURN[f].n-placedCount(f);
+const free=f=>HSV?(HSV.furn[f]||0)-hsCount(HSV.layout,f):FURN[f].n-placedCount(f);
 /* 가구 종류: 바닥(서 있는 가구, 바닥끼리 못 겹침) · 벽(벽 칸 또는 바닥 위 어디든, 무엇과도 겹칠 수 있음) · 깔개(러그, 깔개끼리만 못 겹침)
    레이어: 아래(앞)에 있을수록 앞에 그려짐 */
 const WR=2;
@@ -2218,7 +2224,7 @@ const FLOORS=[
 const OWN_WALL=new Set(['timber','stone']), OWN_FLOOR=new Set(['wood','wood2','stone']);
 const ROOMDECO={};
 const isOutdoor=r=>/grass|deck/.test(floorKind(r));
-const decoOf=(r,h=HSV?HSV.house:curHouse)=>(HSV&&HSV.deco&&HSV.deco[h+'|'+r])||ROOMDECO[h+'|'+r]||(ROOMDECO[h+'|'+r]={wall:floorKind(r)==='stone'?'stone':'timber',floor:floorKind(r),style:'기본'});
+const decoOf=(r,h=HSV?HSV.house:curHouse,T=HSV?HSV.deco:ROOMDECO)=>T[h+'|'+r]||(T[h+'|'+r]={wall:floorKind(r)==='stone'?'stone':'timber',floor:floorKind(r),style:'기본'});
 let newStyle='기본';
 function floorPattern(k){
   const plank=(cs,seam,hl,knot)=>[0,1,2,3].map(row=>{const y=row*4,base=cs[row],j=[11,37,23,51][row];return R(0,y,64,4,base)+R(0,y,64,.5,hl)+R(0,y+3.5,64,.5,seam)+R(j,y,1,4,seam)+R((j+29)%64,y+.5,.5,3,seam)+R((j+7)%64,y+1.5,3,.5,pxShade(base,-.08))+(row%2?R((j+44)%64,y+2,1.5,.5,knot):'')}).join('');
@@ -2326,14 +2332,14 @@ function renderInterior(){
         <div class="in-acts"><button class="btn sm solid" data-instyle="${st}">이 방 전체 적용</button><button class="btn sm" data-innew="${st}" ${newStyle===st?'disabled':''}>새 가구 기본</button></div></div>`).join('')}</div>`;
     return;
   }
-  const list=inTab==='wall'?WALLS:FLOORS, own=inTab==='wall'?OWN_WALL:OWN_FLOOR, cur=inTab==='wall'?d.wall:d.floor;
+  const list=inTab==='wall'?WALLS:FLOORS, own=HSV?new Set(inTab==='wall'?HSV.walls:HSV.floors):inTab==='wall'?OWN_WALL:OWN_FLOOR, cur=inTab==='wall'?d.wall:d.floor;
   $('#inBody').innerHTML=`<div class="in-grid">${list.map(it=>`<div class="in-card ${cur===it.id?'on':''}"><div class="in-prev">${inTab==='wall'?wallSVG(room,it.id):floorSVG(room,it.id)}</div>
     <b>${it.n}</b><small><span class="tag ${it.tag==='기본'?'dash':''}">${it.tag}</span> ${own.has(it.id)?'보유':`<span class="coin"></span>${fmt(it.price)}`}</small>
     <div class="in-acts">${own.has(it.id)?`<button class="btn sm ${cur===it.id?'':'solid'}" data-inapply="${it.id}" ${cur===it.id?'disabled':''}>${cur===it.id?'적용 중':'적용'}</button>`
       :`<button class="btn sm solid" data-inbuy="${it.id}" ${WALLET.gold<it.price?'disabled':''}>${WALLET.gold<it.price?'글라디 부족':'구매'}</button>`}</div></div>`).join('')}</div>`;
 }
 function buyInterior(kind,id,after){
-  const it=(kind==='wall'?WALLS:FLOORS).find(x=>x.id===id), own=kind==='wall'?OWN_WALL:OWN_FLOOR; if(!it||own.has(id)) return;
+  const it=(kind==='wall'?WALLS:FLOORS).find(x=>x.id===id), own=kind==='wall'?OWN_WALL:OWN_FLOOR; if(HSV) return toast('벽지 · 바닥은 집주인이 산 것만 쓸 수 있어요'); if(!it||own.has(id)) return;
   ask(`${kind==='wall'?'벽지':'바닥'} 「${it.n}」을(를) ${fmt(it.price)} 글라디에 구매합니다.`,()=>{
     if(WALLET.gold<it.price) return toast('글라디가 부족합니다');
     WALLET.gold-=it.price; own.add(id); renderWallet(); const sp=SHOP.find(p=>p[kind]===id); if(sp) sp.bought=1;
@@ -2369,7 +2375,7 @@ function renderHouse(){ hwFixTall();
   $('#hsResCount').textContent=`${residents.length} / 4`;
   $('#hsRes').innerHTML=residents.map((r,i)=>`<div class="rs ${r.pending?'pending':''}"><div class="ph"><span>${i+1}</span></div><div><b>${esc(r.name)}</b><small>${r.pending?'초대 응답 대기…':r.role}</small></div>
     ${i&&!r.pending?`<button class="btn sm ghost" data-unres="${i}">해제</button>`:''}</div>`).join(''); }
-  { const nm=$('#hsName'); if(HSV&&nm) nm.textContent=`${HSV.nick||'동거인'}님의 집 · ${hs.n}`; const a=$('#hsAddr'); if(HSV&&a) a.textContent=`HOUSE · 함께 사는 집 · 보기 전용`; }
+  { const nm=$('#hsName'); if(HSV&&nm) nm.textContent=`${HSV.nick||'동거인'}님의 집 · ${hs.n}`; const a=$('#hsAddr'); if(HSV&&a) a.textContent=`HOUSE · 함께 사는 집 · ${HSV.can?'같이 꾸밀 수 있어요':'보기 전용'}`; }
   $('#coDeco').setAttribute('aria-checked',coDeco);
   $('#hWall').innerHTML=wallSVG(room);
   const el=$('#room'); el.classList.toggle('deco',deco);
@@ -2392,8 +2398,11 @@ function renderHouse(){ hwFixTall();
   $('#palette').classList.toggle('off',!deco);
   $('#fuStyle').innerHTML=deco&&fuSel!==null?FSTYLES.map(st=>`<button class="btn sm ${(layout[room][fuSel].st||'기본')===st?'solid':''}" data-fust="${st}">${st}</button>`).join(''):'';
   $('#palStyle').textContent=newStyle;
-  $('#palList').innerHTML=Object.entries(FURN).map(([k,v])=>`<button class="pal" data-pal="${k}" aria-pressed="${palSel===k}" ${free(k)>0?'':'disabled'}><span class="pal-spr">${spriteFor({f:k,w:v.w,h:v.h},newStyle)}</span><div>${k} <span class="pal-k k-${fKind(k)}">${KIND_N[fKind(k)]}</span><small>보유 ${v.n} · 배치 ${placedCount(k)}</small></div><span class="tag">${free(k)}</span></button>`).join('');
+  $('#palList').innerHTML=Object.entries(FURN).map(([k,v])=>`<button class="pal" data-pal="${k}" aria-pressed="${palSel===k}" ${free(k)>0?'':'disabled'}><span class="pal-spr">${spriteFor({f:k,w:v.w,h:v.h},newStyle)}</span><div>${k} <span class="pal-k k-${fKind(k)}">${KIND_N[fKind(k)]}</span><small>보유 ${HSV?HSV.furn[k]||0:v.n} · 배치 ${HSV?hsCount(HSV.layout,k):placedCount(k)}</small></div><span class="tag">${free(k)}</span></button>`).join('');
+  try{ window.HW_DOTCHAR&&window.HW_DOTCHAR.house() }catch(e){ console.warn(e) }
 }
+/* 지금 화면에 보이는 집 · 방 (도트 캐릭터 배치용) */
+window.HW_HSNOW=()=>{ const h=H(); return {house:h.id,room,w:h.w,h:h.h,guest:!!HSV,main:!HSV&&curHouse===mainHouse,deco} };
 function cellClick(x,y){
   if(!deco) return;
   if(palSel){
@@ -2748,7 +2757,7 @@ let STORY_FIGHT=null, stPrevCo=null;
 function rdEnd(){
   const {ep,mode,preview}=RD; clearInterval(RD.typing); clearTimeout(RD.autoT); RD=null; close();
   if(preview){ toast('미리보기를 마쳤습니다 (진행도·보상 변화 없음)'); return }
-  if(mode==='pre'){ stPrevCo=coSel; coSel=ep.co; STORY_FIGHT=ep.id; go('battle'); toast(`EP ${ep.id} · ${COOP[ep.co].n} 전투 개시`); return }
+  if(mode==='pre'){ stPrevCo=coSel; coSel=ep.co; STORY_FIGHT=ep.id; const N=window.HW_COOPNET, on=hwPartyOn(), lead=on&&N.isLeader(), mx=COOP[ep.co].max||4, fit=party.filter(Boolean).length<=mx; if(lead&&fit) N.start(ep.co,ep.id); go('battle'); toast(`EP ${ep.id} · ${COOP[ep.co].n} 전투 개시${lead&&fit?' — 파티원과 함께 싸워요':on?(lead?` — ${mx}명까지만 들어갈 수 있어 혼자 싸워요`:' — 함께 싸우려면 파티장이 시작해야 해요 (지금은 혼자)'):''}`); return }
   const g=stClear(ep); const nx=stCur();
   if(nx&&g){ stSel=nx.id; stCh=nx.ch }
   renderStory(); renderStLobby();
@@ -2947,13 +2956,7 @@ let ytMode='solo', YRM=null, YG=null, yrRoomSeq=10;
 const ytTabs=()=>`<div class="seg" role="group" aria-label="플레이 방식"><button data-ytmode="solo" aria-pressed="${ytMode==='solo'}">혼자 하기</button><button data-ytmode="multi" aria-pressed="${ytMode==='multi'}">같이 하기</button></div>`;
 const scUp=sc=>['ones','twos','threes','fours','fives','sixes'].reduce((a,k)=>a+(sc[k]||0),0);
 const scTot=sc=>Object.values(sc).reduce((a,b)=>a+b,0)+(scUp(sc)>=63?35:0);
-const YR_ROOMS=[
-  {id:1,n:'요트 한 판 하실 분~',max:4,lock:false,state:'wait',players:['리아','노아']},
-  {id:2,n:'고수만 오세요',max:2,lock:true,state:'wait',players:['세라']},
-  {id:3,n:'초보 환영 · 천천히',max:3,lock:false,state:'wait',players:['카이','미오']},
-  {id:4,n:'점심 내기',max:4,lock:false,state:'play',players:['하린','도윤','유진','태오']},
-  {id:5,n:'요트 연습방',max:2,lock:false,state:'wait',players:['서아']}
-];
+const YR_ROOMS=[];
 const YR_TALK=['잘 부탁해요!','요트 나와라~','오늘 운 좋은 날','ㅋㅋ 아깝다','풀하우스 가즈아','한 판 더 해요','좋은 게임!'];
 const yrAlive=id=>YRM&&YRM.id===id;
 function yrSay(w,t){ if(!YRM) return; YRM.chat.push({w,t}); if(YRM.chat.length>40) YRM.chat.shift(); const L=$('#yrChat'); if(L&&mgGame==='yacht'&&ytMode==='multi'){ L.innerHTML=yrChatHTML(); L.scrollTop=L.scrollHeight } }
@@ -3156,6 +3159,9 @@ document.addEventListener('click',e=>{
   if(d.cftab){ cfTab=d.cftab; refreshInvViews(); return }
   if(d.cfcat){ cfCat=d.cfcat; refreshInvViews(); return }
   if(d.eat){ eatFood(d.eat); return }
+  if(d.eatparty){ eatParty(d.eatparty); return }
+  if(d.cfqty){ cfQty=+d.cfqty; refreshInvViews(); return }
+  if(d.exunlock!=null){ hwExUnlock(+d.exunlock); return }
   if(d.notice){ renderNotice(+d.notice); return }
   if(d.mail){ mlSel=+d.mail; renderMail(); return }
   if(d.claim){ claim(+d.claim); renderMail(); return }
@@ -3168,7 +3174,7 @@ document.addEventListener('click',e=>{
   if(d.buy){ buyI=+d.buy; buyQ=1; open('buy'); return }
   if(d.q){ const L=Math.min(left(SHOP[buyI]),99); buyQ=Math.max(1,Math.min(L,buyQ+(+d.q))); renderBuy(); return }
   if(d.sell&&ITEM[d.sell]&&ITEM[d.sell].bound) return toast('이 아이템은 판매할 수 없어요');
-  if(d.sell){ const k=d.sell, n=d.all==='1'?INV[k]:1; INV[k]-=n; WALLET.gold+=n*SELL[k]; window.HW_ev&&window.HW_ev('sell',n,{earn:n*SELL[k]}); toast(`${k} ×${n} 판매 — ${fmt(n*SELL[k])} 글라디`); renderWallet(); renderShop(); return }
+  if(d.sell){ const k=d.sell, inp=t.parentElement.querySelector('[data-sellq]'), n=d.all==='1'?INV[k]:Math.floor(+(inp&&inp.value)||0); if(!(n>=1)) return toast('판매할 개수를 적어 주세요'); if(n>INV[k]) return toast(`${INV[k]}개까지만 팔 수 있어요`); INV[k]-=n; WALLET.gold+=n*SELL[k]; window.HW_ev&&window.HW_ev('sell',n,{earn:n*SELL[k]}); toast(`${k} ×${n} 판매 — ${fmt(n*SELL[k])} 글라디`); renderWallet(); hwKeep(renderShop); hwSaveSoon(); return }
   if(d.person){ relSel=+d.person; renderRel(); return }
   if(d.reltype){ requestRel(d.reltype); return }
   if(d.rq){ const r=REQS.splice(+d.i,1)[0]; if(d.rq==='ok'){ PEOPLE.push({name:r.name,ch:r.ch,lv:10,type:r.type,aff:0,alv:1,online:true,raids:0,gifts:0}); toast(`${r.name}와(과) 「${r.type}」 관계가 되었습니다`) } else toast('신청을 거절했습니다'); renderRel(); return }
@@ -3179,7 +3185,6 @@ document.addEventListener('click',e=>{
   if(d.pal){ palSel=palSel===d.pal?null:d.pal; fuSel=null; renderHouse(); return }
   if(d.fu){ if(!deco) return toast(`${layout[room][+d.fu].f} — 꾸미기 모드에서 편집할 수 있습니다`); fuSel=fuSel===+d.fu?null:+d.fu; palSel=null; renderHouse(); return }
   if(d.cell){ const [x,y]=d.cell.split(',').map(Number); cellClick(x,y); return }
-  if(d.room){ joinRoom(+d.room); return }
   if(d.whisper){ close(); openDM(d.whisper); return }
   if(d.skill){ useSkill(d.skill); return }
   if(d.sklearn){ const k=d.sklearn; const c=learnCost(k); if(canLearn(k)&&SKP>=c){SKP-=c;SPENT[k]=(SPENT[k]||0)+c;SKLV[k]=1;toast(`${skDef(k).n} 습득! (−${c}P)`)} renderSkillWin(); return }
@@ -3193,11 +3198,11 @@ document.addEventListener('click',e=>{
   if(d.confirm){ ask(d.confirm==='title'?'타이틀로 돌아갑니다. 진행 중인 전투는 포기 처리됩니다.':'전투를 포기하고 협동 전투 화면으로 돌아갑니다. 보상은 받을 수 없습니다.',()=>go(d.confirm)); return }
   if(t.id==='cfOk'){ const fn=pending; pending=null; close(); fn&&fn(); return }
   if(t.id==='byOk'){ doBuy(); return }
-  if(t.id==='decoBtn'&&HSV){ toast('함께 사는 집은 집주인만 꾸밀 수 있어요 — 내 집 버튼을 누르면 내 집으로 돌아가요'); return }
-  if(t.id==='decoBtn'){ deco=!deco; palSel=null; fuSel=null; if(!deco) toast('배치를 저장했습니다 (동거인에게도 반영)'); renderHouse(); return }
+  if(t.id==='decoBtn'&&HSV){ if(!HSV.can){ toast('집주인이 「동거인 꾸미기 허용」을 켜야 꾸밀 수 있어요'); return } deco=!deco; palSel=null; fuSel=null; renderHouse(); if(!deco) window.HW_COHAB&&window.HW_COHAB.submit(); return }
+  if(t.id==='decoBtn'){ deco=!deco; palSel=null; fuSel=null; if(!deco) toast('배치를 저장했습니다 (동거인에게도 반영)'); renderHouse(); if(!deco){ hwSaveSoon(); window.HW_COHAB&&window.HW_COHAB.publish(true) } return }
   if(t.id==='rotBtn'){ const o=layout[room][fuSel], b=FURN[o.f], r0=o.r!=null?(+o.r%4):(o.w!==b.w?1:0), r=(r0+1)%4, nw=r%2?b.h:b.w, nh=r%2?b.w:b.h; if(fits(o,o.x,o.y,nw,nh,o)){ o.r=r; o.w=nw; o.h=nh; renderHouse(); toast(`${o.f} — ${['정면','오른쪽','뒤','왼쪽'][r]} 방향`) } else toast('공간이 부족해 회전할 수 없습니다'); return }
   if(t.id==='stashBtn'){ layout[room].splice(fuSel,1); fuSel=null; renderHouse(); return }
-  if(t.id==='coDeco'){ coDeco=!coDeco; renderHouse(); toast(coDeco?'동거인도 방을 꾸밀 수 있습니다':'집주인만 방을 꾸밀 수 있습니다'); return }
+  if(t.id==='coDeco'){ coDeco=!coDeco; renderHouse(); hwSaveSoon(); window.HW_COHAB&&window.HW_COHAB.publish(true); toast(coDeco?'동거인도 방을 꾸밀 수 있습니다':'집주인만 방을 꾸밀 수 있습니다'); return }
   if(t.id==='relCohab'){ inviteCohab(PEOPLE[relSel].name); return }
   if(t.id==='relCut'){ const p=PEOPLE[relSel]; ask(`${p.name}와(과)의 「${p.type}」 관계를 해제합니다. 동거 중이라면 동거도 함께 해제됩니다.`,()=>{ p.type=null; const k=residents.findIndex(r=>r.name===p.name); if(k>0) residents.splice(k,1); refreshSocial() }); return }
   if(t.id==='mlAll'){ const n=mailCount(); MAILS.forEach((m,i)=>{ if(m.gid&&!m.got&&window.HW_giftClaim){ window.HW_giftClaim(m,true); return } if(hasItems(m)&&!m.got){Object.entries(m.items).forEach(([k,v])=>INV[k]=(INV[k]||0)+v);m.got=true} }); toast(`우편 ${n}통의 보상을 모두 받았습니다`); refreshInvViews(); renderMail(); return }
@@ -3207,7 +3212,7 @@ document.addEventListener('click',e=>{
   if(t.id==='readyBtn'){ party[0].ready=!party[0].ready; renderParty(); window.HW_COOPNET&&window.HW_COOPNET.ready(party[0].ready); return }
   if(t.id==='departBtn'){ if(COOP[coSel]&&COOP[coSel].daily){ if(party.some(p=>p&&!p.me)){ toast('오늘의 보스는 혼자 도전해요 — 파티를 비우고 출발하세요'); return } const dl=window.HW_PX&&window.HW_PX.daily&&window.HW_PX.daily(); if(dl&&dl.tries>=3){ toast('오늘의 보스 도전은 하루 3번까지예요 — 내일 다시 도전하세요'); return } } const nb=window.HW_COOPNET&&window.HW_COOPNET.blockDepart(); if(nb){ toast(nb); return } const rl=hwRaidLock(coSel); if(rl){ toast(rl); return } { const cc=COOP[coSel]||{}, pn=party.filter(Boolean).length; if(cc.min>1&&pn<cc.min){ toast(`${cc.n}: ${cc.min}명이 모여야 출발할 수 있어요 (지금 ${pn}명) — 친구를 파티에 초대하세요`); return } if(cc.max&&pn>cc.max){ toast(`${cc.n}: ${cc.max}명까지만 들어갈 수 있어요`); return } } window.HW_COOPNET&&window.HW_COOPNET.start(coSel); if(matchT){clearInterval(matchT);matchT=null} party[0].ready=false; go('battle'); return }
   if(t.id==='pvLeave'){ ask('파티에서 나갑니다. 다른 파티원과의 연결이 끊어집니다.',()=>{ if(matchT){clearInterval(matchT);matchT=null} window.HW_COOPNET&&window.HW_COOPNET.leave(); party=[{...party[0],ready:false},null,null,null]; addChat({ch:'sys',w:'SYSTEM',t:'파티에서 나갔습니다.'}); renderLobbyParty(); renderPartyView(); toast('파티에서 나갔습니다') }); return }
-  if(t.id==='roomsRefresh'){ rooms=[]; renderRooms(); toast('방 목록을 새로고침했습니다'); return }
+  if(t.id==='roomsRefresh'){ renderRooms(); toast('방 목록을 새로고침했습니다'); return }
   if(t.id==='lfDo'){ lifeAct(); return }
   if(t.id==='endTalk'){ endDialogue(); return }
   if(t.id==='annoBtn'){ annoOn=!annoOn; t.setAttribute('aria-pressed',annoOn); refreshAnno(); return }
@@ -3244,7 +3249,7 @@ const ro=new ResizeObserver(()=>annoOn&&refreshAnno()); ro.observe(document.body
 const hwClone=o=>JSON.parse(JSON.stringify(o));
 /* ---- 시연용 가짜 사람 데이터 제거 (친구·관계·채팅 기록·그룹·거래소 글·우편) ---- */
 (function hwNoFake(){
-  PEOPLE.splice(0); YR_ROOMS.splice(0); NAMES.splice(0); REQS=[]; FRIENDS=new Set(); FREQS=[]; GROUPS.splice(0); FEED.length=0; USER_POOL.splice(0);
+  PEOPLE.splice(0); YR_ROOMS.splice(0); REQS=[]; FRIENDS=new Set(); FREQS=[]; GROUPS.splice(0); FEED.length=0; USER_POOL.splice(0);
   Object.keys(STATUS).forEach(k=>delete STATUS[k]); Object.keys(PARTNER_OFFER).forEach(k=>delete PARTNER_OFFER[k]);
   CHAT.splice(1); MARKET=[]; MAILS.splice(0); dmSel=null; grpSel=null; relSel=0;
 })();
@@ -3258,7 +3263,7 @@ function hwGetState(){
     sklv:{...SKLV},skp:SKP,spent:{...SPENT},loadout:[...LOADOUT],
     lgs:hwClone(LGS),sp:hwClone(SP),mg:hwClone(MGBEST),
     furn:Object.fromEntries(Object.entries(FURN).filter(([,f])=>f.n).map(([k,f])=>[k,f.n])),
-    owned:[...OWNED],curHouse,mainHouse,layouts:hwClone(LAYOUTS),roomdeco:hwClone(ROOMDECO),ownWall:[...OWN_WALL],ownFloor:[...OWN_FLOOR],
+    coDeco,owned:[...OWNED],curHouse,mainHouse,layouts:hwClone(LAYOUTS),roomdeco:hwClone(ROOMDECO),ownWall:[...OWN_WALL],ownFloor:[...OWN_FLOOR],
     bought:Object.fromEntries(SHOP.filter(p=>p.bought).map(p=>[p.n,p.bought])),
     mylist:hwClone(MYLIST),trlog:hwClone(TR_LOG.slice(0,60)),saves:hwClone(saves),
     ach:window.HW_ACH?window.HW_ACH.get():null,comm:window.HW_COMM?window.HW_COMM.get():null,tut:window.HW_TUT?window.HW_TUT.get():null,name:ME,charimg:CHARIMG&&CHARIMG.length<600000?CHARIMG:null,look:window.HW_LOOK?window.HW_LOOK.get():null,px:window.HW_PX?window.HW_PX.get():(window.HW_PX_PENDING||null)};
@@ -3288,7 +3293,9 @@ function hwSetState(s){
   window.HW_PX_PENDING=s.px||null; window.HW_PX&&window.HW_PX.set(s.px||null);
   WALLET.gold=Math.max(0,+s.gold||0); goldPrev=null;
   for(const k in INV) INV[k]=0; Object.entries(s.inv||{}).forEach(([k,v])=>INV[k]=Math.max(0,+v||0));
-  Object.assign(EQ,{weapon:null,head:null,body:null,acc:null,acc2:null,acc3:null},s.eq||{});
+  Object.assign(EQ,{weapon:null,head:null,body:null,acc:null,acc2:null,acc3:null,ring:null},s.eq||{});
+  ACC_SL.forEach(k=>{ if(EQ[k]==='결혼 반지'){ EQ[k]=null; if(!EQ.ring) EQ.ring='결혼 반지'; else INV['결혼 반지']=(INV['결혼 반지']||0)+1 } });   /* 예전에 장신구 칸에 끼운 반지는 전용 칸으로 옮김 */
+  Object.keys(EQ).forEach(k=>{ if(EQ[k]&&!ITEM[EQ[k]]) EQ[k]=null });
   Object.assign(EQL,{rod:null,float:null,pick:null,farm:null,lamp:null},s.eql||{}); if(!s.eql) eqlAuto();   /* 예전 저장: 가진 도구 중 가장 좋은 것을 자동 장착 */
   Object.assign(STAT,HW_BASE.stat,s.stat||{}); STP=s.stp!=null?+s.stp:HW_BASE.stp;
   Object.keys(STAT).forEach(k=>{ if(STAT[k]>STAT_CAP){ STP+=STAT[k]-STAT_CAP; STAT[k]=STAT_CAP } });
@@ -3302,6 +3309,7 @@ function hwSetState(s){
   for(const k in MGBEST) delete MGBEST[k]; Object.assign(MGBEST,s.mg||{}); mgSave();
   Object.entries(FURN).forEach(([k,f])=>f.n=Math.max(0,+(s.furn||{})[k]||0));
   OWNED.clear(); (Array.isArray(s.owned)&&s.owned.length?s.owned:['town']).filter(id=>HOUSES.some(h=>h.id===id)).forEach(id=>OWNED.add(id)); if(!OWNED.size) OWNED.add('town');
+  coDeco=s.coDeco!==false; HSV=null;
   curHouse=OWNED.has(s.curHouse)?s.curHouse:[...OWNED][0]; mainHouse=OWNED.has(s.mainHouse)?s.mainHouse:curHouse;
   HOUSES.forEach(h=>{ const L=s.layouts&&s.layouts[h.id]; LAYOUTS[h.id]=L?hwClone(L):Object.fromEntries(h.rooms.map(r=>[r,[]])) });
   for(const k in ROOMDECO) delete ROOMDECO[k]; Object.assign(ROOMDECO,hwClone(s.roomdeco||{}));
@@ -3327,19 +3335,19 @@ window.HW_API={
   go, open, close, toast, esc, rebuildNav, renderShop, renderArchive, renderNotice, renderStory, renderStLobby, stPlay,
   furnKeys:()=>Object.keys(FURN), defaults:HW_DEF,
   addItems(o){ Object.entries(o||{}).forEach(([k,v])=>INV[k]=(INV[k]||0)+(+v||0)); window.HW_PX&&window.HW_PX.gotItems&&window.HW_PX.gotItems(o); try{ refreshInvViews() }catch(e){} },
-  cast:()=>ST_CAST, invAll:()=>({...INV}), startBattle(co){ coSel=Math.max(0,Math.min(COOP.length-1,+co||0)); go('battle') },
+  cast:()=>ST_CAST, invAll:()=>({...INV}), startBattle(co,ep){ const prev=coSel; coSel=Math.max(0,Math.min(COOP.length-1,+co||0)); const c=ep&&stCur(); if(c&&c.id===ep&&c.co===coSel){ stPrevCo=prev; STORY_FIGHT=ep; toast('파티장과 같은 이야기를 진행 중이라 내 스토리도 함께 진행돼요') } go('battle') },
   mails:MAILS, refreshMail(){ renderMailBadge(); if($('#mail').classList.contains('on')) renderMail() },
-  addGold(n){ WALLET.gold=Math.max(0,WALLET.gold+(+n||0)); renderWallet() }, stories:()=>ST_ALL.map(e=>({id:e.id,type:e.type,ch:e.ch,lock:e.chLock,t:e.t})), coopNames:()=>COOP.map(c=>c.n), exRuns:()=>exList().map(E=>({r:E.r,n:(ROUTES[E.r]||{}).n,at:E.at,dur:E.dur,stuck:!!E.stuck,sos:E.sos||null})), exSetSos(j,id){ const E=exList()[j]; if(E){ E.sos=id; lgSave(); try{ if(lgOpen()&&lgMode==='explore') renderExplore() }catch(e){} } }, exRescued:(id,n)=>hwExRescued(id,n), routes:()=>ROUTES.map((r,i)=>({i,n:r.n,m:r.m,d:r.d,rope:!!r.rope,loot:r.loot.map(x=>x[0])})), exGo:i=>exGo(i), exMs:i=>exMs(ROUTES[i]), exCut:()=>exMs({m:1})/60000, exSlots:()=>exSlots(), exBusy:i=>exList().some(E=>E.r===i), openLife:k=>{ try{ go('life'); setTimeout(()=>{ const b=document.querySelector(`[data-act="${k}"]`); b&&b.click(); if(b&&k!=='craft') setTimeout(()=>{ const d=document.getElementById('lfDo'); d&&d.click() },60) },60) }catch(e){} }, coHidden:i=>hwCoHidden(i), evOn:c=>hwEvOn(c), loot:co=>hwLootTable(co),
+  addGold(n){ WALLET.gold=Math.max(0,WALLET.gold+(+n||0)); renderWallet() }, stories:()=>ST_ALL.map(e=>({id:e.id,type:e.type,ch:e.ch,lock:e.chLock,t:e.t})), coopNames:()=>COOP.map(c=>c.n), exRuns:()=>exList().map(E=>({r:E.r,n:(ROUTES[E.r]||{}).n,at:E.at,dur:E.dur,stuck:!!E.stuck,sos:E.sos||null})), exSetSos(j,id){ const E=exList()[j]; if(E){ E.sos=id; lgSave(); try{ if(lgOpen()&&lgMode==='explore') renderExplore() }catch(e){} } }, exRescued:(id,n)=>hwExRescued(id,n), routes:()=>ROUTES.map((r,i)=>({i,hid:!exOpen(i),n:exOpen(i)?r.n:'??? 비공개 탐사지',m:r.m,d:r.d,rope:!!r.rope,loot:r.loot.map(x=>x[0])})), exGo:i=>exGo(i), exMs:i=>exMs(ROUTES[i]), exCut:()=>exMs({m:1})/60000, exSlots:()=>exSlots(), exBusy:i=>exList().some(E=>E.r===i), openLife:k=>{ try{ go('life'); setTimeout(()=>{ const b=document.querySelector(`[data-act="${k}"]`); b&&b.click(); if(b&&k!=='craft') setTimeout(()=>{ const d=document.getElementById('lfDo'); d&&d.click() },60) },60) }catch(e){} }, coHidden:i=>hwCoHidden(i), evOn:c=>hwEvOn(c), loot:co=>hwLootTable(co),
   farmFig:()=>hwFarmFig(), closeAll:()=>closeAll(), get coSel(){ return coSel }, qName:(b,q)=>hwQName(b,q),
   renderParty:()=>{ try{ renderParty() }catch(e){} try{ renderPartyView() }catch(e){} },
   setCharImg:u=>{ CHARIMG=u||null; window.HW_CHARIMG=CHARIMG; try{ if(u) localStorage.setItem('hw-charimg',u) }catch(e){} try{ renderCiSlot() }catch(e){} window.HW_refreshArt&&window.HW_refreshArt() },
   setMyRole:r=>{ if(!['탱커','딜러','서포터'].includes(r)) return; party[0].role=r; hwChLv(); try{ renderLobbyParty() }catch(e){} try{ if(document.getElementById('coop').classList.contains('on')) renderCoop() }catch(e){} },
-  tbCtx:()=>({co:coSel,coop:COOP[coSel],loadout:[...LOADOUT],db:SKILL_DB,dodge:DODGE,sklv:{...SKLV},tree:TREE,stat:{...STAT},eq:eqBonus(),name:(party[0].name||'').replace(/ \(나\)$/,''),role:party[0].role,lv:window.HW_PX?window.HW_PX.lv:party[0].lv,look:window.HW_LOOK&&window.HW_LOOK.get?window.HW_LOOK.get():null,party:party.slice(1).filter(Boolean)}),
+  tbCtx:()=>({co:coSel,coop:COOP[coSel],loadout:[...LOADOUT],db:SKILL_DB,dodge:DODGE,sklv:{...SKLV},tree:TREE,stat:{...STAT},eq:eqBonus(),food:hwFood(),name:(party[0].name||'').replace(/ \(나\)$/,''),role:party[0].role,lv:window.HW_PX?window.HW_PX.lv:party[0].lv,look:window.HW_LOOK&&window.HW_LOOK.get?window.HW_LOOK.get():null,party:party.slice(1).filter(Boolean)}),
   tbWin:()=>{ inBattle=true; boss=.5; hitBoss(1,false,true) },
   tbLose:()=>{ inBattle=true; hp=1; hurt(5) },
   skIcon:k=>skIcon(k),
   ensureSkill:k=>{ if(SKLV[k]==null||SKLV[k]===0&&!SPENT[k]&&STARTER.includes(k)) SKLV[k]=1 },
-  chatTab:t=>{ chTab=t; try{ renderChat() }catch(e){} }, qAble:n=>hwQable(n), addSkp(n){ SKP+=+n||0; if($('#skillwin').classList.contains('on')) renderSkillWin() }, addStp(n){ STP+=+n||0; if($('#char').classList.contains('on')) renderChar() }, setMyLv(l){ if(party[0]) party[0].lv=l; hwChLv(); try{ renderLobbyParty() }catch(e){} }, get skp(){ return SKP }, get stp(){ return STP }, invCount:n=>INV[n]||0, furnSprite:(k,w,h,r)=>{ try{ return FURN[k]?spriteFor({f:k,w:w||FURN[k].w,h:h||FURN[k].h,r:r||0}):'' }catch(e){ return '' } }, furnInfo:k=>FURN[k]?{w:FURN[k].w,h:FURN[k].h,kind:fKind(k),n:FURN[k].n,free:free(k)}:null, furnList:()=>Object.keys(FURN), furnAdd(k,n){ if(FURN[k]){ FURN[k].n=Math.max(0,FURN[k].n+(+n||0)); return true } return false }, rerenderChar(){ if($('#char').classList.contains('on')) renderChar() }, renderArchive(){ if($('#archive').classList.contains('on')) renderArchive() }, itemInfo:n=>itemOf(n), trLog(t){ logTr(t) }, ask:(m,fn,k)=>ask(m,fn,k||'CONFIRM'), trFee:TR_FEE, renderTrade(){ if($('#trade').classList.contains('on')) renderTrade() }, marketLocalRefund(){ if(!MYLIST.length) return 0; const n=MYLIST.length; MYLIST.forEach(m=>INV[m.item]=(INV[m.item]||0)+m.qty); MYLIST=[]; refreshInvViews(); return n }, yt:{score:(k,d)=>ytScore(k,d),cats:YT_CAT,pips:PIPS,tot:sc=>scTot(sc),up:sc=>scUp(sc)}, renderYacht(){ if($('#mini').classList.contains('on')&&mgGame==='yacht') renderYacht() }, get ytMode(){ return ytMode }, cookDone(name){ SFX('craft'); refreshInvViews(); window.HW_ev&&window.HW_ev('craft_cook',1) }, get mgGame(){ return mgGame }, mgBest:()=>MGBEST, mgSave:()=>mgSave(), mgList:()=>renderMini(), cookList:()=>COOK.map(r=>({name:r[0],req:r[1],tier:r[2],item:ITEM[r[0]]||null})), cookProf:()=>({...PROF.cook}), cookExp(n){ this.profExp('cook',n) }, profExp(k,n){ const P=PROF[k]; if(!P) return; if(window.HW_PX&&window.HW_PX.job&&((k==='jewel'&&window.HW_PX.job('세공사'))||(k==='cook'&&window.HW_PX.job('요리사')))) n=Math.round(n*1.3); P.exp+=P.lv>=LV_CAP?0:n; let up=false; while(P.exp>=100&&P.lv<LV_CAP){ P.exp-=100; P.lv++; up=true } if(P.lv>=LV_CAP){P.lv=LV_CAP;P.exp=0} if(up) toast(`${P.n} 숙련도 Lv.${P.lv} 달성! 새 레시피가 열렸습니다`); refreshInvViews() }, battle:()=>({inBattle,hp,boss,co:coSel}), bossSync(v){ if(!inBattle) return; v=Math.max(0,+v||0); if(v<boss){ if(v<=0) return hitBoss(boss+1,true,true); boss=v; updateBars() } }, allyHp(uid,v){ const al=party.filter(p=>p&&!p.me), i=al.findIndex(p=>p.uid===uid); const el=document.querySelector(`#bParty [data-ally="${i}"]`); if(el) el.style.width=Math.max(0,Math.min(100,+v||0))+'%' }, partySet(list){ const me0=party[0]; party=[me0,null,null,null]; (list||[]).slice(0,3).forEach((m,i)=>party[i+1]={name:m.name||'시드',uid:m.uid,title:m.title||null,role:m.role||'딜러',lv:+m.lv||1,ready:!!m.ready,friend:true,lead:!!m.lead,look:m.look||null,job:m.job||null}); try{ renderParty() }catch(e){} try{ renderLobbyParty() }catch(e){} }, partyReady(uid,r){ const p=party.find(x=>x&&x.uid===uid); if(p){ p.ready=!!r; try{ renderParty() }catch(e){} } }, setCo(i){ coSel=Math.max(0,Math.min(COOP.length-1,+i||0)); if($('#coop').classList.contains('on')) renderCoop() }, party:()=>party, partyAdd(m){ if(!m||party.some(p=>p&&m.uid&&p.uid===m.uid)) return 'dup'; const i=party.indexOf(null); if(i<0) return 'full'; party[i]={name:m.name||'시드',uid:m.uid,title:m.title||null,role:m.role||'딜러',lv:+m.lv||1,ready:true,friend:true}; renderParty(); renderLobbyParty(); return 'ok' }, partyRemove(uid){ const i=party.findIndex(p=>p&&!p.me&&p.uid===uid); if(i>0){ party[i]=null; renderParty(); renderLobbyParty() } }, raidLock:co=>hwRaidLock(+co||0), openLayer:(id)=>open(id), chatIn(m,quiet){ if(m.id&&CHAT.some(x=>x.id===m.id)) return; if(quiet){ CHAT.push(m); return } addChat(m) },
+  chatTab:t=>{ chTab=t; try{ renderChat() }catch(e){} }, qAble:n=>hwQable(n), addSkp(n){ SKP+=+n||0; if($('#skillwin').classList.contains('on')) renderSkillWin() }, addStp(n){ STP+=+n||0; if($('#char').classList.contains('on')) renderChar() }, setMyLv(l){ if(party[0]) party[0].lv=l; hwChLv(); try{ renderLobbyParty() }catch(e){} }, get skp(){ return SKP }, get stp(){ return STP }, invCount:n=>INV[n]||0, furnSprite:(k,w,h,r)=>{ try{ return FURN[k]?spriteFor({f:k,w:w||FURN[k].w,h:h||FURN[k].h,r:r||0}):'' }catch(e){ return '' } }, furnInfo:k=>FURN[k]?{w:FURN[k].w,h:FURN[k].h,kind:fKind(k),n:FURN[k].n,free:free(k)}:null, furnList:()=>Object.keys(FURN), furnAdd(k,n){ if(FURN[k]){ FURN[k].n=Math.max(0,FURN[k].n+(+n||0)); return true } return false }, rerenderChar(){ if($('#char').classList.contains('on')) renderChar() }, renderArchive(){ if($('#archive').classList.contains('on')) renderArchive() }, itemInfo:n=>itemOf(n), trLog(t){ logTr(t) }, ask:(m,fn,k)=>ask(m,fn,k||'CONFIRM'), trFee:TR_FEE, renderTrade(){ if($('#trade').classList.contains('on')) renderTrade() }, marketLocalRefund(){ if(!MYLIST.length) return 0; const n=MYLIST.length; MYLIST.forEach(m=>INV[m.item]=(INV[m.item]||0)+m.qty); MYLIST=[]; refreshInvViews(); return n }, yt:{score:(k,d)=>ytScore(k,d),cats:YT_CAT,pips:PIPS,tot:sc=>scTot(sc),up:sc=>scUp(sc)}, renderYacht(){ if($('#mini').classList.contains('on')&&mgGame==='yacht') renderYacht() }, get ytMode(){ return ytMode }, qExp:q=>hwQExp(q), partyMeal(n,who){ if(ITEM[n]&&ITEM[n].eat) hwTaste(n,who) }, food:()=>hwFood(), buffTxt:s=>hwBuffTxt(s), cookDone(name,q){ SFX('craft'); refreshInvViews(); window.HW_ev&&window.HW_ev('craft_cook',q||1) }, get mgGame(){ return mgGame }, mgBest:()=>MGBEST, mgSave:()=>mgSave(), mgList:()=>renderMini(), cookList:()=>COOK.map(r=>({name:r[0],req:r[1],tier:r[2],item:ITEM[r[0]]||null})), cookProf:()=>({...PROF.cook}), cookExp(n){ this.profExp('cook',n) }, profExp(k,n){ const P=PROF[k]; if(!P) return; if(window.HW_PX&&window.HW_PX.job&&((k==='jewel'&&window.HW_PX.job('세공사'))||(k==='cook'&&window.HW_PX.job('요리사')))) n=Math.round(n*1.3); hwCraftExp(n/2); P.exp+=P.lv>=LV_CAP?0:n; let up=false; while(P.exp>=100&&P.lv<LV_CAP){ P.exp-=100; P.lv++; up=true } if(P.lv>=LV_CAP){P.lv=LV_CAP;P.exp=0} if(up) toast(`${P.n} 숙련도 Lv.${P.lv} 달성! 새 레시피가 열렸습니다`); refreshInvViews() }, battle:()=>({inBattle,hp,boss,co:coSel}), bossSync(v){ if(!inBattle) return; v=Math.max(0,+v||0); if(v<boss){ if(v<=0) return hitBoss(boss+1,true,true); boss=v; updateBars() } }, allyHp(uid,v){ const al=party.filter(p=>p&&!p.me), i=al.findIndex(p=>p.uid===uid); const el=document.querySelector(`#bParty [data-ally="${i}"]`); if(el) el.style.width=Math.max(0,Math.min(100,+v||0))+'%' }, partySet(list){ const me0=party[0]; party=[me0,null,null,null]; (list||[]).slice(0,3).forEach((m,i)=>party[i+1]={name:m.name||'시드',uid:m.uid,title:m.title||null,role:m.role||'딜러',lv:+m.lv||1,ready:!!m.ready,friend:true,lead:!!m.lead,look:m.look||null,job:m.job||null}); try{ renderParty() }catch(e){} try{ renderLobbyParty() }catch(e){} }, partyReady(uid,r){ const p=party.find(x=>x&&x.uid===uid); if(p){ p.ready=!!r; try{ renderParty() }catch(e){} } }, setCo(i){ coSel=Math.max(0,Math.min(COOP.length-1,+i||0)); if($('#coop').classList.contains('on')) renderCoop() }, party:()=>party, partyAdd(m){ if(!m||party.some(p=>p&&m.uid&&p.uid===m.uid)) return 'dup'; const i=party.indexOf(null); if(i<0) return 'full'; party[i]={name:m.name||'시드',uid:m.uid,title:m.title||null,role:m.role||'딜러',lv:+m.lv||1,ready:true,friend:true}; renderParty(); renderLobbyParty(); return 'ok' }, partyRemove(uid){ const i=party.findIndex(p=>p&&!p.me&&p.uid===uid); if(i>0){ party[i]=null; renderParty(); renderLobbyParty() } }, raidLock:co=>hwRaidLock(+co||0), openLayer:(id)=>open(id), chatIn(m,quiet){ if(m.id&&CHAT.some(x=>x.id===m.id)) return; if(quiet){ CHAT.push(m); return } addChat(m) },
   chatLoad(list){ for(let i=CHAT.length-1;i>=0;i--) if(CHAT[i].ch==='all') CHAT.splice(i,1); list.forEach(m=>CHAT.push(m)); markSeen('all'); renderChat(); if($('#social').classList.contains('on')) renderSocial(true) }, renderFriends:()=>{ try{ if($('#social').classList.contains('on')) renderFriends() }catch(e){} }, raidNeed:()=>hwRaidNeed(),
   getState:hwGetState, setState:hwSetState, freshState:hwFreshState, setName:hwSetName, get name(){ return ME }, hwName:s=>hwName(s),
   itemNames:()=>[...new Set([...Object.keys(INV),...Object.keys(ITEM)])].sort(), houses:()=>HOUSES.map(h=>[h.id,h.n]),
@@ -3371,15 +3379,15 @@ Object.assign(ITEM,{
  '백화 결정':{cat:'재료',d:'백화가 굳어 생긴 하얀 결정. 만지면 차갑게 저려요.',price:460},
  '철 단검':{cat:'장비',slot:'weapon',st:{atk:7,agi:2},d:'가볍게 휘두르는 짧은 단검.',price:260},
  '은빛 장검':{cat:'장비',slot:'weapon',st:{atk:15},d:'은으로 날을 세운 균형 잡힌 장검.',price:520},
- '견습 지팡이':{cat:'장비',slot:'weapon',st:{atk:3,int:3},d:'마른 가지를 다듬은 연습용 지팡이. 공명을 처음 배우는 시드에게.',price:90},
- '이끼 덩굴 지팡이':{cat:'장비',slot:'weapon',st:{atk:5,int:5,vit:1},d:'살아 있는 이끼가 감긴 지팡이. 쥐고 있으면 숨이 편해져요.',price:300},
- '은방울 지팡이':{cat:'장비',slot:'weapon',st:{atk:8,int:7},d:'끝에 매단 은방울이 주사위가 구를 때마다 맑게 울려요.',price:620},
- '흑요석 공명 지팡이':{cat:'장비',slot:'weapon',st:{atk:12,int:9,agi:-1},d:'검은 유리 속에서 소리가 몇 번이고 되울리는 무거운 지팡이.',price:1250},
- '월장석 지팡이':{cat:'장비',slot:'weapon',st:{atk:14,int:12},d:'달빛을 머금은 월장석이 밤마다 희미하게 빛나요.',price:1900},
- '백화 결정 지팡이':{cat:'장비',slot:'weapon',st:{atk:16,int:14,luk:2},d:'백화를 굳혀 만든 지팡이. 차갑지만 이상하게 손에 익어요.',price:2600},
- '쌍성 지팡이':{cat:'장비',slot:'weapon',st:{atk:20,int:18,agi:2},d:'두 개의 별이 서로를 도는 지팡이. 듀오 레이드의 증표.',price:4200},
- '군주의 산호 지팡이':{cat:'장비',slot:'weapon',st:{atk:26,int:24,vit:3},d:'하얀 바다 깊은 곳의 산호와 군주의 비늘로 엮은 지팡이. 가장 강한 공명.',price:9200},
- '별빛 지팡이':{cat:'장비',slot:'weapon',st:{atk:9,int:6},d:'별빛 수정을 박은 지팡이. 마법 주사위가 커져요.',price:980},
+ '견습 지팡이':{cat:'장비',slot:'weapon',st:{atk:4,int:1},d:'마른 가지를 다듬은 연습용 지팡이. 공명을 처음 배우는 시드에게.',price:90},
+ '이끼 덩굴 지팡이':{cat:'장비',slot:'weapon',st:{atk:7,int:1,vit:1},d:'살아 있는 이끼가 감긴 지팡이. 쥐고 있으면 숨이 편해져요.',price:300},
+ '은방울 지팡이':{cat:'장비',slot:'weapon',st:{atk:11,int:2},d:'끝에 매단 은방울이 주사위가 구를 때마다 맑게 울려요.',price:620},
+ '흑요석 공명 지팡이':{cat:'장비',slot:'weapon',st:{atk:16,int:2,agi:-1},d:'검은 유리 속에서 소리가 몇 번이고 되울리는 무거운 지팡이.',price:1250},
+ '월장석 지팡이':{cat:'장비',slot:'weapon',st:{atk:18,int:2},d:'달빛을 머금은 월장석이 밤마다 희미하게 빛나요.',price:1900},
+ '백화 결정 지팡이':{cat:'장비',slot:'weapon',st:{atk:21,int:3,luk:1},d:'백화를 굳혀 만든 지팡이. 차갑지만 이상하게 손에 익어요.',price:2600},
+ '쌍성 지팡이':{cat:'장비',slot:'weapon',st:{atk:25,int:3,agi:2},d:'두 개의 별이 서로를 도는 지팡이. 듀오 레이드의 증표.',price:4200},
+ '군주의 산호 지팡이':{cat:'장비',slot:'weapon',st:{atk:30,int:4,vit:3},d:'하얀 바다 깊은 곳의 산호와 군주의 비늘로 엮은 지팡이. 가장 강한 공명.',price:9200},
+ '별빛 지팡이':{cat:'장비',slot:'weapon',st:{atk:12,int:2},d:'별빛 수정을 박은 지팡이. 마법 주사위가 커져요.',price:980},
  '흑요석 도끼':{cat:'장비',slot:'weapon',st:{atk:20,str:2,agi:-2},d:'묵직한 흑요석 날의 전투 도끼.',price:1100},
  '미스릴 세검':{cat:'장비',slot:'weapon',st:{atk:22,agi:3},d:'가볍고 날카로운 미스릴 세검.',price:1600},
  '금강석 대검':{cat:'장비',slot:'weapon',st:{atk:30,str:3,agi:-2},d:'금강석을 박아 넣은 거대한 대검.',price:3200},
@@ -3442,17 +3450,17 @@ RECIPES.push(
 );
 /* ---------- v19 보스 희귀 광석 · 보스 재료 장비 ---------- */
 Object.assign(ITEM,{
- '아르케 핵석':{cat:'재료',d:'수호종 아르케의 등껍질 안쪽에서 자란 광석. 아직 천천히 맥박이 뛰어요.',price:780},
- '갑각 호박석':{cat:'재료',d:'백화 갑각충의 껍질이 굳어 생긴 노란 광석. 안에 작은 날개가 갇혀 있어요.',price:520},
- '유충 형광석':{cat:'재료',d:'백화 유충 떼가 지나간 자리에서 나는, 어둠 속에서 초록빛으로 빛나는 광석.',price:380},
- '포식자 혈석':{cat:'재료',d:'안개 협곡 포식자의 발톱에 박혀 있던 붉은 광석. 만지면 따뜻해요.',price:720},
- '심연 진주석':{cat:'재료',d:'심연 아귀왕의 미끼 속에서 굳은 진주빛 광석. 깊은 물의 소리가 들려요.',price:880},
+ '아르케 핵석':{cat:'재료',d:'수호종 아르케의 등껍질 안쪽에서 자란 결정. 아직 천천히 맥박이 뛰어요.',price:780},
+ '갑각 호박석':{cat:'재료',d:'백화 갑각충의 껍질이 굳어 생긴 노란 결정. 안에 작은 날개가 갇혀 있어요.',price:520},
+ '유충 형광석':{cat:'재료',d:'백화 유충 떼가 지나간 자리에서 나는, 어둠 속에서 초록빛으로 빛나는 결정.',price:380},
+ '포식자 혈석':{cat:'재료',d:'안개 협곡 포식자의 발톱에 박혀 있던 붉은 결정. 만지면 따뜻해요.',price:720},
+ '심연 진주석':{cat:'재료',d:'심연 아귀왕의 미끼 속에서 굳은 진주빛 결정. 깊은 물의 소리가 들려요.',price:880},
  '쌍성 결정':{cat:'재료',d:'쌍둥이 감시자가 남긴 두 갈래 결정. 혼자서는 빛나지 않아요.',price:640},
  '군주의 비늘':{cat:'재료',d:'하얀 바다의 군주가 남긴 거대한 비늘. 네 명이 힘을 합쳐야만 얻을 수 있어요.',price:2600},
  '거울 비늘':{cat:'재료',d:'쌍두룡의 비늘. 들여다보면 함께 싸운 사람의 얼굴이 비쳐요.',price:820},
  '군주의 비늘 갑주':{cat:'장비',slot:'body',st:{def:26,vit:5,str:2},d:'군주의 비늘을 겹겹이 이은 갑주. 군단 레이드의 증표.',price:9800},
  '거울 비늘 팔찌':{cat:'장비',slot:'acc',st:{agi:5,luk:4},d:'두 장의 거울 비늘이 서로를 비추는 팔찌.',price:2100},
- '원초의 꽃잎석':{cat:'재료',d:'백화의 근원 「에덴」에게서만 나오는 꽃잎 모양 광석. 오르비스-7에서 가장 귀해요.',price:4200},
+ '원초의 꽃잎석':{cat:'재료',d:'백화의 근원 「에덴」에게서만 나오는 꽃잎 모양 결정. 오르비스-7에서 가장 귀해요.',price:4200},
  '눈꽃 결정':{cat:'재료',d:'크리스마스 이벤트 전용 재화. 이벤트 창 › 교환소에서 써요. 거래·판매·선물할 수 없어요.',price:0,bound:true},
  '성야의 눈결정':{cat:'재료',d:'눈보라 순록왕의 뿔에서 떨어진 녹지 않는 눈결정. 크리스마스 한정.',price:900},
  '심연의 진주 귀걸이':{cat:'장비',slot:'acc',st:{int:5,luk:3},d:'심연 진주석을 깎아 만든 귀걸이. 귀를 대면 물소리가 나요.',price:1900},
@@ -3466,7 +3474,7 @@ Object.assign(ITEM,{
  '혈석 대도':{cat:'장비',slot:'weapon',st:{atk:27,str:3,agi:-1},d:'포식자 혈석을 녹여 벼린 붉은 대도.',price:2600},
  '아르케 수호갑':{cat:'장비',slot:'body',st:{def:21,vit:4},d:'아르케 핵석을 심장 자리에 박은 갑옷.',price:2900},
  '심연 작살창':{cat:'장비',slot:'weapon',st:{atk:24,int:4},d:'심연 진주석을 촉에 단 작살창. 마력이 흘러요.',price:2700},
- '원초의 검':{cat:'장비',slot:'weapon',st:{atk:38,str:2,int:2,agi:2},d:'원초의 꽃잎석으로 만든 검. 휘두르면 하얀 꽃잎이 흩날려요.',price:9500}
+ '원초의 검':{cat:'장비',slot:'weapon',st:{atk:38,str:3,int:2,agi:2},d:'원초의 꽃잎석으로 만든 검. 휘두르면 하얀 꽃잎이 흩날려요.',price:9500}
 });
 Object.assign(SELL,{'아르케 핵석':390,'갑각 호박석':260,'유충 형광석':190,'포식자 혈석':360,'심연 진주석':440,'쌍성 결정':320,'원초의 꽃잎석':2100,'성야의 눈결정':450});
 RECIPES.push(['군주의 비늘 갑주',{'군주의 비늘':3,'미스릴광석':4,'금강석 원석':1}]);
@@ -3476,22 +3484,23 @@ RECIPES.push(['혈석 대도',{'포식자 혈석':3,'미스릴광석':2,'석탄'
 JEWEL.push(['형광 발찌',{'유충 형광석':2,'은광석':1},3],['호박 갑각 팔찌',{'갑각 호박석':2,'철광석':2},3],['혈석 반지',{'포식자 혈석':2,'금광석':1},4],['아르케 핵 브로치',{'아르케 핵석':2,'금광석':1},4],
   ['심연의 진주 귀걸이',{'심연 진주석':2,'은광석':2},4],['쌍성 목걸이',{'쌍성 결정':2,'별가루':1},4],['눈결정 펜던트',{'성야의 눈결정':2,'은광석':1},4],['원초의 화관',{'원초의 꽃잎석':1,'금강석 원석':1,'별빛 수정':1},5]);
 
-/* ---------- v19 보스 드랍 — 처치하면 「획득 보상」 창에 무엇이 나왔는지 보여 줌 ----------
-   g: 글라디 [최소,최대] · ore: 꼭 나오는 광석 [이름,최소,최대] · rare: 확률로 나오는 희귀 광석 [이름,확률,최소,최대] */
+/* ---------- 전투 드랍 — 몬스터와 보스는 부산물만 떨어뜨려요. 광석 · 원석은 채광 · 탐사 · 감정에서만 나옴 ----------
+   g: 글라디 [최소,최대] · ore: 꼭 나오는 부산물 [이름,최소,최대] · rare: 확률로 나오는 부산물 [이름,확률,최소,최대] */
 const HW_LOOT={
- '수호종 아르케':{g:[600,900],ore:[['철광석',2,3],['은광석',1,2]],rare:[['아르케 핵석',.45,1,1],['미스릴광석',.3,1,2],['백화 결정',.25,1,1],['금강석 원석',.08,1,1]]},
- '백화 갑각충 떼':{g:[350,550],ore:[['철광석',2,3],['구리광석',1,2]],rare:[['갑각 호박석',.45,1,2],['흑요석',.3,1,1],['백화 결정',.15,1,1]]},
- '백화 유충 떼':{g:[250,400],ore:[['철광석',1,2],['석탄',1,2]],rare:[['유충 형광석',.5,1,2],['자수정 원석',.25,1,1],['청옥 원석',.2,1,1]]},
- '안개 협곡 포식자':{g:[500,750],ore:[['은광석',1,2],['금광석',1,1]],rare:[['포식자 혈석',.45,1,1],['홍옥 원석',.3,1,1],['미스릴광석',.25,1,2]]},
- '심연 아귀왕':{g:[800,1200],ore:[['금광석',1,2],['은광석',2,2]],rare:[['심연 진주석',.5,1,2],['월장석 원석',.25,1,1],['별빛 수정',.2,1,1],['금강석 원석',.1,1,1]]},
- '쌍둥이 감시자':{g:[450,650],ore:[['은광석',1,2]],rare:[['쌍성 결정',.55,1,1],['월장석 원석',.2,1,1],['별가루',.4,1,2]]},
- '원초의 백화 「에덴」':{g:[3000,4500],ore:[['미스릴광석',3,5],['금광석',2,3]],rare:[['원초의 꽃잎석',1,1,2],['금강석 원석',.6,1,2],['별빛 수정',.5,1,2],['월장석 원석',.5,1,2],['백화 결정',.6,1,3]]},
- '하얀 바다의 군주 「레비아탄」':{g:[5000,7000],ore:[['미스릴광석',4,6],['금강석 원석',1,2],['군주의 비늘',1,2]],rare:[['심연 진주석',.7,1,3],['원초의 꽃잎석',.25,1,1],['별빛 수정',.6,1,2],['백화 결정',.6,1,3]]},
- '거울 쌍두룡 「디오스」':{g:[700,1000],ore:[['은광석',2,3]],rare:[['쌍성 결정',.8,1,2],['거울 비늘',.5,1,1],['월장석 원석',.3,1,1]]},
- '눈보라 순록왕 「노엘」':{g:[400,600],ore:[['은광석',1,2]],rare:[['눈꽃 결정',1,8,14],['성야의 눈결정',.5,1,1],['별가루',.4,1,2]]}
+ '수호종 아르케':{g:[600,900],ore:[['골렘 코어 파편',1,2],['백화 섬유',2,3]],rare:[['아르케 핵석',.5,1,1],['단단한 갑각',.4,1,2]]},
+ '백화 갑각충 떼':{g:[350,550],ore:[['단단한 갑각',2,3]],rare:[['갑각 호박석',.45,1,2],['포자 점액',.4,1,2]]},
+ '백화 유충 떼':{g:[250,400],ore:[['포자 점액',2,3]],rare:[['유충 형광석',.5,1,2],['백화 섬유',.4,1,2]]},
+ '안개 협곡 포식자':{g:[500,750],ore:[['짐승 송곳니',2,3]],rare:[['포식자 혈석',.5,1,1],['백화 섬유',.3,1,2]]},
+ '심연 아귀왕':{g:[800,1200],ore:[['심해 빛비늘',2,3]],rare:[['심연 진주석',.5,1,2],['짐승 송곳니',.4,1,2]]},
+ '쌍둥이 감시자':{g:[450,650],ore:[['골렘 코어 파편',1,2]],rare:[['쌍성 결정',.55,1,1],['단단한 갑각',.4,1,2]]},
+ '원초의 백화 「에덴」':{g:[3000,4500],ore:[['백화 섬유',4,6],['포자 점액',3,5]],rare:[['원초의 꽃잎석',1,1,2],['골렘 코어 파편',.6,2,3]]},
+ '하얀 바다의 군주 「레비아탄」':{g:[5000,7000],ore:[['심해 빛비늘',4,6],['군주의 비늘',1,2]],rare:[['심연 진주석',.7,1,3],['원초의 꽃잎석',.25,1,1],['짐승 송곳니',.6,2,4]]},
+ '레비아탄의 그림자 · 단독전':{g:[1800,2600],ore:[['심해 빛비늘',2,4]],rare:[['군주의 비늘',.35,1,1],['심연 진주석',.4,1,1],['짐승 송곳니',.5,1,2]]},
+ '거울 쌍두룡 「디오스」':{g:[700,1000],ore:[['짐승 송곳니',2,3]],rare:[['쌍성 결정',.8,1,2],['거울 비늘',.5,1,1]]},
+ '눈보라 순록왕 「노엘」':{g:[400,600],ore:[['짐승 송곳니',1,2]],rare:[['눈꽃 결정',1,8,14],['성야의 눈결정',.5,1,1]]}
 };
-const HW_LOOT_MOB={g:[80,160],ore:[['철광석',1,2]],rare:[['구리광석',.4,1,2],['자수정 원석',.12,1,1],['청옥 원석',.12,1,1]]};
-const HW_LOOT_SBOSS={g:[300,500],ore:[['은광석',1,2],['철광석',1,2]],rare:[['홍옥 원석',.25,1,1],['비취 원석',.25,1,1],['월장석 원석',.15,1,1],['흑요석',.2,1,1]]};
+const HW_LOOT_MOB={g:[80,160],ore:[['포자 점액',1,2]],rare:[['백화 섬유',.45,1,2],['단단한 갑각',.25,1,1]]};
+const HW_LOOT_SBOSS={g:[300,500],ore:[['골렘 코어 파편',1,2],['짐승 송곳니',1,2]],rare:[['심해 빛비늘',.35,1,1],['백화 섬유',.5,1,3]]};
 const hwRnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 function hwLootTable(co){ const c=COOP[co]||{}; if(c.daily&&COOP[c.base]) return HW_LOOT[COOP[c.base].n]; return HW_LOOT[c.n]||(c.story?(/보스/.test(c.type)?HW_LOOT_SBOSS:HW_LOOT_MOB):HW_LOOT_MOB) }
 function hwRollLoot(co){
@@ -3515,6 +3524,33 @@ function hwShowLoot(co,L,exp,time,done){
   el._done=done; setTimeout(()=>{ const b=el.querySelector('[data-lootok]'); b&&b.focus() },50);
 }
 document.addEventListener('click',e=>{ if(!e.target.closest('[data-lootok]')) return; const el=document.getElementById('hwLoot'); if(!el) return; el.hidden=true; document.body.classList.remove('hw-lockdlg'); const f=el._done; el._done=null; f&&f() });
+
+/* ---------- v21 부산물 · 탱커/서포터 무기 · 능력치 요리 ---------- */
+Object.assign(ITEM,{
+ '백화 섬유':{cat:'재료',d:'백화에 물든 생물에게서 뽑은 질긴 섬유. 전투 부산물.',price:120},
+ '포자 점액':{cat:'재료',d:'유충이 흘린 끈적한 점액. 접착제로 써요. 전투 부산물.',price:90},
+ '단단한 갑각':{cat:'재료',d:'벌레의 등에서 떨어진 단단한 껍질. 전투 부산물.',price:140},
+ '짐승 송곳니':{cat:'재료',d:'포식자가 남긴 날카로운 송곳니. 전투 부산물.',price:160},
+ '골렘 코어 파편':{cat:'재료',d:'멈춘 감시 기계의 심장 조각. 아직 미지근해요. 전투 부산물.',price:210},
+ '심해 빛비늘':{cat:'재료',d:'어두운 물속에서 스스로 빛나던 비늘. 전투 부산물.',price:190},
+ '격벽 방패':{cat:'장비',slot:'weapon',wt:'tank',st:{atk:4,def:6,vit:2,grd:3},d:'탱커용. 아크 격벽을 잘라 만든 방패. 방패로 밀쳐 싸워요.',price:320},
+ '은빛 철퇴':{cat:'장비',slot:'weapon',wt:'tank',st:{atk:9,def:8,vit:3,grd:4},d:'탱커용. 갑각을 덧댄 묵직한 철퇴.',price:760},
+ '흑요석 대방패':{cat:'장비',slot:'weapon',wt:'tank',st:{atk:12,def:13,vit:4,grd:6},d:'탱커용. 몸을 다 가리는 검은 방패.',price:1500},
+ '미스릴 수호창':{cat:'장비',slot:'weapon',wt:'tank',st:{atk:17,def:14,vit:5,grd:7},d:'탱커용. 방패를 붙인 긴 창. 앞줄을 지켜요.',price:2500},
+ '아르케의 방벽':{cat:'장비',slot:'weapon',wt:'tank',st:{atk:22,def:20,vit:7,grd:9},d:'탱커용. 수호종의 핵이 박힌 방벽. 맞을 때마다 낮게 울려요.',price:5200},
+ '들풀 손종':{cat:'장비',slot:'weapon',wt:'sup',st:{atk:3,int:2,heal:5},d:'서포터용. 흔들면 풀 냄새가 나는 작은 종.',price:300},
+ '은빛 하프':{cat:'장비',slot:'weapon',wt:'sup',st:{atk:6,int:3,heal:9},d:'서포터용. 백화 섬유로 줄을 맨 손하프.',price:760},
+ '심해 조율종':{cat:'장비',slot:'weapon',wt:'sup',st:{atk:9,int:4,heal:13},d:'서포터용. 물속처럼 먹먹한 소리가 상처를 달래요.',price:1500},
+ '백화 기록서':{cat:'장비',slot:'weapon',wt:'sup',st:{atk:12,int:5,vit:2,heal:17},d:'서포터용. 배양사들이 남긴 치료 기록.',price:2500},
+ '별무리 하프':{cat:'장비',slot:'weapon',wt:'sup',st:{atk:15,int:6,vit:3,heal:22},d:'서포터용. 줄을 튕기면 별빛이 동료에게 내려앉아요.',price:5200}
+});
+RECIPES.push(['격벽 방패',{'철광석':4,'목재':2}],['은빛 철퇴',{'은광석':4,'단단한 갑각':2}],['흑요석 대방패',{'흑요석':4,'골렘 코어 파편':2}],['미스릴 수호창',{'미스릴광석':5,'짐승 송곳니':3}],['아르케의 방벽',{'아르케 핵석':3,'미스릴광석':4,'골렘 코어 파편':3}],
+  ['들풀 손종',{'구리광석':3,'약초':2}],['은빛 하프',{'은광석':3,'백화 섬유':3}],['심해 조율종',{'심해 빛비늘':3,'은광석':2}],['백화 기록서',{'백화 결정':2,'백화 섬유':4,'목재':2}],['별무리 하프',{'별빛 수정':2,'심연 진주석':2,'백화 섬유':4}]);
+Object.assign(SELL,{'백화 섬유':60,'포자 점액':45,'단단한 갑각':70,'짐승 송곳니':80,'골렘 코어 파편':105,'심해 빛비늘':95,'격벽 방패':140,'은빛 철퇴':340,'흑요석 대방패':670,'미스릴 수호창':1120,'아르케의 방벽':2300,'들풀 손종':130,'은빛 하프':340,'심해 조율종':670,'백화 기록서':1120,'별무리 하프':2300});
+/* buff: 먹으면 m분 동안 st만큼 능력치 상승 */
+[['불꽃 토마토 스튜',{'토마토':2,'버섯':1,'감자':1},2,40,{str:3,atk:3},30,'속이 화끈해지는 붉은 스튜.',240],['바람 은어 덮밥',{'은어':1,'밀':2},2,40,{agi:4},30,'몸이 가벼워지는 산뜻한 덮밥.',240],['든든한 통감자 그라탱',{'감자':3,'밀':1,'양배추':1},2,45,{vit:3,def:4},30,'한 접시면 하루가 든든해요.',250],
+ ['별빛 버섯 수프',{'버섯':2,'별가루':1},3,45,{int:3,heal:6},30,'수프 위에 별가루가 천천히 돌아요.',420],['행운의 딸기 파이',{'딸기':2,'밀':2},3,55,{luk:5},30,'한 조각에 딸기가 네 개면 운이 좋대요.',360],['개척단 만찬',{'연어':1,'호박':1,'토마토':1,'옥수수':1},4,80,{str:3,agi:3,int:3,vit:3,luk:3},40,'탐사대가 돌아온 날 함께 먹는 한 상.',620]]
+ .forEach(([n,req,lv,eat,bst,m,d,price])=>{ COOK.push([n,req,lv]); ITEM[n]={cat:'요리',eat,buff:{st:bst,m},use:`스태미나 +${eat} · ${m}분 동안 ${hwBuffTxt(bst)}`,d,price} });
 
 /* ---------- 장비 품질: 같은 장비라도 품질에 따라 능력치·가격이 다름 ----------
    아이템 이름 뒤에 (고급)/(희귀)/(전설)이 붙은 별도 아이템으로 관리 → 가방·거래·선물에서 그대로 오감 */

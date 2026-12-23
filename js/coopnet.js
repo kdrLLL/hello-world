@@ -40,6 +40,7 @@ function join(leader){
       .on('broadcast',{event:'state'},({payload:p})=>{ hear(p); onState(p) })
       .on('broadcast',{event:'end'},({payload:p})=>onEnd(p))
       .on('broadcast',{event:'tb'},({payload:p})=>{ hear(p); if(N.inFight&&window.HW_TB) window.HW_TB.onNet(p) })
+      .on('broadcast',{event:'meal'},({payload:p})=>{ hear(p); API.partyMeal&&API.partyMeal(String(p.food||''),nameOf(p.from)) })
       .on('broadcast',{event:'ping'},({payload:p})=>hear(p))
       .on('broadcast',{event:'look'},({payload:p})=>{ const m=(API.party()||[]).find(x=>x&&x.uid===p.from); if(m) m.look=p.look })
       .on('broadcast',{event:'down'},({payload:p})=>{ API.allyHp(p.from,0); say(`${nameOf(p.from)}님이 쓰러졌어요`) })
@@ -74,17 +75,17 @@ function blockDepart(){
   if(!isLeader()) return '파티장이 「출발」을 누르면 모두 함께 전투가 시작돼요';
   return '';
 }
-function start(co){
+function start(co,ep){
   if(!live()||!isLeader()) return;
   N.inFight=true; N.lastBoss=null;
-  send('start',{co});
+  send('start',ep?{co,ep}:{co});
 }
 function onStart(p){
   if(p.from!==N.leader) return;
   N.inFight=true; N.lastBoss=null;
   API.closeAll&&API.closeAll();
   say('파티장이 출발했어요 — 전투 시작!');
-  API.startBattle(p.co);
+  API.startBattle(p.co,typeof p.ep==='string'?p.ep:null);
 }
 function dmg(d){ if(live()&&N.inFight&&d>0) send('dmg',{d:Math.round(d*100)/100}) }
 function onDmg(p){ const B=API.battle(); if(!B.inBattle) return; API.bossSync(B.boss-(+p.d||0)) }
@@ -157,5 +158,5 @@ document.addEventListener('click',e=>{
     try{ if(document.body.dataset.screen==='coop') API.go('coop') }catch(x){}
   },'PARTY');
 });
-window.HW_COOPNET={role,tbSend,note,live,blockDepart,start,dmg,tick,won,down,ready,leave,hostAdded,joinedAs,get leader(){return N.leader},isLeader};
+window.HW_COOPNET={meal:n=>{ if(live()) send('meal',{food:n}) },over:()=>{ N.inFight=false },get fighting(){return N.inFight},role,tbSend,note,live,blockDepart,start,dmg,tick,won,down,ready,leave,hostAdded,joinedAs,get leader(){return N.leader},isLeader};
 })();

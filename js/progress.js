@@ -72,12 +72,13 @@ function setJob(j){
   save(); API.rerenderChar(); try{ API.renderParty&&API.renderParty() }catch(e){}
   say(`직업을 「${jName(j)}」(으)로 정했어요 — ${JOBS[f].list[j]}${T==='c'?` · 포지션 ${f}`:''}`);
 }
+/* 생활 직업은 고르지 않았어도 그 활동을 하면 경험치가 쌓임 (직업 효과는 고른 직업만) */
 function jobExp(j,n){
-  if(!jobOn(j)) return; const x=P.jx[j]=P.jx[j]||{lv:1,exp:0}; if(x.lv>=JMAX) return;
+  const F=famOf(j); if(!F||(JOBS[F].type==='c'&&!jobOn(j))) return; if(!P.jx) P.jx={}; const x=P.jx[j]=P.jx[j]||{lv:1,exp:0}; if(x.lv>=JMAX) return;
   x.exp+=Math.round(n); let up=0; while(x.lv<JMAX&&x.exp>=jneed(x.lv)){ x.exp-=jneed(x.lv); x.lv++; up++ }
   if(up){ P.lsp+=up; say(`직업 「${jName(j)}」 Lv.${x.lv} 달성! 생활 스탯 포인트 +${up}`); window.SFX&&window.SFX('win') } save();
 }
-const LS={dex:['손재주','제작 품질 주사위 +1 (5마다) · 세공 목표 칸 +1도씩 넓어짐'],sense:['감각','낚시 초록 구간 +1 (3마다) · 곡괭이 피해 +1 (8마다) · 탐사 시간 -1%씩 (최대 20%)']};
+const LS={dex:['손재주','제작 품질 주사위 +1 (5마다) · 세공 도구가 조금씩 커짐'],sense:['감각','낚시 초록 구간 +1 (3마다) · 곡괭이 피해 +1 (8마다) · 탐사 시간 -1%씩 (최대 20%)']};
 function lsAdd(k,d){ if(!LS[k]) return; P.ls=P.ls||{dex:0,sense:0}; if(d>0&&P.lsp>0&&P.ls[k]<25){ P.ls[k]++; P.lsp-- } else if(d<0&&P.ls[k]>0){ P.ls[k]--; P.lsp++ } save(); API.rerenderChar() }
 function setRole(r){ if(!ROLES[r]) return; P.role=r; API.setMyRole&&API.setMyRole(r); window.HW_COOPNET&&window.HW_COOPNET.role&&window.HW_COOPNET.role(r); save(); API.rerenderChar(); say(`포지션을 「${r}」(으)로 정했어요 — ${ROLES[r]}`) }
 const save=()=>HW.savePlayer&&setTimeout(()=>HW.savePlayer(),300);
@@ -98,19 +99,19 @@ const battleExp=co=>{ const c=API.COOP&&API.COOP[co]; if(c&&c.extreme) return 60
 const ev0=window.HW_ev;
 window.HW_ev=(name,n=1,x={})=>{
   try{ if(name==='battle_win') gain(battleExp(x.co)); else if(name==='story') gain(60); else if(name==='mini_cook'||name==='yacht_multi') gain(20) }catch(e){}
-  try{ if(name==='battle_win'&&P.job&&P.job.c) jobExp(P.job.c,40); const L={life_fish:'낚시꾼',life_farm:'농부',life_mine:'광부',life_explore:'탐험가',craft_jewel:'세공사',mini_cook:'요리사'}[name]; if(L) jobExp(L,8); if(name==='life_craft'){ jobExp('대장장이',8); jobExp('연금술사',8) } if(name==='craft_craft'){ const it=(x&&x.item)||''; if(/수액$/.test(it)) jobExp('연금술사',12); else jobExp('대장장이',x&&x.gear?15:8) } }catch(e){}
+  try{ if(name==='battle_win'&&P.job&&P.job.c) jobExp(P.job.c,40); const L={life_fish:'낚시꾼',life_farm:'농부',life_mine:'광부',life_explore:'탐험가',craft_jewel:'세공사',mini_cook:'요리사'}[name]; const nq=n>1?n*.75:1; if(L) jobExp(L,8*nq); if(name==='craft_cook') jobExp('요리사',12*nq); if(name==='life_craft'){ jobExp('대장장이',8); jobExp('연금술사',8) } if(name==='craft_craft'){ const it=(x&&x.item)||''; if(/수액$/.test(it)) jobExp('연금술사',12*nq); else jobExp('대장장이',(x&&x.gear?15:8)*nq) } }catch(e){}
   return ev0&&ev0(name,n,x);
 };
 
 function charHTML(){
   const pct=P.clv>=MAX?100:Math.round(P.cexp/need(P.clv)*100);
-  const J=P.job||{}, jcard=(j,f)=>`<button class="hwpx-jb ${jobOn(j)?'on':''}" data-pxjob="${j}" title="${esc(JOB_LORE[jName(j)]||'')}"><b>${esc(jName(j))}${jobOn(j)?` <i>Lv.${jlv(j)}</i>`:''}</b><small class="hwpx-jlore">${esc(JOB_LORE[jName(j)]||'')}</small><small>${esc(JOBS[f].list[j])}</small></button>`;
+  const J=P.job||{}, jcard=(j,f)=>`<button class="hwpx-jb ${jobOn(j)?'on':''}" data-pxjob="${j}" title="${esc(JOB_LORE[jName(j)]||'')}"><b>${esc(jName(j))}${jobOn(j)||P.jx[j]?` <i>Lv.${jlv(j)}</i>`:''}</b><small class="hwpx-jlore">${esc(JOB_LORE[jName(j)]||'')}</small><small>${esc(JOBS[f].list[j])}</small></button>`;
   const jbar=j=>{ if(!j) return ''; const x=P.jx[j]||{lv:1,exp:0}; return `<div class="hwpx-jlv"><span>${esc(jName(j))} Lv.${x.lv}${x.lv>=JMAX?' (최대)':''}</span><div class="meter"><i style="width:${x.lv>=JMAX?100:Math.round(x.exp/jneed(x.lv)*100)}%"></i></div><small class="mono">${x.lv>=JMAX?'마스터':`다음 Lv까지 ${jneed(x.lv)-x.exp}`}</small></div>` };
   const jobHTML=`<div class="hwpx-jobs"><div class="hwpx-jh"><small class="eyebrow">직업 · 전투 직업을 고르면 포지션(${P.role||'딜러'})이 정해져요</small></div>
     ${['딜러','서포터','탱커'].map(f=>`<div class="hwpx-jf"><span class="hwpx-jfn">${f}</span><div>${Object.keys(JOBS[f].list).map(j=>jcard(j,f)).join('')}</div></div>`).join('')}
-    <div class="hwpx-jh"><small class="eyebrow">생활 직업</small></div>
+    <div class="hwpx-jh"><small class="eyebrow">생활 직업 · 고르지 않은 직업도 해당 활동을 하면 경험치가 쌓여요 (효과는 고른 직업만)</small></div>
     ${['제작','생활'].map(f=>`<div class="hwpx-jf"><span class="hwpx-jfn">${f}</span><div>${Object.keys(JOBS[f].list).map(j=>jcard(j,f)).join('')}</div></div>`).join('')}
-    <div class="hwpx-jbars">${jbar(J.c)}${jbar(J.l)}${!J.c&&!J.l?'<small class="mono">직업을 고르면 전투 승리·생활 활동으로 직업 레벨이 올라요 (최대 10)</small>':''}</div>
+    <div class="hwpx-jbars">${jbar(J.c)}${jbar(J.l)}${['제작','생활'].flatMap(f=>Object.keys(JOBS[f].list)).filter(j=>j!==J.l&&P.jx[j]).map(jbar).join('')}${!J.c&&!J.l?'<small class="mono">직업을 고르면 전투 승리·생활 활동으로 직업 레벨이 올라요 (최대 10)</small>':''}</div>
     <div class="hwpx-ls"><small class="eyebrow">생활 스탯 · 남은 포인트 ${P.lsp||0} (직업 레벨이 오를 때마다 +1)</small>${Object.entries(LS).map(([k,[n,d]])=>`<div class="hwpx-lsr"><b>${n}</b><small>${d}</small><span class="mono">${(P.ls||{})[k]||0}</span><button data-pxls="${k}" data-d="-1" ${((P.ls||{})[k]||0)<=0?'disabled':''}>−</button><button data-pxls="${k}" data-d="1" ${(P.lsp||0)<=0?'disabled':''}>+</button></div>`).join('')}</div></div>`;
   const roleHTML0=`<div class="hwpx-role"><small class="eyebrow">포지션 · 전투 역할</small><div>${Object.entries(ROLES).map(([r,d])=>`<button class="${P.role===r?'on':''}" data-pxrole="${r}" title="${d}"><b>${r}</b><small>${d}</small></button>`).join('')}</div></div>`;
   return `<div class="hwpx-char"><div class="hwpx-lv"><small class="eyebrow">CHARACTER LEVEL</small><h3>Lv.${P.clv}<small> / ${MAX}</small></h3></div>
@@ -179,13 +180,13 @@ const MINERAL={
  '금강석 원석':['협곡 절벽 · 별똥 분화구','「무엇에도 긁히지 않는다.」','오르비스-7에서 가장 단단한 원석.'],
  '별빛 수정':['수정 동굴 · 별똥 분화구','「별의 숨결이 굳었다.」','마력을 머금어 마법 무기에 쓰여요.'],
  '백화 결정':['유적 심층 광맥','「하얗게 바랜 생명.」','백화가 굳어 생긴 결정. 아크의 연구 대상이에요.'],
- '아르케 핵석':['보스 드랍 · 수호종 아르케','「아직 뛰고 있다.」','수호종의 등껍질 안쪽에서 자란 광석. 브로치와 수호갑 재료.'],
- '갑각 호박석':['보스 드랍 · 백화 갑각충 떼','「날개가 갇힌 노란 빛.」','갑각충 껍질이 굳은 광석. 팔찌 재료.'],
- '유충 형광석':['보스 드랍 · 백화 유충 떼','「어둠 속의 초록.」','유충이 지나간 자리의 형광 광석. 발찌 재료.'],
- '포식자 혈석':['보스 드랍 · 안개 협곡 포식자','「따뜻한 붉은 돌.」','포식자의 발톱에 박혀 있던 광석. 반지와 대도 재료.'],
+ '아르케 핵석':['보스 드랍 · 수호종 아르케','「아직 뛰고 있다.」','수호종의 등껍질 안쪽에서 자란 결정. 브로치와 수호갑 재료.'],
+ '갑각 호박석':['보스 드랍 · 백화 갑각충 떼','「날개가 갇힌 노란 빛.」','갑각충 껍질이 굳은 결정. 팔찌 재료.'],
+ '유충 형광석':['보스 드랍 · 백화 유충 떼','「어둠 속의 초록.」','유충이 지나간 자리의 형광 결정. 발찌 재료.'],
+ '포식자 혈석':['보스 드랍 · 안개 협곡 포식자','「따뜻한 붉은 돌.」','포식자의 발톱에 박혀 있던 결정. 반지와 대도 재료.'],
  '심연 진주석':['보스 드랍 · 심연 아귀왕','「깊은 물의 소리.」','아귀왕의 미끼 속에서 굳은 진주빛 광석. 귀걸이와 작살창 재료.'],
  '쌍성 결정':['보스 드랍 · 쌍둥이 감시자','「혼자서는 빛나지 않는다.」','두 갈래로 자란 결정. 목걸이 재료.'],
- '원초의 꽃잎석':['보스 드랍 · 원초의 백화 「에덴」','「모든 백화의 시작.」','극한 레이드에서만 나오는 가장 귀한 광석. 화관과 원초의 검 재료.'],
+ '원초의 꽃잎석':['보스 드랍 · 원초의 백화 「에덴」','「모든 백화의 시작.」','레이드에서만 나오는 가장 귀한 결정. 화관과 원초의 검 재료.'],
  '성야의 눈결정':['보스 드랍 · 눈보라 순록왕 「노엘」','「녹지 않는 눈.」','크리스마스 한정 광석. 펜던트 재료.']
 };
 const CROP={
@@ -253,7 +254,7 @@ const HELP=[
  ['duo','같이 하기 (2인 콘텐츠)',`<ul><li>친구 창 위쪽 「같이 하기」 또는 친구 상세의 「같이 하기 · 2인」에서 시작해요. 접속 중인 친구가 수락하면 바로 시작돼요.</li><li>실시간: 다이스 대결 · 요리 대결 · 낚시 대회 · 함께 낚시 · 세공 합작 · 함께 농사 · 2인 스토리. 보상은 하루 8번까지.</li><li>함께 쌓기: 단짝 퀘스트(주간) · 교환 일기(하루 첫 일기 친밀도 +15) · 공동의 방(연인 · 가족 · 약혼 · 부부).</li><li>듀오 던전 「쌍둥이 감시자」: 상대에게 스킬 · 수액을 쓰면 「유대」 — 그 사람이 받는 다음 피해 50% 감소.</li></ul>`],
  ['house','하우징',`<ul><li>꾸미기 모드를 켜고 보관함에서 가구를 고른 뒤 칸을 눌러 놓아요. 「회전 (4방향)」으로 방향을 바꿔요.</li><li>가구 종류: <b>바닥</b>(바닥끼리 겹칠 수 없음) · <b>벽</b>(위 두 줄에도 놓을 수 있고 다른 가구와 겹칠 수 있음) · <b>깔개</b>.</li><li>아래에 있는 가구일수록 앞에 보여요. 옷장 · 책장 같은 키 큰 벽 가구 앞에는 바닥 가구를 둘 수 있어요.</li></ul>`],
  ['xmas','크리스마스 이벤트 (~12월 31일)',`<ul><li>로비의 「Merry Christmas」 카드나 ☰ 메뉴의 「크리스마스 이벤트」에서 열어요.</li><li><b>눈꽃 결정</b>: 크리스마스 전용 재화. 출석(매일 +10 · 24·25일 +30), 크리스마스 보스 「노엘」 처치(8~14개 · 매일 첫 처치 +20), 비밀 산타 편지(하루 첫 편지 +5)로 모아요. 거래 · 선물 · 판매는 안 돼요.</li><li><b>크리스마스 상점</b>: 눈꽃 결정으로 크리스마스 가구(트리 · 눈사람 · 선물 상자), 쿠키 · 코코아, 눈꽃 머리핀, 희귀 광석, 스킬 · 스탯 포인트, 글라디를 바꿔요. 상품마다 횟수 제한이 있어요.</li><li><b>비밀 산타</b>: 무작위 시드의 우편함으로 이름을 숨긴 편지(+선물 선택)를 보내요. 하루 3통.</li><li>12월 31일이 지나면 창과 보스가 사라지고, 남은 눈꽃 결정은 쓸 수 없어요.</li></ul>`],
- ['boss','보스 드랍 · 극한 레이드',`<ul><li>보스를 쓰러뜨리면 <b>획득 보상</b> 창에 받은 글라디와 아이템이 모두 보여요. 「희귀」 표시는 확률로 나온 광석이에요.</li><li>보스마다 <b>전용 희귀 광석</b>이 있어요: 아르케 핵석 · 갑각 호박석 · 유충 형광석 · 포식자 혈석 · 심연 진주석 · 쌍성 결정 · 원초의 꽃잎석 · 성야의 눈결정. 세공(장신구)과 제작(무기·갑옷)에 써요.</li><li><b>원초의 백화 「에덴」</b>(극한 레이드): 캐릭터 Lv.30부터. 보스 피해 ×1.7, 매 라운드 추가 행동, 전용 패턴 「종말의 개화」(전체 · 회피 불가)는 시전 차단이나 방어로 막아야 해요. 원초의 꽃잎석이 꼭 나와요.</li><li>단조공는 장비를 만들 때마다 직업 경험치 +15, 수액조제사는 수액을 만들 때 +12.</li></ul>`],
+ ['boss','보스 드랍 · 극한 레이드',`<ul><li>보스를 쓰러뜨리면 <b>획득 보상</b> 창에 받은 글라디와 아이템이 모두 보여요. 「희귀」 표시는 확률로 나온 부산물이에요. 몬스터는 부산물만 떨어뜨리고, 광석 · 원석은 채광과 탐사에서 얻어요.</li><li>보스마다 <b>전용 희귀 광석</b>이 있어요: 아르케 핵석 · 갑각 호박석 · 유충 형광석 · 포식자 혈석 · 심연 진주석 · 쌍성 결정 · 원초의 꽃잎석 · 성야의 눈결정. 세공(장신구)과 제작(무기·갑옷)에 써요.</li><li><b>원초의 백화 「에덴」</b>(극한 레이드): 캐릭터 Lv.30부터. 보스 피해 ×1.7, 매 라운드 추가 행동, 전용 패턴 「종말의 개화」(전체 · 회피 불가)는 시전 차단이나 방어로 막아야 해요. 원초의 꽃잎석이 꼭 나와요.</li><li>단조공는 장비를 만들 때마다 직업 경험치 +15, 수액조제사는 수액을 만들 때 +12.</li></ul>`],
  ['story','스토리',`<ul><li>위쪽 메뉴의 「스토리」에서 챕터와 에피소드를 진행해요. 끝낸 에피소드는 「다시 보기」 · 「결말 다시 보기」로 언제든 다시 볼 수 있어요.</li><li>에피소드를 처음 끝내면 글라디(관리자가 정한 아이템 · 경험치 포함)를 받아요.</li><li>튜토리얼 마지막에 첫 이야기를 바로 볼 수 있어요.</li></ul>`]
 ];
 function help(sec){

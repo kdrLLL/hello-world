@@ -49,7 +49,7 @@ const PAT={
   roar:{n:'포효',d:[5,8],sp:25,all:1,nod:1,h:'전체 · 회피 불가 · SP 감소'},
   charge:{n:'돌진',d:[34,44],h:'강력! 회피 · 방어 · 시전 차단'},
   spore:{n:'백화 포자',d:[4,6],pois:3,h:'단일 · 중독 3턴 (정화로 해제)'},
-  quake:{n:'대지 진동',d:[14,20],all:1,nod:1,p2:1,h:'전체 · 회피 불가 — 방어·철벽·보호막'},
+  quake:{n:'대지 진동',d:[14,20],all:1,nod:1,p2:1,h:'전체 · 회피 불가 — 방화벽 · 읽기 전용 · 보호막'},
   regen:{n:'재생',heal:.03,p2:1,h:'보스 체력 3% 회복 — 시전 차단!'},
   /* 극한 레이드 전용 (ex) · 크리스마스 보스 전용 (xm) */
   bloom:{n:'백화 만개',d:[10,14],all:1,pois:3,ex:1,h:'전체 · 중독 3턴 (정화로 해제)'},
@@ -70,24 +70,33 @@ let S=null, CTX=null;
 
 /* ---------------- 계산 ---------------- */
 const stat=k=>(CTX.stat[k]||0)+(CTX.eq[k]||0);
-/* v21 균형: 능력치가 20을 넘으면 넘은 만큼은 60%만 주사위에 더해짐 (능력치 몰아주기 완화) · 주는 피해 ×0.9 · 받는 피해 ×1.12 */
-const soft=v=>v>20?20+(v-20)*.6:v, DMG_OUT=.9, DMG_IN=1.12;
+/* 균형 수치 — 전투 · 스킬 창 · 능력치 화면 · 도움말이 모두 여기 값을 씀 (숫자는 여기만 고치면 됨)
+   v30: 능력치 20 초과분 반영 60% → 80%, 주는 피해 ×0.9 · 받는 피해 ×1.12 보정 없앰 */
+const SOFT=.8, soft=v=>v>20?20+(v-20)*SOFT:v;
+const BAL=window.HW_BAL={rate:Math.round(SOFT*100),soft,
+  /* 주사위 범위: tot 능력치 합 · br 계열 · jsk 직업 스킬이면 그 직업 · job 내 직업 · clv 직업 레벨 · arc 마력 순환 레벨 */
+  dice({tot,br,jsk,job,clv,arc,dodge}){ const v=Math.max(0,Math.round(soft(tot))); let b=!dodge&&br===1?arc||0:0;
+    if(!dodge&&((job==='검사'&&(jsk?jsk===job:br===0))||(job==='마법사'&&(jsk?jsk===job:br===1)))) b+=2+Math.floor((clv||1)/4);
+    const hi=6+v+b; return {v,b,hi,lo:Math.min(hi,1+v+b+(job==='점술사'?2:0))} },
+  hp:(vit,role)=>Math.round((80+vit*10)*(role==='탱커'?1.15:1)), sp:int=>Math.round(60+int*6),
+  crit:(luk,lv,job,clv)=>luk*.01+(lv||0)*.03+(job==='사수'?.1+(clv||1)*.01:0),
+  flat:(vit,def)=>vit*.4+(def||0)*.6,
+  out:(role,might)=>(1+(might||0)*.05)*(role==='딜러'?1.15:1),
+  take:(role,iron,grd,job)=>(1-Math.min(.4,(iron||0)*.04))*(role==='탱커'?.85:1)*(1-Math.min(25,grd||0)/100)*(job==='수호기사'?.9:1),
+  heal:(role,lv,eq,job,clv)=>(1+(eq||0)/100)*(1+(lv||0)*.08)*(role==='서포터'?1.25:1)*(job==='치유사'?1.2+(clv||1)*.02:1)*(job==='성기사'?1.1:1)};
 /* 보스 체력: 권장 레벨이 높을수록 크게 늘어남 */
 const hpMul=c=>c.daily?3:c.extreme?3.2:1.4+(c.lv||1)*.08;
 const skDef=k=>k==='dodge'?CTX.dodge:k==='item'?{k:'item',n:'아이템',cat:'아이템',sp:0,cd:0}:CTX.db.find(s=>s.k===k);
 const branch=k=>k==='dodge'?4:(CTX.tree[k]?CTX.tree[k].b:0);
 const statOf=k=>k==='dodge'?'agi':sk0(k).st||BR_STAT[branch(k)]||'str';
-const range=k=>{ const st=statOf(k), v=Math.max(0,Math.round(soft(stat(st)))), br=branch(k), L=JOB().clv||1;
-  let b=br===1&&k!=='dodge'?plv('p_arcane'):0;
-  const jsk=sk0(k).job; if(k!=='dodge'&&((isJob('검사')&&(jsk?jsk==='검사':br===0))||(isJob('마법사')&&(jsk?jsk==='마법사':br===1)))) b+=2+Math.floor(L/4);
-  const hi=6+v+b, lo=Math.min(hi,1+v+b+(isJob('점술사')?2:0)); return {st,v,lo,hi} };
+const range=k=>{ const st=statOf(k), dodge=k==='dodge'; return {st,...BAL.dice({tot:stat(st),br:branch(k),jsk:dodge?null:sk0(k).job,job:JOB().c,clv:JOB().clv||1,arc:plv('p_arcane'),dodge})} };
 const lvMul=k=>1+((CTX.sklv[k]||1)-1)*.12;
 const cdTurns=s=>s.ult?0:Math.max(0,Math.ceil((s.cd||0)/4)-(isJob('방패병')&&['iron','bulwark','d_fix'].includes(s.k)?1:0));
 const mean=a=>(a[0]+a[1])/2;
 function tbDesc(s){
   const k=s.k, r=range(k), dice=`주사위 ${r.lo}~${r.hi} (${KO[r.st]} ${r.v})`;
   if(k==='dodge') return `${dice} · 10 이상이면 보스의 다음 공격을 피함 (회피 불가 패턴 제외) · 턴 소모`;
-  if(k==='item') return '응급 수액 · 고농축 수액을 사용해요 · 턴 소모';
+  if(k==='item') return '응급 수액 · 고농축 수액 · 각성 수액을 사용해요 · 턴 소모';
   const parts=[];
   if(s.dmg) parts.push(`${s.hits>1?`주사위 ${s.hits}번 굴림`:'주사위 1번'} × 위력 ${(mean(s.dmg)/4*lvMul(k)).toFixed(1)} → 보스 피해`);
   if(s.heal) parts.push(`주사위 × ${(s.heal/10*lvMul(k)).toFixed(1)}% 회복${isParty(k)?' (파티 전체)':isAlly(k)?' (대상 1명)':''}`);
@@ -106,7 +115,7 @@ function start(co){
   const me=meId();
   CTX.loadout=(CTX.loadout||[]).filter(k=>{ const s=CTX.db.find(x=>x.k===k); if(!s||!s.job) return true; const J=window.HW_PX&&window.HW_PX.jobs?window.HW_PX.jobs():{}; return J.c===s.job&&(J.clv||1)>=s.jlv });
   const role=CTX.role||'딜러', job=(window.HW_PX&&window.HW_PX.jobs)?window.HW_PX.jobs():{c:null,clv:1};
-  const mhp=Math.round((80+stat('vit')*10)*(role==='탱커'?1.15:1)), msp=Math.round(60+stat('int')*6);
+  const mhp=BAL.hp(stat('vit'),role), msp=BAL.sp(stat('int'));
   const others=coop?(CTX.party||[]).filter(p=>p&&p.uid):[];
   const order=coop?[N.leader,...[me,...others.map(p=>p.uid)].filter(u=>u!==N.leader)].filter((u,i,a)=>a.indexOf(u)===i):[me];
   S={active:true,co,coop,lead,order,idx:0,round:1,cur:null,dmgBy:{},
@@ -270,17 +279,16 @@ function hurtMe(P,face){
   if(S.boss<=S.bossMax*.25) d*=1.3;
   if(S.mod==='rage') d*=1.2;
   d*=(CTX.coop&&CTX.coop.atk)||1;
-  d*=(S.dmgMul||1)*(weakHit?.7:1)*(S.bweak>0?.7:1)*DMG_IN;
+  d*=(S.dmgMul||1)*(weakHit?.7:1)*(S.bweak>0?.7:1);
   if(!P.nod&&b.dodge){ b.dodge=0; float('me','회피!','gold'); SFX('ok'); return }
-  if(b.iron){ b.iron=0; float('me','철벽!','gold'); return }
+  if(b.iron){ b.iron=0; float('me','읽기 전용!','gold'); return }
   if(b.bond){ b.bond=0; d*=.5; float('me','유대!','gold') }
   if(b.shield){ b.shield=0; float('me','보호막!','gold'); return }
   if(!P.nod&&b.counter){ b.counter=0; float('me','반격!','gold'); const r=range('counter'); dealBoss(Math.round(rnd(r.lo,r.hi)*2.5*lvMul('counter')*100),'반격'); return }
-  if(b.guard){ b.guard=0; d*=isJob('수호기사')?.2:.3; float('me','방어','gold') }
-  if(isJob('수호기사')) d*=.9;
+  if(b.guard){ b.guard=0; d*=isJob('수호기사')?.2:.3; float('me','방화벽','gold') }
   if(S.taunt&&S.taunt.uid===meId()&&S.taunt.turns>0) d*=.5;
-  d*=(1-Math.min(.4,plv('p_iron')*.04))*(M.role==='탱커'?.85:1)*(1-Math.min(25,CTX.eq.grd||0)/100);
-  d=Math.max(1,Math.round(d-(stat('vit')*.4+(CTX.eq.def||0)*.6)));
+  d*=BAL.take(M.role,plv('p_iron'),CTX.eq.grd,JOB().c);
+  d=Math.max(1,Math.round(d-BAL.flat(stat('vit'),CTX.eq.def)));
   if(b.absorb>0){ const a=Math.min(b.absorb,d); b.absorb-=a; d-=a; float('me',`흡수 ${a}`,'gold'); if(d<=0){ render(); return } }
   M.hp=Math.max(0,M.hp-d); M.ult=Math.min(100,M.ult+8);
   float('me',`-${d}`,'bad'); shake('me'); hitFx('me','hurt');
@@ -336,12 +344,12 @@ async function act(k,itemName){
   render();
   await rollAnim(faces,r.lo,r.hi,`${KO[r.st]} ${r.v}`);
   if(!S||!S.active) return;
-  const crit=faces.map(f=>f>=r.hi||(s.fx&&s.fx.crit)||Math.random()<stat('luk')*.01+plv('p_luck')*.03+(isJob('사수')?.1+(JOB().clv||1)*.01:0));
+  const crit=faces.map(f=>f>=r.hi||(s.fx&&s.fx.crit)||Math.random()<BAL.crit(stat('luk'),plv('p_luck'),JOB().c,JOB().clv));
   const same={}; faces.forEach(f=>same[f]=(same[f]||0)+1);
   const fig=$('.tb-fig.me'); fig&&fig.classList.remove('lunge'); void (fig&&fig.offsetWidth); fig&&fig.classList.add('lunge');
   let dealt=0;
   if(s.dmg){
-    let mul=lvMul(k)*(M.buff.focus?2:1)*(M.buff.might?1.5:1)*(1+plv('p_might')*.05)*(M.role==='딜러'?1.15:1); M.buff.focus=0; M.buff.might=0;
+    let mul=lvMul(k)*(M.buff.focus?2:1)*(M.buff.might?1.5:1)*BAL.out(M.role,plv('p_might')); M.buff.focus=0; M.buff.might=0;
     const FX=s.fx||{}; if(FX.exec&&S.boss<S.bossMax*(FX.exec[0]+(isJob('암살자')?.1:0))) mul*=FX.exec[1]; if(FX.poisonX&&S.dots.poison>0) mul*=FX.poisonX;
     if(k==='execute'&&S.boss<S.bossMax*(isJob('암살자')?.4:.3)) mul*=3;
     const cancelHit=CANCEL.has(k)&&S.tele&&!S.cancel;
@@ -351,7 +359,6 @@ async function act(k,itemName){
       if(crit[i]) d*=1.5;
       if(S.mark>0) d*=1.25;
       if(S.mod==='shell') d*=.85;
-      d*=DMG_OUT;
       d=Math.round(d); dealt+=d;
       dealBoss(d,crit[i]?'치명타!':'');
       await sleep(180); if(!S) return;
@@ -369,21 +376,21 @@ async function act(k,itemName){
   else if(['focus','d_fix','d_reroll','d_gamble','d_storm'].includes(k)) selfBuff(k,face);
   if(s.fx) jobFx(s,face,to);
   else switch(k){
-    case 'guard': M.buff.guard=1; float('me','방어 태세','gold'); break;
+    case 'guard': M.buff.guard=1; float('me','방화벽','gold'); break;
     case 'counter': M.buff.counter=1; float('me','반격 태세','gold'); break;
     case 'regen': M.buff.regen=3; M.buff.regenMul=lvMul(k); float('me','재생','heal'); break;
-    case 'haste': S.extra=true; float('me','가속!','gold'); break;
-    case 'iron': M.buff.iron=1; float('me','철벽','gold'); break;
+    case 'haste': S.extra=true; float('me','오버클럭!','gold'); break;
+    case 'iron': M.buff.iron=1; float('me','읽기 전용','gold'); break;
     case 'fount': M.buff.regen=3; net({t:'fx',k:'regen'}); break;
     case 'medit': M.sp=Math.min(M.msp,M.sp+40); float('me','SP +40','heal'); break;
     case 'breath': { const v=face*3; M.sp=Math.min(M.msp,M.sp+v); float('me',`SP +${v}`,'heal'); break }
-    case 'taunt': setTaunt(); float('me','도발!','gold'); break;
+    case 'taunt': setTaunt(); float('me','표적 고정!','gold'); break;
     case 'bulwark': case 'ult2': M.buff.shield=1; net({t:'fx',k:'shield'}); float('me','보호막','gold'); break;
     case 'revive': net({t:'fx',k:'revive'}); break;
     case 'purify': if(M.buff.pois){ M.buff.pois=0; float('me','해독!','heal') } break;
-    case 'timewarp': for(const x in M.cd) if(x!=='timewarp') M.cd[x]=0; float('me','시간 왜곡!','gold'); break;
+    case 'timewarp': for(const x in M.cd) if(x!=='timewarp') M.cd[x]=0; float('me','시간 되감기!','gold'); break;
     case 'ult4': M.buff.regen=3; net({t:'fx',k:'regen'}); break;
-    case 'ult5': for(const x in M.cd) M.cd[x]=0; M.sp=M.msp; float('me','시간 정지!','gold'); break;
+    case 'ult5': for(const x in M.cd) M.cd[x]=0; M.sp=M.msp; float('me','정지 명령!','gold'); break;
     case 'dodge': { const ok=face>=10; M.buff.dodge=ok?1:0; float('me',ok?'회피 준비 성공':'회피 준비 실패',ok?'gold':'bad'); break }
   }
   if(isJob('음유시인')&&(SUPPORT.has(k)||(s.job&&!s.dmg))){ partySp(.08); log('음유시인 — 파티 SP +8%','sys') }
@@ -395,7 +402,7 @@ async function act(k,itemName){
   if(FREE.has(k)){ S.busy=false; render(); return }
   endMyTurn();
 }
-function healMul(){ return (1+(CTX.eq.heal||0)/100)*(1+plv('p_heal')*.08)*(S.me.role==='서포터'?1.25:1)*(isJob('치유사')?1.2+(JOB().clv||1)*.02:1)*(isJob('성기사')?1.1:1) }
+function healMul(){ return BAL.heal(S.me.role,plv('p_heal'),CTX.eq.heal,JOB().c,JOB().clv) }
 function selfBuff(b,v,mul){ const M=S.me, B=M.buff; if(M.down) return;
   if(b==='guard') B.guard=1; if(b==='iron') B.iron=1; if(b==='regen'){ B.regen=3; B.regenMul=mul||lvMul('regen') } if(b==='purify') B.pois=0;
   if(b==='focus') B.focus=1; if(b==='d_reroll'||b==='adv') B.adv=1; if(b==='d_gamble'||b==='inc') B.inc=1; if(b==='d_storm'||b==='max') B.max=1; if(b==='d_fix'||b==='floor') B.floor=3;

@@ -1331,16 +1331,19 @@ function jobSkPanel(){
   const nodes=L.map(s=>{ const [x,y]=pos(s), on=J.clv>=s.jlv, eq=LOADOUT.indexOf(s.k);
     return `<button class="sn ${on?'on':'lock'} ${s.ult?'u':''} ${jskSel===s.k?'sel':''}" data-jsksel="${s.k}" style="left:${(x/W*100).toFixed(2)}%;top:${(y/H*100).toFixed(2)}%" aria-pressed="${jskSel===s.k}"><span class="sn-c">${skIcon(s.k)}</span>${eq>=0?`<em class="sn-eq">${eq===3?'궁':eq+1}</em>`:''}<span class="sn-l">${s.n}${on?'':` <i>Lv.${s.jlv}</i>`}</span></button>` }).join('');
   const lab=rts.map(R=>{ const x=R.id==='A'?cx-330:cx+330; return `<div class="jsk-rl ${R.id}" style="left:${(x/W*100).toFixed(1)}%"><em>ROUTE ${R.id}</em><b>${R.n}</b></div>` }).join('');
-  const s=L.find(x=>x.k===jskSel), ok=J.clv>=s.jlv, eq=LOADOUT.indexOf(s.k), STN={str:'근력',int:'지능',vit:'체력',agi:'민첩',luk:'행운'}, DV=Math.round((STAT[s.st]||0)+((eqBonus()[s.st])||0));
-  const rows=[['주사위',`${STN[s.st]} ${DV} → ${1+DV} ~ ${6+DV}`],s.dmg?['위력',`주사위 × ${((s.dmg[0]+s.dmg[1])/2/4).toFixed(1)}${s.hits>1?` · ${s.hits}번`:''}`]:null,s.heal?['회복',`주사위 × ${(s.heal/10).toFixed(1)}%${s.tgt==='party'?' · 파티 전체':s.tgt==='ally'?' · 대상 1명':''}`]:null,
+  const s=L.find(x=>x.k===jskSel), ok=J.clv>=s.jlv, eq=LOADOUT.indexOf(s.k);
+  const rows=[['주사위',hwDice(s.k,s.st,null,s.job||J.c)],s.dmg?['위력',`주사위 × ${((s.dmg[0]+s.dmg[1])/2/4).toFixed(1)}${s.hits>1?` · ${s.hits}번`:''}`]:null,s.heal?['회복',`주사위 × ${(s.heal/10).toFixed(1)}%${s.tgt==='party'?' · 파티 전체':s.tgt==='ally'?' · 대상 1명':''}`]:null,
     ['쿨타임',s.ult?'궁극기 게이지 100%':`${Math.ceil(s.cd/4)}턴`],['SP 소모',s.ult?'—':s.sp],['해금',`${window.HW_JOBNAME?window.HW_JOBNAME(J.c):J.c} Lv.${s.jlv}${ok?' ✓':''}`]].filter(Boolean);
-  el.innerHTML=`<div class="jsk-h"><small class="eyebrow">JOB SKILLS · ${esc(window.HW_JOBNAME?window.HW_JOBNAME(J.c):J.c)} Lv.${J.clv}</small><b>직업 전용 스킬</b><span class="mono">직업 레벨이 오르면 바깥 고리가 열려요 · ${J.c}일 때만 쓸 수 있어요</span></div>
+  el.innerHTML=`<div class="jsk-h"><small class="eyebrow">JOB SKILLS · ${esc(window.HW_JOBNAME?window.HW_JOBNAME(J.c):J.c)} Lv.${J.clv}</small><b>직업 전용 스킬</b><span class="mono">직업 레벨이 오르면 바깥 고리가 열려요 · ${window.HW_JOBNAME?window.HW_JOBNAME(J.c):J.c}일 때만 쓸 수 있어요</span></div>
    <div class="jsk-body"><div class="sky jsky"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${g}</svg>${lab}
      <div class="jsk-core" style="left:50%;top:50%"><small>JOB</small><b>${esc(window.HW_JOBNAME?window.HW_JOBNAME(J.c):J.c)}</b><i>Lv.${J.clv}</i></div>${nodes}</div>
    <aside class="jsk-det"><small class="eyebrow">ROUTE ${s.route} · ${(rts.find(R=>R.id===s.route)||{}).n||''}</small><h3>${s.n}</h3><em class="jsk-en">${s.en} · ${s.cat}</em><p>${s.d}</p>
      <dl>${rows.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>
-     ${ok?(s.ult?`<button class="btn ${eq===3?'solid':''}" data-jskeq="${s.k}" data-ult="1">${eq===3?'궁극기 칸에 장착됨':'궁극기 칸에 장착'}</button>`:`<div class="jsk-eq"><span class="mono">슬롯 →</span>${[0,1,2].map(i=>`<button class="btn sm ${LOADOUT[i]===s.k?'solid':''}" data-jskeq="${s.k}" data-sl="${i}">${i+1}</button>`).join('')}</div>`):`<p class="jsk-lock">${J.c} 직업 레벨 ${s.jlv}에서 열려요</p>`}</aside></div>`;
+     ${ok?(s.ult?`<button class="btn ${eq===3?'solid':''}" data-jskeq="${s.k}" data-ult="1">${eq===3?'궁극기 칸에 장착됨':'궁극기 칸에 장착'}</button>`:`<div class="jsk-eq"><span class="mono">슬롯 →</span>${[0,1,2].map(i=>`<button class="btn sm ${LOADOUT[i]===s.k?'solid':''}" data-jskeq="${s.k}" data-sl="${i}">${i+1}</button>`).join('')}</div>`):`<p class="jsk-lock">${window.HW_JOBNAME?window.HW_JOBNAME(J.c):J.c} 직업 레벨 ${s.jlv}에서 열려요</p>`}</aside></div>`;
 }
+/* 스킬 창의 주사위 줄: 전투와 같은 식 (능력치 20 초과분 · 직업 · 마력 순환 포함) */
+function hwDice(k,st,br,jsk){ const J=window.HW_PX&&window.HW_PX.jobs?window.HW_PX.jobs():{}, tot=(STAT[st]||0)+(eqBonus()[st]||0), r=window.HW_BAL.dice({tot,br,jsk,job:J.c,clv:J.clv,arc:SKLV.p_arcane||0});
+  return `${STAT_N[st][0]} ${tot} → <b>${r.lo} ~ ${r.hi}</b>${tot>20?` <small>(20 초과분 ${window.HW_BAL.rate}% 반영)</small>`:''}${r.b?` <small>(직업 · 패시브 +${r.b})</small>`:''}` }
 const PV_NX={p_might:L=>`주는 피해 +${L*5}%`,p_luck:L=>`치명타 확률 +${L*3}%`,p_arcane:L=>`마법 주사위 +${L}`,p_iron:L=>`받는 피해 -${Math.min(40,L*4)}%`,p_heal:L=>`회복량 · 수액 +${L*8}%`,p_breath:L=>`턴마다 SP 회복 +${L*3}%p`,p_start:L=>`전투 시작 궁극기 게이지 ${L*10}%`};
 function renderSkillWin(){ setTimeout(jobSkPanel,0);
   $('#skCats').innerHTML='';
@@ -1348,8 +1351,8 @@ function renderSkillWin(){ setTimeout(jobSkPanel,0);
   $('#skList').innerHTML=skyHTML()+`<div class="sky-pts"><b>${SKP}</b><span>SKILL POINTS AVAILABLE · 스킬 포인트 — 캐릭터 레벨이 오를 때마다 +1</span><i style="width:${Math.min(100,SKP/15*100)}%"></i></div>
     <button class="sky-reset" id="skReset">트리 초기화</button><div class="sky-legend"><span><i class="lg on"></i>습득</span><span><i class="lg av"></i>배울 수 있음</span><span><i class="lg"></i>잠김</span><span>깊은 단계일수록 요구 포인트 증가</span></div>`;
   const s=skDef(skSel), lv=SKLV[s.k]||0, t=TREE[s.k], L=Math.max(1,lv);
-  const DST=['str','int','vit','int','agi'][t.b], DV=Math.round((STAT[DST]||0)+((eqBonus()[DST])||0));
-  const stat=[['주사위',`${STAT_N[DST][0]} ${DV} → ${1+DV} ~ ${6+DV}`],s.dmg?['위력',`주사위 × ${((s.dmg[0]+s.dmg[1])/2/4*(1+(L-1)*.12)).toFixed(1)}${lv>=1&&lv<5?` <b class="sk-nx">→ ${((s.dmg[0]+s.dmg[1])/2/4*(1+L*.12)).toFixed(1)}</b>`:''}${s.hits?` · ${s.hits}번`:''}`]:null,s.heal?['회복',`주사위 × ${(s.heal/10*(1+(L-1)*.12)).toFixed(1)}%${lv>=1&&lv<5?` <b class="sk-nx">→ ${(s.heal/10*(1+L*.12)).toFixed(1)}%</b>`:''}`]:null,
+  const DST=s.st||['str','int','vit','int','agi'][t.b];
+  const stat=[s.passive?null:['주사위',hwDice(s.k,DST,t.b)],s.dmg?['위력',`주사위 × ${((s.dmg[0]+s.dmg[1])/2/4*(1+(L-1)*.12)).toFixed(1)}${lv>=1&&lv<5?` <b class="sk-nx">→ ${((s.dmg[0]+s.dmg[1])/2/4*(1+L*.12)).toFixed(1)}</b>`:''}${s.hits?` · ${s.hits}번`:''}`]:null,s.heal?['회복',`주사위 × ${(s.heal/10*(1+(L-1)*.12)).toFixed(1)}%${lv>=1&&lv<5?` <b class="sk-nx">→ ${(s.heal/10*(1+L*.12)).toFixed(1)}%</b>`:''}`]:null,
     ...(PV_NX[s.k]?[['효과',`${PV_NX[s.k](L)}${lv>=1&&lv<5?` <b class="sk-nx">→ ${PV_NX[s.k](L+1)}</b>`:''}`]]:[]),
     ...(lv>=1&&lv<5&&!s.passive&&(s.dmg||s.heal)?[['다음 레벨',`Lv.${lv+1} — 위력·회복 +12% (포인트 ${upCost(s.k)})`]]:lv>=1&&lv<5&&s.passive?[['다음 레벨',`Lv.${lv+1} (포인트 ${upCost(s.k)})`]]:lv===0?[['배우면',`Lv.1 효과가 바로 적용돼요`]]:[]),
     ...(s.passive?[['종류','패시브 · 항상 적용']]:[['쿨타임',s.ult?'게이지 100%':`${Math.ceil(s.cd/4)}턴`],['SP 소모',s.sp||'—']]),['선행 스킬',t.req?`${skDef(t.req).n}${learned(t.req)?' ✓':' (미습득)'}`:'없음']].filter(Boolean);
@@ -1451,7 +1454,7 @@ const ITEM={
  '고급 낚싯대':{cat:'도구',d:'낚시: 초록 구간이 넓어집니다.',price:420},'낚시 찌 세트':{cat:'도구',d:'낚시: 바늘이 15% 느리게 움직입니다.',price:120},
  '물뿌리개':{cat:'도구',d:'농사: 모든 작물의 성장 시간 15% 단축.',price:200},'탐사용 랜턴':{cat:'도구',d:'탐사: 걸리는 시간 20% 단축.',price:240},
  '비료':{cat:'소모품',d:'농사: 심을 때 사용하면 그 칸의 성장 시간이 절반이 됩니다.',price:60},'밧줄':{cat:'소모품',d:'탐사: 안개 협곡·별이 지는 언덕에 갈 때 1개 소모.',price:60},
- '고농축 수액':{cat:'소모품',d:'약효를 진하게 졸인 고농축 수액. 전투 중 「아이템」으로 사용 — HP 70% · SP 30 회복 (턴 소모).',price:300},
+ '고농축 수액':{cat:'소모품',d:'약효를 진하게 졸인 고농축 수액. 전투 중 「아이템」으로 사용 — HP 70% · SP 30% 회복 (턴 소모).',price:300},
  '자수정 원석':{cat:'재료',d:'세공의 「원석 감정」으로 얻는 보랏빛 원석.',price:180},'청옥 원석':{cat:'재료',d:'세공의 「원석 감정」으로 얻는 푸른 원석.',price:200},
  '철 곡괭이':{cat:'도구',d:'채광: 한 번 두드릴 때 피해 2.',price:200},'구리 낚싯대':{cat:'도구',d:'낚시: 초록 구간이 조금 넓어집니다.',price:180},'탐사 지도':{cat:'도구',d:'가지고 있으면 탐사 전리품을 한 번 더 굴려요. 탐사 화면에서 써서 비공개 탐사지를 열 수도 있어요.',price:220}
 };
@@ -1481,13 +1484,15 @@ const ACC_SL=['acc','acc2','acc3'];
 const EQ_GRID={weapon:'무기',head:'머리',body:'몸',acc:'장신구 1',acc2:'장신구 2',acc3:'장신구 3',ring:'결혼반지'};
 const EQ_SLOT={weapon:'무기',head:'머리',body:'몸',acc:'장신구',ring:'결혼반지'};
 const STAT={str:8,agi:6,int:5,vit:7,luk:4}; let STP=6; const STAT0={...STAT}; const STAT_CAP=25;
-const STAT_N={str:['근력','공격력에 영향'],agi:['민첩','쿨타임 감소·회피'],int:['지능','최대 SP·스킬 위력'],vit:['체력','최대 HP·방어력'],luk:['행운','치명타 확률']};
+const STAT_N={str:['근력','검술 주사위'],agi:['민첩','유틸 · 회피 주사위'],int:['지능','마법 · 생명 주사위 · 최대 SP'],vit:['체력','수호 주사위 · 최대 HP · 피해 감소'],luk:['행운','치명타 확률 (1당 1%)']};
 const CAP=40;
 let ciTab='stat',ivCat='전체',ivSel=null,ivSort='기본',ivDir=1;
 function eqBonus(){const b={atk:0,def:0,str:0,agi:0,int:0,vit:0,luk:0,heal:0,grd:0};Object.values(EQ).forEach(n=>{if(n&&ITEM[n])Object.entries(ITEM[n].st||{}).forEach(([k,v])=>b[k]=(b[k]||0)+v)});const F=hwFood();if(F)Object.entries(F.st).forEach(([k,v])=>b[k]=(b[k]||0)+v);return b}
-function derived(){const b=eqBonus(),s=k=>STAT[k]+(b[k]||0);return [
- ['공격력',10+s('str')*2+b.atk],['방어력',Math.round(s('vit')*1.5+b.def)],['최대 HP',80+s('vit')*10],['최대 SP',60+s('int')*6],
- ['치명타',(3+s('luk')*.8).toFixed(1)+'%'],['쿨타임 감소',(s('agi')*.7).toFixed(1)+'%'],['스킬 위력',`+${s('int')*2}%`],['회피율',(s('agi')*.5+s('luk')*.2).toFixed(1)+'%']]}
+/* 전투에 실제로 쓰이는 값만 보여 줌 */
+function derived(){ const B=window.HW_BAL, b=eqBonus(), s=k=>STAT[k]+(b[k]||0), J=window.HW_PX&&window.HW_PX.jobs?window.HW_PX.jobs():{}, r=party[0].role||'딜러', L=k=>SKLV[k]||0, p=v=>`${v>=0?'+':''}${Math.round(v*100)}%`;
+  const d=B.dice({tot:s('agi'),br:4,job:J.c,clv:J.clv,dodge:true}), dg=Math.max(0,Math.min(1,(d.hi-Math.max(10,d.lo)+1)/(d.hi-d.lo+1)));
+  return [['최대 HP',B.hp(s('vit'),r)],['최대 SP',B.sp(s('int'))],['주는 피해',p(B.out(r,L('p_might'))-1)],['타격마다 추가 피해','+'+((b.atk||0)*25).toLocaleString()],
+   ['치명타 확률',Math.round(Math.min(1,B.crit(s('luk'),L('p_luck'),J.c,J.clv))*100)+'%'],['회피 성공률',Math.round(dg*100)+'%'],['받는 피해',p(B.take(r,L('p_iron'),b.grd,J.c)-1)],['맞을 때마다 감소','-'+Math.round(B.flat(s('vit'),b.def))],['회복량',p(B.heal(r,L('p_heal'),b.heal,J.c,J.clv)-1)],['턴마다 SP 회복',Math.round((.1+(r==='서포터'?.05:0)+L('p_breath')*.03)*100)+'%']] }
 function hwChLv(){ const c=document.getElementById('chLv'); if(c&&c.lastChild&&c.lastChild.nodeType===3) c.lastChild.textContent=` · Lv.${party[0].lv||1} · ${party[0].role||'딜러'}` }
 function renderChar(){
   hwChLv();
@@ -1510,7 +1515,7 @@ function renderStat(){
       <div class="rl-acts" style="margin-top:12px"><button class="btn ghost sm" id="stReset">분배 초기화</button><button class="btn solid sm" id="stSave">확정</button></div></div>
     <div><div class="lp-head" style="margin:0 0 6px"><span class="eyebrow">DERIVED</span><span class="mono">장비 포함</span></div>
       <div class="dv">${derived().map(([a,v])=>`<div><small>${a}</small><b>${v}</b></div>`).join('')}</div>
-      <p class="mono" style="color:var(--mid);margin-top:10px">※ 스탯은 다이스 전투의 주사위 범위(1+스탯 ~ 6+스탯)에 반영돼요. 장비를 더해 20을 넘으면 넘은 만큼은 60%만 반영돼요. 기본 스탯은 각각 최대 25.</p></div></div>`;
+      <p class="mono" style="color:var(--mid);margin-top:10px">※ 스탯은 다이스 전투의 주사위 범위(1+스탯 ~ 6+스탯)에 반영돼요. 장비를 더해 20을 넘으면 넘은 만큼은 ${window.HW_BAL.rate}%만 반영돼요. 기본 스탯은 각각 최대 25.</p></div></div>`;
 }
 /* 인벤토리 정렬: 기본(획득 순) · 종류 · 이름 · 수량 · 가격, 오름/내림 전환 */
 const IV_SORTS=['기본','종류','이름','수량','가격'];

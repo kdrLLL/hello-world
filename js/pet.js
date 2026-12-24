@@ -208,7 +208,7 @@ function feed(food){
   try{ API.addItems({[food]:-1}) }catch(e){ return }
   const lv0=lvOf(p), gain=15+Math.floor(Math.random()*16); p.bond=Math.min(999,(p.bond||0)+gain); p.fed={d:kday(),n:n+1}; save(p); W.draft={...W.draft,bond:p.bond,fed:p.fed};
   const lv1=lvOf(p); SFX(lv1>lv0?'levelup':'ok'); say(`${p.nm||'펫'}이(가) ${food}을(를) 맛있게 먹었어요 · 유대 +${gain}${lv1>lv0?` · 유대 Lv.${lv1}!`:''}`);
-  render(); heart();
+  render(); heart(); window.HW_ev&&window.HW_ev('pet_feed',1);
 }
 function heart(){ const f=el().querySelector('.hwpet-fig'); if(!f) return; const h=document.createElement('span'); h.className='hwpet-heart'; h.textContent='♥'; h.style.left=(35+Math.random()*30)+'%'; f.appendChild(h); setTimeout(()=>h.remove(),900) }
 

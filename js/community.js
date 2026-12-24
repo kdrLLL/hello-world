@@ -30,12 +30,12 @@ const say=m=>API.toast(m);
 const save=()=>HW.savePlayer&&setTimeout(()=>HW.savePlayer(),200);
 
 /* ---------------- 상태 (플레이어 저장에 포함) ---------------- */
-const fresh=()=>({v:1,att:{days:[],streak:0,last:null},q:{day:null,d:{},dc:{},week:null,w:{},wc:{}},wb:{part:{},kill:{}}});
+const fresh=()=>({v:1,att:{days:[],streak:0,last:null},q:{day:null,d:{},dc:{},ids:null,sw:0,week:null,w:{},wc:{},wids:null},wb:{part:{},kill:{}}});
 let S=fresh(), ready=false, tab='attend';
 function rollover(){
   const t=today(), w=isoWeek();
-  if(S.q.day!==t){ S.q.day=t; S.q.d={}; S.q.dc={} }
-  if(S.q.week!==w){ S.q.week=w; S.q.w={}; S.q.wc={} }
+  if(S.q.day!==t){ S.q.day=t; S.q.d={}; S.q.dc={}; S.q.ids=null; S.q.sw=0 }
+  if(S.q.week!==w){ S.q.week=w; S.q.w={}; S.q.wc={}; S.q.wids=null }
   if(S.att.last&&S.att.last!==t&&S.att.last!==yesterday()) S.att.streak=0;   /* 하루라도 빠지면 연속 출석 초기화 */
 }
 window.HW_COMM={
@@ -46,38 +46,68 @@ window.HW_COMM={
 };
 
 /* ---------------- 퀘스트 ---------------- */
+/* 하루 5개: 전투 1 · 생활 2 · 제작/거래 1 · 교류/자유 1 (c = 칸)
+   k 세는 행동 · g 목표 · gold/exp/it 보상 · on 로그인 필요 · ok 지금 할 수 있을 때만 나옴 */
 const DAILY=[
-  {id:'d_fish',k:'life_fish',g:3,t:'낚시 3번 하기',gold:150},
-  {id:'d_farm',k:'life_farm',g:2,t:'농사 활동 2번 하기',gold:150},
-  {id:'d_mine',k:'life_mine',g:2,t:'채광 2번 하기',gold:150},
-  {id:'d_expl',k:'life_explore',g:1,t:'탐사 1번 다녀오기',gold:150},
-  {id:'d_make',k:'make',g:2,t:'제작·요리·세공 2번',gold:200},
-  {id:'d_win',k:'battle_win',g:1,t:'협동 전투 1번 승리',gold:300},
-  {id:'d_buy',k:'buy',g:1,t:'상점에서 1번 구매',gold:100},
-  {id:'d_sell',k:'sell',g:1,t:'아이템 1번 판매',gold:100},
-  {id:'d_story',k:'story',g:1,t:'스토리 에피소드 1개 클리어',gold:300},
-  {id:'d_lounge',k:'lounge',g:1,t:'라운지에 한마디 남기기',gold:100,on:true},
-  {id:'d_guest',k:'guest',g:1,t:'다른 캐릭터의 방명록에 글 남기기',gold:150,on:true},
-  {id:'d_heart',k:'heart',g:1,t:'다른 캐릭터에게 하트 보내기',gold:100,on:true},
-  {id:'d_boss',k:'boss',g:1,t:'주간 보스에 1번 도전',gold:200,on:true},
-  {id:'d_gift',k:'gift',g:1,t:'다른 캐릭터에게 선물 보내기',gold:150,on:true},
-  {id:'d_sns',k:'sns_post',g:1,t:'피드에 글 1개 올리기',gold:150,on:true},
-  {id:'d_cmt',k:'sns_cmt',g:2,t:'피드에 댓글 2개 달기',gold:150,on:true},
-  {id:'d_like',k:'sns_like',g:3,t:'피드 글에 좋아요 3번 누르기',gold:100,on:true}
+  {id:'d_win',c:'bt',k:'battle_win',g:1,t:'협동 전투 1번 승리',gold:300,exp:60},
+  {id:'d_win2',c:'bt',k:'battle_win',g:2,t:'협동 전투 2번 승리',gold:400,exp:100,it:{'응급 수액':1}},
+  {id:'d_fight',c:'bt',k:'battle',g:2,t:'승패 상관없이 전투 2번 끝내기',gold:200,exp:60,it:{'응급 수액':1}},
+  {id:'d_crit',c:'bt',k:'crit',g:8,t:'전투에서 치명타 8번',gold:250,exp:60,it:{'각성 수액':1}},
+  {id:'d_ult',c:'bt',k:'ult_use',g:2,t:'궁극기 2번 쓰기',gold:250,exp:60},
+  {id:'d_heal',c:'bt',k:'heal_use',g:3,t:'회복 스킬 3번 쓰기',gold:200,exp:60,it:{'응급 수액':1}},
+  {id:'d_boss',c:'bt',k:'boss',g:1,t:'주간 보스에 1번 도전',gold:250,exp:60,on:true},
+  {id:'d_fish',c:'lf',k:'life_fish',g:3,t:'낚시 3번 하기',gold:150,exp:30},
+  {id:'d_fish2',c:'lf',k:'life_fish',g:6,t:'낚시 6번 하기',gold:250,exp:50},
+  {id:'d_farm',c:'lf',k:'life_farm',g:2,t:'농사 활동 2번 하기',gold:150,exp:30},
+  {id:'d_farm2',c:'lf',k:'life_farm',g:5,t:'농사 활동 5번 하기',gold:250,exp:50,it:{'비료':1}},
+  {id:'d_mine',c:'lf',k:'life_mine',g:2,t:'채광 2번 하기',gold:150,exp:30},
+  {id:'d_mine2',c:'lf',k:'life_mine',g:5,t:'채광 5번 하기',gold:250,exp:50,it:{'은광석':1}},
+  {id:'d_expl',c:'lf',k:'life_explore',g:1,t:'탐사 1번 다녀오기',gold:150,exp:40,it:{'밧줄':1}},
+  {id:'d_life',c:'lf',k:'life',g:6,t:'생활 활동 아무거나 6번',gold:200,exp:50},
+  {id:'d_make',c:'mk',k:'make',g:2,t:'제작·요리·세공 2번',gold:200,exp:40},
+  {id:'d_cook',c:'mk',k:'craft_cook',g:2,t:'요리 2번 만들기',gold:200,exp:40},
+  {id:'d_jewel',c:'mk',k:'craft_jewel',g:1,t:'세공 1번 하기',gold:200,exp:40},
+  {id:'d_buy',c:'mk',k:'buy',g:1,t:'상점에서 1번 구매',gold:100,exp:20},
+  {id:'d_sell',c:'mk',k:'sell',g:1,t:'아이템 1개 판매',gold:100,exp:20},
+  {id:'d_story',c:'fr',k:'story',g:1,t:'스토리 에피소드 1개 클리어',gold:300,exp:60,ok:()=>!!(window.HW_storyLeft&&window.HW_storyLeft())},
+  {id:'d_pet',c:'fr',k:'pet_feed',g:1,t:'펫에게 간식 주기',gold:150,exp:30,ok:()=>!!((window.HW_LOOK&&window.HW_LOOK.get()||{}).pet)},
+  {id:'d_dot',c:'fr',k:'dot_save',g:1,t:'도트 캐릭터 꾸미고 저장하기',gold:100,exp:20},
+  {id:'d_chat',c:'fr',k:'chat',g:2,t:'채팅 2번 하기',gold:100,exp:20,on:true},
+  {id:'d_lounge',c:'fr',k:'lounge',g:1,t:'라운지에 한마디 남기기',gold:100,exp:20,on:true},
+  {id:'d_guest',c:'fr',k:'guest',g:1,t:'다른 캐릭터의 방명록에 글 남기기',gold:150,exp:30,on:true},
+  {id:'d_heart',c:'fr',k:'heart',g:1,t:'다른 캐릭터에게 하트 보내기',gold:100,exp:20,on:true},
+  {id:'d_gift',c:'fr',k:'gift',g:1,t:'다른 캐릭터에게 선물 보내기',gold:150,exp:30,on:true},
+  {id:'d_sns',c:'fr',k:'sns_post',g:1,t:'피드에 글 1개 올리기',gold:150,exp:30,on:true},
+  {id:'d_cmt',c:'fr',k:'sns_cmt',g:2,t:'피드에 댓글 2개 달기',gold:150,exp:30,on:true},
+  {id:'d_like',c:'fr',k:'sns_like',g:3,t:'피드 글에 좋아요 3번 누르기',gold:100,exp:20,on:true},
+  {id:'d_duo',c:'fr',k:'duo',g:1,t:'친구와 「같이 하기」 1번 끝내기',gold:300,exp:60,it:{'고농축 수액':1},on:true},
+  {id:'d_exped',c:'fr',k:'exped',g:1,t:'단체 원정 1번 마치기',gold:300,exp:60,it:{'고농축 수액':1},on:true}
 ];
+const DSLOT=['bt','lf','lf','mk','fr'];
 const WEEKLY=[
-  {id:'w_win',k:'battle_win',g:5,t:'협동 전투 5번 승리',gold:1500},
-  {id:'w_life',k:'life',g:20,t:'생활 활동 20번',gold:1200},
-  {id:'w_att',k:'att',g:5,t:'이번 주 5일 출석',gold:1000},
-  {id:'w_dq',k:'dq',g:10,t:'일일 퀘스트 10개 완료',gold:1500},
-  {id:'w_make',k:'make',g:10,t:'제작·요리·세공 10번',gold:1200},
-  {id:'w_story',k:'story',g:3,t:'스토리 에피소드 3개 클리어',gold:1500},
-  {id:'w_boss',k:'boss',g:3,t:'주간 보스에 3번 도전',gold:1500,on:true}
+  {id:'w_win',k:'battle_win',g:5,t:'협동 전투 5번 승리',gold:1500,exp:200,it:{'고농축 수액':2}},
+  {id:'w_life',k:'life',g:20,t:'생활 활동 20번',gold:1200,exp:150},
+  {id:'w_att',k:'att',g:5,t:'이번 주 5일 출석',gold:1000,exp:150},
+  {id:'w_dq',k:'dq',g:10,t:'일일 퀘스트 10개 완료',gold:1500,exp:200,it:{'별빛 수정':1}},
+  {id:'w_make',k:'make',g:10,t:'제작·요리·세공 10번',gold:1200,exp:150},
+  {id:'w_story',k:'story',g:3,t:'스토리 에피소드 3개 클리어',gold:1500,exp:200,ok:()=>!!(window.HW_storyLeft&&window.HW_storyLeft())},
+  {id:'w_boss',k:'boss',g:3,t:'주간 보스에 3번 도전',gold:1500,exp:200,it:{'고농축 수액':2},on:true}
 ];
-const DALL_GOLD=300;
-const pool=(L)=>L.filter(q=>!q.on||online());
-const todays=()=>seeded(pool(DAILY),'d'+today(),4);
-const weeks=()=>seeded(pool(WEEKLY),'w'+isoWeek(),3);
+const DALL={gold:500,exp:100,it:{'고농축 수액':1}};
+const can=q=>{ if(q.on&&!online()) return false; try{ return !q.ok||q.ok() }catch(e){ return false } };
+/* 그날 · 그 주에 뽑힌 목록은 저장해 두고 끝까지 그대로 씀 (도중에 조건이 바뀌어도 바뀌지 않게) */
+function picked(key,L,make){ let ids=S.q[key]; if(!Array.isArray(ids)||!ids.length){ ids=make(); if(ready) S.q[key]=ids } return ids.map(id=>L.find(q=>q.id===id)).filter(Boolean) }
+const order=()=>seeded(DAILY,'d'+today(),DAILY.length);
+function todays(){ return picked('ids',DAILY,()=>{ const out=[], O=order(); DSLOT.forEach(c=>{ const q=O.find(x=>x.c===c&&can(x)&&!out.some(y=>y.k===x.k)); if(q) out.push(q) }); return out.map(q=>q.id) }) }
+const weeks=()=>picked('wids',WEEKLY,()=>seeded(WEEKLY.filter(q=>!q.on||online()),'w'+isoWeek(),WEEKLY.length).filter(can).slice(0,3).map(q=>q.id));
+/* 하루 한 번, 끝내지 않은 일일 퀘스트 하나를 같은 종류의 다른 것으로 */
+const swapFor=id=>{ const ds=todays(), a=ds.find(q=>q.id===id); return a&&order().find(x=>x.c===a.c&&x.id!==id&&can(x)&&!ds.some(y=>y.k===x.k)) };
+const canSwap=q=>!S.q.sw&&!S.q.dc[q.id]&&qv(q,1)<q.g&&!!swapFor(q.id);
+function swapQuest(id){ rollover(); const q=todays().find(x=>x.id===id); if(!q||!canSwap(q)) return say(S.q.sw?'퀘스트 바꾸기는 하루에 한 번이에요':'지금은 바꿀 수 없어요');
+  const n=swapFor(id); S.q.ids=S.q.ids.map(x=>x===id?n.id:x); S.q.sw=1; say(`퀘스트를 바꿨어요 — ${n.t}`); save(); render(); badge() }
+/* 보상: 글라디 · 경험치 · 아이템 */
+const rwTxt=r=>[r.gold?`${fmt(r.gold)} 글라디`:'',r.exp&&!(window.HW_PX&&window.HW_PX.lv>=30)?`경험치 ${r.exp}`:'',...Object.entries(r.it||{}).map(([k,v])=>`${k} ×${v}`)].filter(Boolean).join(' · ');
+function reward(r,head){ const m=`${head} ${rwTxt(r)}`; if(r.gold) API.addGold(r.gold); if(r.it) API.addItems({...r.it}); say(m); window.SFX&&window.SFX('coin'); if(r.exp) try{ window.HW_PX&&window.HW_PX.gain(r.exp) }catch(e){} }
 const qv=(q,daily)=>Math.min(q.g,(daily?S.q.d:S.q.w)[q.k]||0);
 function claimableCount(){
   if(!ready) return 0; rollover();
@@ -86,7 +116,7 @@ function claimableCount(){
   if(S.att.last!==today()) n++;
   return n;
 }
-function badge(){ const n=claimableCount(); $$('[data-go="plaza"]').forEach(b=>{ if(n) b.dataset.badge=n; else delete b.dataset.badge }) }
+function badge(){ const n=claimableCount(); $$('[data-go="plaza"]').forEach(b=>{ if(n) b.dataset.badge=n; else delete b.dataset.badge }); lobbyQ() }
 
 /* 행동 기록 연결 (achievements.js의 HW_ev 위에 덧붙임) */
 const prevEv=window.HW_ev;
@@ -94,7 +124,7 @@ window.HW_ev=(n,c=1,x={})=>{
   try{ prevEv&&prevEv(n,c,x) }catch(e){}
   if(!ready) return;
   rollover();
-  const ks=[n]; if(/^life_/.test(n)) ks.push('life'); if(/^craft_/.test(n)) ks.push('make');
+  const ks=[n]; if(/^life_/.test(n)) ks.push('life'); if(/^craft_/.test(n)) ks.push('make'); if(n==='battle_win'||n==='battle_lose') ks.push('battle'); if(/^duo_/.test(n)) ks.push('duo');
   ks.forEach(k=>{ S.q.d[k]=(S.q.d[k]||0)+(+c||0); S.q.w[k]=(S.q.w[k]||0)+(+c||0) });
   bossEv(n,x);
   badge(); if(document.body.dataset.screen==='plaza'&&(tab==='quest'||tab==='attend')) render();
@@ -132,24 +162,41 @@ function attendHTML(){
 
 /* ---------------- 퀘스트 화면 ---------------- */
 function questRow(q,daily){ const v=qv(q,daily), ok=v>=q.g, got=(daily?S.q.dc:S.q.wc)[q.id];
-  return `<div class="pl-q ${got?'got':ok?'ok':''}"><div><b>${esc(q.t)}</b><div class="pl-bar"><i style="width:${Math.round(v/q.g*100)}%"></i></div><small class="mono">${v} / ${q.g}</small></div>
-    <span class="tag">${fmt(q.gold)} 글라디</span>${got?'<span class="mono pl-mut">수령 완료</span>':`<button class="btn sm ${ok?'solid':''}" data-plq="${q.id}" data-d="${daily?1:0}" ${ok?'':'disabled'}>${ok?'받기':'진행 중'}</button>`}</div>` }
+  return `<div class="pl-q ${got?'got':ok?'ok':''}"><div><b>${esc(q.t)}</b><div class="pl-bar"><i style="width:${Math.round(v/q.g*100)}%"></i></div><small class="mono">${v} / ${q.g}</small>${daily&&canSwap(q)?` <button class="pl-swap" data-plswap="${q.id}">다른 퀘스트로 바꾸기</button>`:''}</div>
+    <span class="tag">${esc(rwTxt(q))}</span>${got?'<span class="mono pl-mut">수령 완료</span>':`<button class="btn sm ${ok?'solid':''}" data-plq="${q.id}" data-d="${daily?1:0}" ${ok?'':'disabled'}>${ok?'받기':'진행 중'}</button>`}</div>` }
 function questHTML(){
   rollover(); const ds=todays(), ws=weeks(), allDone=ds.every(q=>S.q.dc[q.id]);
   const left=(()=>{ const n=new Date(), e=new Date(n); e.setHours(24,0,0,0); const s=Math.floor((e-n)/1000); return `${Math.floor(s/3600)}시간 ${Math.floor(s%3600/60)}분` })();
   return `<div class="pl-split"><div class="pl-card"><div class="pl-h"><div><small class="eyebrow">DAILY QUEST</small><h3>오늘의 퀘스트</h3></div><small class="mono pl-mut">초기화까지 ${left}</small></div>
       ${ds.map(q=>questRow(q,1)).join('')}
-      <div class="pl-q all ${S.q.dc.all?'got':allDone?'ok':''}"><div><b>오늘의 퀘스트 모두 완료</b><small class="pl-mut">위 퀘스트 보상을 모두 받으면 추가 보상</small></div><span class="tag inv">${fmt(DALL_GOLD)} 글라디</span>${S.q.dc.all?'<span class="mono pl-mut">수령 완료</span>':`<button class="btn sm ${allDone?'solid':''}" data-plqall ${allDone?'':'disabled'}>${allDone?'받기':'진행 중'}</button>`}</div></div>
+      <div class="pl-q all ${S.q.dc.all?'got':allDone?'ok':''}"><div><b>오늘의 퀘스트 모두 완료</b><small class="pl-mut">위 퀘스트 보상을 모두 받으면 추가 보상</small></div><span class="tag inv">${esc(rwTxt(DALL))}</span>${S.q.dc.all?'<span class="mono pl-mut">수령 완료</span>':`<button class="btn sm ${allDone?'solid':''}" data-plqall ${allDone?'':'disabled'}>${allDone?'받기':'진행 중'}</button>`}</div></div>
     <div class="pl-card"><div class="pl-h"><div><small class="eyebrow">WEEKLY QUEST · ${esc(isoWeek())}</small><h3>주간 퀘스트</h3></div><small class="mono pl-mut">월요일 0시 초기화</small></div>
       ${ws.map(q=>questRow(q,0)).join('')}
       ${online()?'':'<p class="pl-mut">로그인하면 라운지·방명록·주간 보스 퀘스트도 나와요.</p>'}</div></div>`;
 }
 function claimQuest(id,daily){
   const q=(daily?DAILY:WEEKLY).find(x=>x.id===id); if(!q) return; const box=daily?S.q.dc:S.q.wc;
-  if(box[id]||qv(q,daily)<q.g) return; box[id]=Date.now(); API.addGold(q.gold);
+  if(box[id]||qv(q,daily)<q.g) return; box[id]=Date.now(); reward(q,'퀘스트 보상');
   if(daily) window.HW_ev('dq',1);
-  say(`퀘스트 보상 ${fmt(q.gold)} 글라디`); window.SFX&&window.SFX('coin'); save(); render(); badge();
+  save(); render(); badge();
 }
+const allReady=()=>!S.q.dc.all&&todays().every(q=>S.q.dc[q.id]);
+function claimAll(){ rollover(); if(!allReady()) return; S.q.dc.all=Date.now(); reward(DALL,'일일 퀘스트 모두 완료!'); save(); render(); badge() }
+
+/* ---------------- 로비의 오늘의 퀘스트 ---------------- */
+const lbMini=matchMedia('(max-width:1240px)');
+function lobbyQ(){
+  const body=$('#lobby .lb-body'); if(!body) return; let el=$('#lbQuest');
+  if(!ready){ if(el) el.hidden=true; return }
+  if(!el){ el=document.createElement('section'); el.id='lbQuest'; el.setAttribute('aria-label','오늘의 퀘스트') }
+  const host=lbMini.matches?$('#lobby .lb-right'):body; if(el.parentElement!==host) host.appendChild(el);
+  const ds=todays(), done=ds.filter(q=>S.q.dc[q.id]).length;
+  const h=`<button class="lq-h" data-lqopen><span>FIG.03</span><b>오늘의 퀘스트</b><span>${done} / ${ds.length}</span></button>
+    ${ds.map(q=>{ const v=qv(q,1), got=S.q.dc[q.id], ok=v>=q.g; return `<div class="lq-r ${got?'got':ok?'ok':''}"><span>${esc(q.t)}</span>${got?'<small>완료</small>':ok?`<button data-plq="${q.id}" data-d="1">받기</button>`:`<small>${v} / ${q.g}</small>`}</div>` }).join('')}
+    <div class="lq-r all ${S.q.dc.all?'got':''}"><span>모두 완료 보너스</span>${S.q.dc.all?'<small>받음</small>':allReady()?'<button data-plqall>받기</button>':`<small>${done} / ${ds.length}</small>`}</div>`;
+  el.hidden=false; if(el._h!==h){ el._h=h; el.innerHTML=h }
+}
+try{ lbMini.addEventListener('change',lobbyQ) }catch(e){}
 
 /* ---------------- 주간 보스 ---------------- */
 let BOSS=null, bossLoading=false, RET=false;
@@ -464,12 +511,14 @@ document.addEventListener('click',async e=>{
   const gf=e.target.closest('[data-plgift]'); if(gf){ giftForm(gf.dataset.plgift,gf.dataset.n); return }
   const gd=e.target.closest('[data-plgdel]'); if(gd){ const uid=$('#hwProf').dataset.uid; const {error}=await HW.sb.from('hw_guestbook').delete().eq('id',gd.dataset.plgdel); if(error) say('삭제 실패: '+error.message); openProfile(uid); return }
   const pr2=e.target.closest('[data-plpplreload]'); if(pr2){ loadPeople(true); return }
-  const b=e.target.closest('[data-pltab],[data-plattend],[data-plq],[data-plqall],[data-plboss],[data-plbr],[data-plreload],[data-pldel],[data-plrk]'); if(!b||!b.closest('#plaza')) return;
+  const b=e.target.closest('[data-pltab],[data-plattend],[data-plq],[data-plqall],[data-plswap],[data-lqopen],[data-plboss],[data-plbr],[data-plreload],[data-pldel],[data-plrk]'); if(!b||!b.closest('#plaza,#lbQuest')) return;
   const d=b.dataset;
   if(d.pltab){ tab=d.pltab; if(tab==='boss') BOSS=null; if(tab==='people') loadPeople(); if(tab==='lounge'&&Array.isArray(LOUNGE)) loadLounge(); if(tab==='rank') RK={}; render(); return }
   if('plattend' in d){ attend(); return }
   if(d.plq){ claimQuest(d.plq,d.d==='1'); return }
-  if('plqall' in d){ if(S.q.dc.all||!todays().every(q=>S.q.dc[q.id])) return; S.q.dc.all=Date.now(); API.addGold(DALL_GOLD); say(`일일 퀘스트 완료 보상 ${fmt(DALL_GOLD)} 글라디`); window.SFX&&window.SFX('coin'); save(); render(); badge(); return }
+  if('plqall' in d){ claimAll(); return }
+  if(d.plswap){ swapQuest(d.plswap); return }
+  if('lqopen' in d){ window.HW_PLAZA.open('quest'); return }
   if('plboss' in d){ startBoss(); return }
   if(d.plbr){ claimBoss(d.plbr); return }
   if('plreload' in d){ BOSS=null; render(); return }

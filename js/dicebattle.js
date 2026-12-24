@@ -345,6 +345,7 @@ async function act(k,itemName){
   await rollAnim(faces,r.lo,r.hi,`${KO[r.st]} ${r.v}`);
   if(!S||!S.active) return;
   const crit=faces.map(f=>f>=r.hi||(s.fx&&s.fx.crit)||Math.random()<BAL.crit(stat('luk'),plv('p_luck'),JOB().c,JOB().clv));
+  if(window.HW_ev){ const cn=s.dmg?crit.filter(Boolean).length:0; if(cn) window.HW_ev('crit',cn); if(s.ult) window.HW_ev('ult_use',1); if(s.heal) window.HW_ev('heal_use',1) }   /* 일일 퀘스트용 */
   const same={}; faces.forEach(f=>same[f]=(same[f]||0)+1);
   const fig=$('.tb-fig.me'); fig&&fig.classList.remove('lunge'); void (fig&&fig.offsetWidth); fig&&fig.classList.add('lunge');
   let dealt=0;

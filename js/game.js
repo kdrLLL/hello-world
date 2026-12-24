@@ -2772,6 +2772,7 @@ function rdEnd(){
 window.HW_storyWin=()=>{ if(!STORY_FIGHT) return false; const id=STORY_FIGHT; go('story'); setTimeout(()=>stPlay(id,'post'),60); return true };
 window.HW_storyLose=()=>{ if(!STORY_FIGHT) return false; go('story'); toast('패배했습니다. 준비를 마치고 다시 출격하세요.'); return true };
 window.HW_storyLeave=()=>{ if(STORY_FIGHT){ STORY_FIGHT=null; if(stPrevCo!=null){coSel=stPrevCo;stPrevCo=null} } };
+window.HW_storyLeft=()=>{ try{ return !!stCur() }catch(e){ return false } };
 function renderStLobby(){
   const c=stCur(), ch=STORY.find(x=>x.id===(c?.ch||stLastCh()))||STORY[0]; if(!ch) return;
   const t=$('.lb-title'); if(t) t.innerHTML=`<small>CHAPTER ${pad(ch.id)}</small>${(s=>{const i=s.indexOf(' '); return i<0?`<span class="lb-t1">${s}</span>`:`<span class="lb-t1">${s.slice(0,i)}</span><br>${s.slice(i+1)}`})(esc(ch.t))}`;

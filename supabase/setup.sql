@@ -1951,6 +1951,53 @@ revoke execute on function public.hw_divorce(uuid, text, text), public.hw_wed_pl
 grant execute on function public.hw_divorce(uuid, text, text), public.hw_wed_plan(uuid, timestamptz, text), public.hw_rel_request(uuid, text, text), public.hw_rel_answer(uuid, boolean), public.hw_friend_del(uuid) to authenticated;
 
 -- =====================================================
+-- 27) 단체 원정 — 안 나갔는데 "이미 다른 원정에 참여 중"이라고 나오던 문제
+--     끝난 지 하루가 지난 원정도 보상을 받을 때까지 목록에 보이고, 하루 넘게 출발하지 않은 모집은 자동 해산
+--     (표 · 권한 · 기존 기록은 그대로 · 여러 번 실행해도 괜찮음)
+-- =====================================================
+create or replace function public.hw_exped_list() returns json language sql stable security definer set search_path = public as $$
+  select coalesce(json_agg(r order by r.mine desc, r.id desc), '[]'::json) from (
+    select e.id, e.zone, e.mins, coalesce(e.eff_mins, e.mins) as eff, e.state, e.ends_at, e.trap_at, e.rescued_by, (e.host = auth.uid()) as host,
+      exists (select 1 from public.hw_exped_mem m where m.exped_id = e.id and m.user_id = auth.uid()) as mine,
+      (e.trap_uid = auth.uid()) as trapped_me,
+      (select m.nick from public.hw_exped_mem m where m.exped_id = e.id and m.user_id = e.trap_uid) as trap_nick,
+      (select min(m.cut) from public.hw_exped_mem m where m.exped_id = e.id) as cut,
+      (select json_agg(json_build_object('nick', m.nick, 'job', m.job, 'me', m.user_id = auth.uid(), 'claimed', m.claimed, 'cut', m.cut) order by m.joined_at)
+         from public.hw_exped_mem m where m.exped_id = e.id) as mem
+    from public.hw_exped e
+    where (e.state = 'run' or e.created_at > now() - interval '1 day')   /* 끝난 원정은 며칠이 지나도 보상을 받을 때까지 보임 */
+      and (exists (select 1 from public.hw_exped_mem m where m.exped_id = e.id and m.user_id = auth.uid() and not m.claimed)
+           or (e.state = 'open' and e.created_at > now() - interval '3 hours'))
+    order by exists (select 1 from public.hw_exped_mem m where m.exped_id = e.id and m.user_id = auth.uid() and not m.claimed) desc, e.id desc
+    limit 30) r;
+$$;
+create or replace function public.hw_exped_create(p_zone text, p_mins integer, p_job text) returns json language plpgsql volatile security definer set search_path = public as $$
+declare i bigint; nk text;
+begin
+  if not public.hw_is_user() or not public.hw_can_play() or public.hw_banned() then return json_build_object('ok', false, 'reason', 'login'); end if;
+  delete from public.hw_exped where state = 'open' and created_at <= now() - interval '1 day';   /* 하루 넘게 출발하지 않은 모집은 해산 */
+  if exists (select 1 from public.hw_exped_mem where user_id = auth.uid() and not claimed) then return json_build_object('ok', false, 'reason', 'busy'); end if;
+  select nick into nk from public.hw_profiles where user_id = auth.uid();
+  insert into public.hw_exped (host, zone, mins) values (auth.uid(), left(coalesce(p_zone, '원정'), 30), greatest(10, least(coalesce(p_mins, 30), 120))) returning id into i;
+  insert into public.hw_exped_mem (exped_id, user_id, nick, job) values (i, auth.uid(), nk, left(coalesce(p_job, ''), 12));
+  return json_build_object('ok', true, 'id', i);
+end; $$;
+create or replace function public.hw_exped_join(p_id bigint, p_job text) returns json language plpgsql volatile security definer set search_path = public as $$
+declare e public.hw_exped; n integer; nk text;
+begin
+  if not public.hw_is_user() or not public.hw_can_play() or public.hw_banned() then return json_build_object('ok', false, 'reason', 'login'); end if;
+  delete from public.hw_exped where state = 'open' and created_at <= now() - interval '1 day';   /* 하루 넘게 출발하지 않은 모집은 해산 */
+  select * into e from public.hw_exped where id = p_id for update;
+  if e.id is null or e.state <> 'open' then return json_build_object('ok', false, 'reason', 'gone'); end if;
+  if exists (select 1 from public.hw_exped_mem where user_id = auth.uid() and not claimed) then return json_build_object('ok', false, 'reason', 'busy'); end if;
+  select count(*) into n from public.hw_exped_mem where exped_id = p_id;
+  if n >= 4 then return json_build_object('ok', false, 'reason', 'full'); end if;
+  select nick into nk from public.hw_profiles where user_id = auth.uid();
+  insert into public.hw_exped_mem (exped_id, user_id, nick, job) values (p_id, auth.uid(), nk, left(coalesce(p_job, ''), 12));
+  return json_build_object('ok', true);
+end; $$;
+
+-- =====================================================
 -- 6) 관리자 등록 — Authentication → Users → [Add user] 로 계정을 만든 뒤,
 --    아래 이메일을 그 계정 이메일로 바꿔서 이 한 줄만 다시 실행하세요.
 -- =====================================================

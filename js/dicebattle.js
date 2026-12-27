@@ -551,7 +551,7 @@ function impact(U){
   const host=$('#hwTB'); if(!host) return;
   const R=host.getBoundingClientRect(), cv=document.createElement('canvas'); cv.className='tbu-cv'; cv.width=R.width; cv.height=R.height; host.appendChild(cv);
   const x=cv.getContext('2d');
-  const tg=U.tgt==='party'?$('#tbParty'):$('#tbBossFig'); const T=tg?tg.getBoundingClientRect():R;
+  const tg=U.tgt==='party'?$(mobi()?'#tbPad':'#tbParty'):$('#tbBossFig'); const T=tg?tg.getBoundingClientRect():R;
   const cx=T.left-R.left+T.width/2, cy=T.top-R.top+T.height/2;
   host.classList.remove('tb-shake'); void host.offsetWidth; host.classList.add('tb-shake');
   const P=[]; const N=U.fx==='leaf'?90:140;
@@ -582,8 +582,38 @@ const logMin=()=>{ try{ return localStorage.getItem('hw-tblog-min')==='1' }catch
 function toggleLog(){ const m=!logMin(); try{ localStorage.setItem('hw-tblog-min',m?'1':'0') }catch(e){} const sd=$('#tbSide'); if(!sd) return; sd.classList.toggle('min',m); const b=sd.querySelector('[data-tblog]'); b.setAttribute('aria-expanded',String(!m)); b.querySelector('span').textContent=m?'펼치기 ▴':'접기 ▾'; placeSide(); const L=$('#tbLog'); if(L) L.scrollTop=L.scrollHeight }
 const POSK='hw-tblog-pos';
 const savedPos=()=>{ try{ const v=JSON.parse(localStorage.getItem(POSK)||'null'); return v&&isFinite(v.x)&&isFinite(v.y)?v:null }catch(e){ return null } };
+/* ---------------- 휴대폰 전투 화면 (v32) ----------------
+   위: 보스 정보 · 다음 공격 / 가운데: 보스 그림 · 주사위 / 아래: 파티 · 내 HP·SP · 스킬 버튼판 · 굴리기 버튼
+   전투 기록은 「기록」을 눌러야 열리고, 채팅창은 전투 중에 숨김 (PC 화면은 그대로) */
+const mq=matchMedia('(max-width:820px),(max-height:500px) and (pointer:coarse)');
+const mobi=()=>mq.matches;
+function setMobi(){ const el=$('#hwTB'); if(!el) return; const m=mobi(); el.classList.toggle('tbm',m); if(!m) el.classList.remove('log-on'); if(S) render() }
+try{ mq.addEventListener('change',setMobi) }catch(e){}
+const why2=(k,s)=>{ if(k==='item') return Object.keys(POTIONS).some(n=>API.invCount(n)>0)?'':'없음'; if(s.ult) return S.me.ult>=100?'':`${Math.floor(S.me.ult)}%`; if((S.me.cd[k]||0)>0) return `${S.me.cd[k]}턴 뒤`; return S.me.sp<(s.sp||0)?`SP ${s.sp} 부족`:'' };
+const POTI='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3H15M10 3V7L6 9V20H18V9L14 7V3M9 14H15M12 11V17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>';
+function mCard(u,me){ const A=me?{name:CTX.name,look:CTX.look,hp:S.me.hp,mhp:S.me.mhp,down:S.me.down,img:window.HW_CHARIMG}:S.ally[u]||{}, p=Math.max(0,Math.min(100,A.hp/A.mhp*100))||0;
+  const tg=(isAlly(S.sel)||S.itemOpen)&&((S.target||meId())===u||(S.target==='*'&&isAllOk(S.sel)&&alive(u)));
+  return `<button type="button" class="tb-fig tbm-p ${me?'me':''} ${S.cur===u?'turn':''} ${A.down?'down':''} ${tg?'tgt':''}" data-u="${esc(u)}" aria-label="${esc(A.name||'')} HP ${fmt(A.hp)}"><i class="tbm-av">${IMG_OK(A.img)?`<img src="${A.img}" alt="">`:avatar(A.look,u)}</i><span><b>${esc(A.name||'')}</b><small>${A.down?'전투 불능':fmt(A.hp)}</small><em class="${p<35?'low':''}"><u style="width:${p}%"></u></em></span></button>` }
+function mPad(){
+  const me=meId(), ids=S.coop?S.order:[me], my=S.cur===me&&!S.busy&&!S.me.down&&S.active, M=S.me;
+  const pc=(a,b)=>Math.max(0,Math.min(100,a/b*100))||0, bar=(n,a,b,c)=>`<div class="tbm-bar ${c}"><b>${n}</b><i><u style="width:${pc(a,b)}%"></u></i><span>${fmt(a)}${c==='ult'?'%':` / ${fmt(b)}`}</span></div>`;
+  let main='', info='', go='';
+  if(my&&S.itemOpen){
+    main=`<div class="tbm-items">${Object.entries(POTIONS).map(([n,P])=>{ const c=API.invCount(n); return `<button type="button" data-tbitem="${esc(n)}" ${c>0?'':'disabled'}><b>${esc(n)}</b><span>${esc(P.d)}</span><em>×${c}</em></button>` }).join('')}</div>`;
+    info=S.coop?tgtChips():'쓸 수액을 누르면 바로 써요 · 턴 소모'; go='<button type="button" class="tbm-go back" data-tbcancel>스킬로 돌아가기</button>';
+  } else {
+    main=`<div class="tbm-grid">${[...CTX.loadout,'dodge','item'].map(k=>{ const s=skDef(k); if(!s) return ''; const w=why2(k,s), cnt=k==='item'?Object.keys(POTIONS).reduce((a,n)=>a+(API.invCount(n)||0),0):0;
+      return `<button type="button" class="tbm-s ${S.sel===k?'on':''} ${w?'dis':''} ${s.ult?'ult':''} ${my?'':'wait'}" data-tbsk="${k}" aria-pressed="${S.sel===k}">${k==='item'?POTI:(API.skIcon?API.skIcon(k):'')}<b>${esc(s.n)}</b><small>${w||(k==='item'?`${cnt}개`:s.ult?'준비 완료':s.sp?`SP ${s.sp}`:'SP 0')}</small></button>` }).join('')}</div>`;
+    const s=my&&S.sel?skDef(S.sel):null;
+    if(s){ const q=range(S.sel), dice=!!(s.dmg||s.heal||s.k==='dodge'||s.k==='breath'); info=isAlly(s.k)&&S.coop?tgtChips():esc(tbDesc(s).split(' · ').slice(1).join(' · '));
+      go=`<button type="button" class="tbm-go" data-tbroll>${dice?`주사위 굴리기 <em>${q.lo}~${q.hi}${s.hits>1?` ×${s.hits}`:''}</em>`:'사용하기'}</button>` }
+    else { const w=S.cur==='boss'?'보스의 턴':S.cur&&S.cur!==me?`${nameOf(S.cur)}님의 턴`:M.down?'전투 불능 — 동료를 응원해 주세요':'';
+      info=my?'스킬을 고르면 설명이 여기에 나와요':''; go=`<button type="button" class="tbm-go" disabled>${esc(my?'스킬을 골라 주세요':w||'진행 중…')}</button>` } }
+  return `${S.coop?`<div class="tbm-team">${ids.map(u=>mCard(u,u===me)).join('')}</div>`:''}<div class="tbm-me">${S.coop?'':mCard(me,true)}<div>${bar('HP',M.hp,M.mhp,'hp')}${bar('SP',M.sp,M.msp,'sp')}${bar('궁극기',Math.floor(M.ult),100,'ult')}</div></div>${main}<div class="tbm-info" aria-live="polite">${info}</div>${go}`;
+}
 function placeSide(){
   const host=$('#hwTB'), sd=$('#tbSide'); if(!host||!sd) return;
+  if(mobi()){ sd.style.cssText=''; sd.classList.remove('moved','compact'); const t=$('#tbTele'), h=host.querySelector('.tb-bhead'), e=t&&!t.hidden?t:h; if(e) host.style.setProperty('--tbt',Math.round(e.getBoundingClientRect().bottom-host.getBoundingClientRect().top+8)+'px'); return }
   const P=savedPos();
   if(P){ const H=host.getBoundingClientRect(), w=Math.min(innerWidth<=820?H.width-16:420,H.width-16), x=Math.max(8,Math.min(H.width-w-8,P.x*H.width)), y=Math.max(8,Math.min(H.height-60,P.y*H.height));
     sd.style.cssText=`left:${Math.round(x)}px;right:auto;top:${Math.round(y)}px;bottom:auto;transform:none;width:${Math.round(w)}px;max-height:${Math.round(Math.max(120,Math.min(H.height*.5,H.height-y-8)))}px`; sd.classList.add('moved'); return }
@@ -624,13 +654,13 @@ document.addEventListener('dblclick',e=>{ if(!e.target.closest('.tb-side-tg')) r
 document.addEventListener('click',e=>{ const t=e.target.closest('[data-tblog]'); if(!t) return; if(window.__tbDragged&&Date.now()-window.__tbDragged<300) return; toggleLog() });
 function build(){
   let el=$('#hwTB'); if(el) el.remove();
-  el=document.createElement('div'); el.id='hwTB'; el.className='tb'; el.setAttribute('role','region'); el.setAttribute('aria-label','턴제 다이스 전투');
+  el=document.createElement('div'); el.id='hwTB'; el.className='tb'+(mobi()?' tbm':''); el.setAttribute('role','region'); el.setAttribute('aria-label','턴제 다이스 전투');
   const bg=window.HW_BATTLEBG?window.HW_BATTLEBG(S.co):'';
   const cr=window.HW_CREATURE?window.HW_CREATURE(S.co):'';
   el.innerHTML=`<div class="tb-bg"></div><div class="tb-shade"></div>
     <div class="tb-hit"><div><small>HIT</small><b id="tbHit">0</b></div><div><small>TOTAL</small><b id="tbTotal">0</b></div></div>
     <div class="tb-banner" id="tbBanner"><small>BATTLE</small><b>${esc(CTX.coop.n)}</b></div>
-    <div class="tb-tr"><span class="tb-round" id="tbRound">ROUND 1</span><button class="tb-btn" data-tbpause aria-label="일시정지">II</button></div>
+    <div class="tb-tr"><span class="tb-round" id="tbRound">ROUND 1</span><button class="tb-btn" data-tbpause aria-label="일시정지">II</button><button type="button" class="tb-btn tbm-lb" data-tbmlog>기록</button></div>
     <div class="tb-field">
       <div class="tb-party" id="tbParty"></div>
       <div class="tb-mid"><div class="tb-dice" id="tbDice" aria-live="polite"></div><div class="tb-sel" id="tbSel"></div></div>
@@ -638,7 +668,7 @@ function build(){
         <div class="tb-tele" id="tbTele" hidden></div>
         <div class="tb-bossfig" id="tbBossFig" data-u="boss"><span class="tb-target" aria-hidden="true"></span></div></div>
     </div>
-    <div class="tb-side ${logMin()?'min':''}" id="tbSide"><button type="button" class="tb-side-tg" data-tblog aria-expanded="${!logMin()}"><b>전투 기록</b><span>${logMin()?'펼치기 ▴':'접기 ▾'}</span></button><div class="tb-order" id="tbOrder"></div><div class="tb-dmg" id="tbDmg"></div><div class="tb-log" id="tbLog" aria-live="polite"></div></div><div class="tb-bottom"><div class="tb-cards" id="tbCards"></div></div>`;
+    <div class="tbm-pad" id="tbPad"></div><div class="tb-side ${logMin()?'min':''}" id="tbSide"><div class="tbm-lh"><b>전투 기록</b><button type="button" data-tbmlog>닫기</button></div><button type="button" class="tb-side-tg" data-tblog aria-expanded="${!logMin()}"><b>전투 기록</b><span>${logMin()?'펼치기 ▴':'접기 ▾'}</span></button><div class="tb-order" id="tbOrder"></div><div class="tb-dmg" id="tbDmg"></div><div class="tb-log" id="tbLog" aria-live="polite"></div></div><div class="tb-bottom"><div class="tb-cards" id="tbCards"></div></div>`;
   ($('#battle')||document.body).appendChild(el); document.body.classList.add('hw-tb-on');
   const C9=CTX.coop||{}; el.querySelector('.tb-bg').classList.add('c'+(S.co===5&&window.HW_DAILY?window.HW_DAILY.base:(C9.base!=null?C9.base:C9.art!=null?C9.art:S.co)));
   if(C9.extreme) el.querySelector('.tb-bg').classList.add('cx'); if(C9.event==='xmas') el.querySelector('.tb-bg').classList.add('cxm');
@@ -740,11 +770,12 @@ function render(){
   $('#tbRound').textContent=`ROUND ${S.round}${S.co===5&&S.mod?` · ${MODS[S.mod].n}`:''}`;
   const pct=S.boss/S.bossMax*100;
   $('#tbBossBar').style.width=pct+'%'; $('#tbBossTxt').textContent=`HP ${fmt(S.boss)} / ${fmt(S.bossMax)} · ${Math.ceil(pct)}%`;
-  $('#tbPhase').textContent=pct>50?'PHASE 1':pct>25?'PHASE 2 · 분노':'PHASE 3 · 격노';
+  const mb=mobi(); $('#tbPhase').textContent=(pct>50?'PHASE 1':pct>25?'PHASE 2 · 분노':'PHASE 3 · 격노')+(mb?` · ${S.round}라운드${S.co===5&&S.mod?` · ${MODS[S.mod].n}`:''}`:'');
   const ids=S.coop?S.order:[me];
-  $('#tbParty').innerHTML=ids.map((u,i)=>`<div class="tb-slot s${i}">${fig(u,u===me)}</div>`).join('');
-  $('#tbCards').innerHTML=ids.map(u=>card(u,u===me)).join('');
-  $('#tbSel').innerHTML=selPanel();
+  $('#tbParty').innerHTML=mb?'':ids.map((u,i)=>`<div class="tb-slot s${i}">${fig(u,u===me)}</div>`).join('');
+  $('#tbCards').innerHTML=mb?'':ids.map(u=>card(u,u===me)).join('');
+  $('#tbSel').innerHTML=mb?'':selPanel();
+  $('#tbPad').innerHTML=mb?mPad():''; el.classList.toggle('picking',!!(S.sel||S.itemOpen));
   $('#tbOrder').innerHTML=`<small>TURN ORDER</small>${ids.map(u=>`<span class="${S.cur===u?'on':''} ${alive(u)?'':'ko'}">${esc(nameOf(u))}</span>`).join('')}<span class="boss ${S.cur==='boss'?'on':''}">보스</span>`;
   $('#tbBossFig').classList.toggle('turn',S.cur==='boss');
   { const D=$('#tbDmg'); if(D){ const rows=ids.map(u=>({u,n:nameOf(u),d:S.dmgBy[u]||0})).sort((a,b)=>b.d-a.d), tot=rows.reduce((x,y)=>x+y.d,0)||1;
@@ -760,6 +791,7 @@ document.addEventListener('click',e=>{
   const sk=e.target.closest('[data-tbsk]'); if(sk){ select(sk.dataset.tbsk); return }
   const tg=e.target.closest('[data-tbtgt]'); if(tg){ S.target=tg.dataset.tbtgt; render(); return }
   const fg=e.target.closest('.tb-fig[data-u]'); if(fg&&S.coop&&(isAlly(S.sel)||S.itemOpen)&&alive(fg.dataset.u)){ S.target=fg.dataset.u; render(); return }
+  if(e.target.closest('[data-tbmlog]')){ const h=$('#hwTB'); h.classList.toggle('log-on'); const L=$('#tbLog'); if(L) L.scrollTop=L.scrollHeight; return }
   if(e.target.closest('[data-tbroll]')){ if(S.sel) act(S.sel); return }
   const it=e.target.closest('[data-tbitem]'); if(it){ act('item',it.dataset.tbitem); return }
   if(e.target.closest('[data-tbcancel]')){ S.sel=null; S.itemOpen=false; render(); return }

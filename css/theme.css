@@ -256,6 +256,13 @@ html.th-xmas .tb-side-tg b::after{color:rgba(241,234,219,.6)}
 html.th-xmas .jw-prog em{background:var(--blue,#ae2128)}
 html.th-xmas .dh.me span{background:var(--blue,#ae2128)}
 html.th-xmas .wed-cap{background:#5a181b}
+html.th-xmas .tb.tbm .tb-dice em{background:rgba(26,13,11,.75)}
+html.th-xmas .tb.tbm .tbm-pad{background:rgba(26,13,11,.9)}
+html.th-xmas .tbm-pad .tbm-s.on{color:#170c09}
+html.th-xmas .tbm-pad .tbm-go:not(:disabled):not(.back){background:#ae2128}
+html.th-xmas .tbm-pad .tbm-go:disabled{color:#f5f2eb}
+html.th-xmas .tb.tbm.log-on .tb-side{background:#22110e}
+html.th-xmas .tbm-lh button{color:#6a1418}
 
 /* ---------------------------------------------------------------
    2부 — 손으로 만든 크리스마스 테마
@@ -776,6 +783,24 @@ html.th-dark .dc-o canvas{background:#242017}
 html.th-dark .wed-cap{border-left:5px solid #7a6e46}
 html.th-dark .wed-msgs p{background:#131418}
 html.th-dark .wed-flash{background:#131418}
+html.th-dark .tb.tbm .tb-bhead .mono{text-shadow:0 0 3px rgba(158,158,158,.8)}
+html.th-dark .tb .tb-fig.tbm-p{background:rgba(19,20,24,.07);border:2px solid rgba(51,51,51,.2)}
+html.th-dark .tb .tb-fig.tbm-p.turn{border-color:#7a6e46}
+html.th-dark .tbm-p em{background:rgba(19,20,24,.2)}
+html.th-dark .tbm-p em u{background:#36554e}
+html.th-dark .tbm-p em.low u{background:#4d3731}
+html.th-dark .tbm-bar i{background:rgba(19,20,24,.2)}
+html.th-dark .tbm-bar u{background:#36554e}
+html.th-dark .tbm-bar.ult u{background:#585037}
+html.th-dark .tbm-pad .tbm-s{border:2px solid #45786d;background:rgba(19,20,24,.07)}
+html.th-dark .tbm-pad .tbm-s.ult{border-color:#7a6e46}
+html.th-dark .tbm-pad .tbm-s.on{background:#36554e;color:#dee6eb;border-color:#333333}
+html.th-dark .tbm-pad .tbm-items button{border:2px solid #45786d;background:rgba(19,20,24,.07)}
+html.th-dark .tbm-pad .tbm-info .tb-tgt button{color:#e2e2e2}
+html.th-dark .tbm-pad .tbm-go:disabled{background:rgba(19,20,24,.14)}
+html.th-dark .tbm-pad .tbm-go.back{border:2px solid rgba(51,51,51,.5)}
+html.th-dark .tb.tbm.log-on .tb-side{border-top:2px solid #7a6e46}
+html.th-dark .tbm-lh button{background:#131418;color:#8495f6}
 
 /* ---------------------------------------------------------------
    다크 모드 — 손으로 정한 색 (짙은 남색 바탕 · 밝은 회청색 글자 · 밝은 울트라마린 포인트)
@@ -1036,6 +1061,13 @@ html.th-soft .tb-side-tg b::after{color:rgba(228,229,232,.6)}
 html.th-soft .jw-prog em{background:var(--blue,#777986)}
 html.th-soft .dh.me span{background:var(--blue,#777986)}
 html.th-soft .wed-cap{background:#424349}
+html.th-soft .tb.tbm .tb-dice em{background:rgba(16,17,18,.75)}
+html.th-soft .tb.tbm .tbm-pad{background:rgba(16,17,18,.9)}
+html.th-soft .tbm-pad .tbm-s.on{color:#0f1010}
+html.th-soft .tbm-pad .tbm-go:not(:disabled):not(.back){background:#777986}
+html.th-soft .tbm-pad .tbm-go:disabled{color:#eff0f1}
+html.th-soft .tb.tbm.log-on .tb-side{background:#161618}
+html.th-soft .tbm-lh button{color:#484a52}
 html.th-soft{--blue:#55585f;--blue2:#34363b;--sky:#dcdddf;--glow:rgba(85,88,95,.3)}
 /* 그림(사진 · 자동 그림 배경)도 살짝 채도를 낮춤 — 사용자가 올린 캐릭터 이미지는 그대로 */
 html.th-soft .ph:not(.pimg):not(:has(img)),html.th-soft #title .frame,html.th-soft .lb-sky,html.th-soft .tb-bg{filter:saturate(.12)}

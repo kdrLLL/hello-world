@@ -388,7 +388,7 @@ document.addEventListener('click',e=>{ const b=e.target.closest('[data-maint]');
 /* =====================================================
    게임 스크립트 로드
 ===================================================== */
-const HW_VER='12271013';   /* 새 버전을 올리면 이 값이 바뀌어 브라우저가 예전 파일을 쓰지 않음 */
+const HW_VER='12290921';   /* 새 버전을 올리면 이 값이 바뀌어 브라우저가 예전 파일을 쓰지 않음 */
 function loadScript(src){ return new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=src+(src.includes('?')?'&':'?')+'v='+HW_VER; s.onload=res; s.onerror=()=>rej(new Error(src+' 로드 실패')); document.body.appendChild(s) }) }
 function loadCss(href){ if($(`link[href="${href}"]`)) return; const l=document.createElement('link'); l.rel='stylesheet'; l.href=href; document.head.appendChild(l) }
 /* 새 버전 알림 — 3분마다(그리고 탭으로 돌아올 때) index.html을 다시 받아 hw-core.js?v= 버전이 바뀌었으면 새로고침 안내를 띄움 */
@@ -421,11 +421,13 @@ function updWatch(){
   let c='base';
   try{ const st=JSON.parse(localStorage.getItem('hw_theme_v1')||'{}'), t=st.theme||'auto';
     const k=new Date(Date.now()+9*3600e3), m=k.getUTCMonth()+1, d=k.getUTCDate();
-    c=t!=='auto'?t:(m===12||(m===1&&d<=6))?'xmas':(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'base') }catch(e){}
+    c=t!=='auto'?t:m===12?'xmas':(m===1&&d<=17)?'ny':(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'base') }catch(e){}
   document.documentElement.classList.toggle('th-xmas',c==='xmas');
   document.documentElement.classList.toggle('th-dark',c==='dark');
   document.documentElement.classList.toggle('th-soft',c==='soft');
+  document.documentElement.classList.toggle('th-ny',c==='ny');
   loadCss('css/theme.css?v='+HW_VER);
+  if(c==='ny') loadCss('css/theme-ny.css?v='+HW_VER);     /* 신년 테마는 쓸 때만 불러옴 */
   loadScript('js/theme.js').catch(e=>console.warn('[HW] 테마 스크립트 로드 실패',e));
 })();
 
@@ -848,6 +850,7 @@ async function boot(){
     await loadScript('js/friends.js').catch(e=>console.warn('[HW] 친구 스크립트 로드 실패',e));
     await loadScript('js/coopnet.js').catch(e=>console.warn('[HW] 협동 전투 연결 스크립트 로드 실패',e));
     await loadScript('js/cooking.js').catch(e=>console.warn('[HW] 요리 미니게임 로드 실패',e));
+    await loadScript('js/tteokguk.js').catch(e=>console.warn('[HW] 떡국 미니게임 로드 실패',e));
     await loadScript('js/tradenet.js').catch(e=>console.warn('[HW] 거래 스크립트 로드 실패',e));
     await loadScript('js/yachtnet.js').catch(e=>console.warn('[HW] 요트 스크립트 로드 실패',e));
     await loadScript('js/jewelcraft.js').catch(e=>console.warn('[HW] 세공 미니게임 로드 실패',e));
@@ -860,6 +863,7 @@ async function boot(){
     await loadScript('js/noticepop.js').catch(e=>console.warn('[HW] 공지 알림 스크립트 로드 실패',e));
     await loadScript('js/invpick.js').catch(e=>console.warn('[HW] 작은 인벤토리 창 로드 실패',e));
     await loadScript('js/xmasev.js').catch(e=>console.warn('[HW] 크리스마스 이벤트 로드 실패',e));
+    await loadScript('js/newyearev.js').catch(e=>console.warn('[HW] 신년 이벤트 로드 실패',e));
     await loadScript('js/expedition.js').catch(e=>console.warn('[HW] 원정 · 구조 · 누적 데미지 로드 실패',e));
     await loadScript('js/pet.js').catch(e=>console.warn('[HW] 펫 스크립트 로드 실패',e));
     await loadScript('js/cohab.js').catch(e=>console.warn('[HW] 동거 스크립트 로드 실패',e));

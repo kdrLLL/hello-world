@@ -7,6 +7,7 @@
       여러 개를 한 번에 만들면 개수 × 75% 만큼 경험치
    · 재료는 시작할 때 가방에서 빠지고, 도중에 「그만두기」하면 돌려받음
    · 「빨리 완성」: 미니게임 없이 보통 품질로 바로 완성 · 마우스를 못 쓰면 Space로 한 번씩 (보통 정확도)
+   · 떡국은 전용 미니게임(js/tteokguk.js · HW_TTEOK)으로 진행 — 재료 차감 · 등급 · 보상은 여기와 같음
    의존: js/game.js(HW_API: addItems · cookExp · cookDone · qExp · getState · toast)
 ===================================================== */
 (()=>{
@@ -38,11 +39,14 @@ function begin(){
   if(!C||C.phase!=='qty') return; const q=Math.max(1,Math.min(C.max,C.qty));
   if(maxQty(C.rec)<q) return API.toast('재료가 부족해요');
   C.qty=q; const neg={}; Object.entries(C.rec.req).forEach(([k,v])=>neg[k]=-v*q); API.addItems(neg);   /* 재료는 먼저 빼 둠 */
-  C.paid=true; C.phase=C.chops.length?'chop':'heat';
+  C.paid=true;
+  if(C.rec.name==='떡국'&&window.HW_TTEOK){ C.phase='tteok'; C.tks=0; render(); const me=C;
+    window.HW_TTEOK.start($('#ckTk'),{step:i=>{ if(C!==me) return; C.tks=i; document.querySelectorAll('#hwCook .hwck-steps li').forEach((l,j)=>l.className=j<i?'done':j===i?'on':'') },done:r=>{ if(C!==me) return; C.tk=r; finish(false) }}); return }
+  C.phase=C.chops.length?'chop':'heat';
   if(C.phase==='chop') startChop(); else startHeat();
 }
 function close(refund){
-  cancelAnimationFrame(raf);
+  cancelAnimationFrame(raf); window.HW_TTEOK&&window.HW_TTEOK.stop();
   if(refund&&C&&!C.done&&C.paid){ const back={}; Object.entries(C.rec.req).forEach(([k,v])=>back[k]=v*(C.qty||1)); API.addItems(back) }
   C=null; const el=$('#hwCook'); if(el){ el.hidden=true; el.innerHTML='' }
 }
@@ -106,7 +110,8 @@ function fire(){
 /* ---- 완성 ---- */
 function finish(quick){
   const chopAvg=C.res.length?C.res.reduce((a,b)=>a+b,0)/C.res.length:1;
-  const score=quick?.6:(C.res.length?chopAvg*.55+C.heatQ*.45:C.heatQ);
+  window.HW_TTEOK&&window.HW_TTEOK.stop();
+  const score=quick?.6:C.tk?C.tk.score:(C.res.length?chopAvg*.55+C.heatQ*.45:C.heatQ);
   const g=quick?'ok':score>=.9?'perfect':score>=.7?'good':score>=.45?'ok':'fail';
   const name=C.rec.name, q=C.qty||1; let n=g==='fail'?Math.floor(q/2):q, bonus=0; if(g==='perfect') for(let i=0;i<q;i++) if(Math.random()<.3) bonus++; n+=bonus; C.bonus=bonus;
   if(n) API.addItems({[name]:n});
@@ -133,7 +138,8 @@ const POT=on=>`<svg class="hwck-pot" viewBox="0 0 200 130" aria-hidden="true"><r
 function render(){
   const el=$('#hwCook'); if(!el||!C) return;
   const R=C.rec, steps=[...C.chops.map(k=>`${VERB[k]||'썰기'} · ${k}`),C.wood?'장작 불 조절':'불 조절'];
-  const curStep=C.phase==='chop'?C.ci:C.phase==='heat'?C.chops.length:steps.length;
+  if(C.phase==='tteok'||C.tk) steps.splice(0,steps.length,...window.HW_TTEOK.STEPS);
+  const curStep=C.phase==='tteok'?C.tks:C.phase==='chop'?C.ci:C.phase==='heat'?C.chops.length:steps.length;
   let body='';
   if(C.phase==='qty'){
     body=`<div class="hwck-stage"><small class="eyebrow">몇 개 만들까요? · 최대 ${C.max}개</small><h3>${esc(R.name)} ×${C.qty}</h3>
@@ -141,6 +147,8 @@ function render(){
       <div class="hwck-qty"><button class="btn" data-ckq="-1" ${C.qty<=1?'disabled':''}>−</button><b class="mono">${C.qty}</b><button class="btn" data-ckq="1" ${C.qty>=C.max?'disabled':''}>+</button><button class="btn ghost" data-ckq="max">최대</button></div>
       <p class="hwck-tip">요리는 한 번만 하고, 나온 품질이 모두에 적용돼요. 실패하면 절반만 나와요.</p>
       <button class="btn solid hwck-act" data-ckstart>요리 시작 (Space)</button></div>`;
+  }else if(C.phase==='tteok'){
+    body='<div id="ckTk"></div>';
   }else if(C.phase==='chop'){
     const k=C.chops[Math.min(C.ci,C.chops.length-1)];
     body=`<div class="hwck-stage"><small class="eyebrow">STEP ${Math.min(C.ci,C.chops.length-1)+1} · ${esc(VERB[k]||'썰기')}</small><h3>${esc(k)} <em class="mono" id="ckN">${C.cuts.length}/${CUTS}</em></h3>
@@ -155,7 +163,7 @@ function render(){
   }else{
     const r=C.result, [gt,gd]=GRADE[r.g];
     body=`<div class="hwck-stage hwck-done ${r.g}"><small class="eyebrow">RESULT · 정확도 ${r.score}%</small><h3>${esc(R.name)} — ${gt}</h3>
-      <div class="hwck-heatrow">${POT(false)}<div><p>${r.n?`<b>${esc(R.name)} ×${r.n}</b>을(를) 가방에 넣었어요${C.bonus?` (보너스 +${C.bonus}!)`:''}${r.g==='fail'?' — 실패해서 절반만':''}`:esc(gd)}</p>${C.heatTxt?`<p class="hwck-tip">${esc(C.heatTxt)}</p>`:''}</div></div>
+      ${C.tk?`${window.HW_TTEOK.bowl(C.tk.put,{label:'완성한 떡국'})}<ul class="tk-parts">${C.tk.parts.map(([n,v])=>`<li><span>${n}</span><b class="mono">${v}%</b></li>`).join('')}</ul>${r.g==='fail'?'':`<p class="tk-wish">「${esc(C.tk.wish)}」</p>`}`:''}<div class="${C.tk?'tk-got':'hwck-heatrow'}">${C.tk?'':POT(false)}<div><p>${r.n?`<b>${esc(R.name)} ×${r.n}</b>을(를) 가방에 넣었어요${C.bonus?` (보너스 +${C.bonus}!)`:''}${r.g==='fail'?' — 실패해서 절반만':''}`:esc(gd)}</p>${C.heatTxt?`<p class="hwck-tip">${esc(C.heatTxt)}</p>`:''}</div></div>
       <button class="btn solid hwck-act" data-ckclose>확인</button></div>`;
   }
   el.innerHTML=`<div class="hwck-card"><div class="hwck-h"><div><small class="mono">COOKING · ${'★'.repeat(R.tier)}</small><h2>${esc(R.name)}</h2></div>${C.phase==='done'?'':'<button class="icon-btn" data-ckquit aria-label="그만두기">✕</button>'}</div>
@@ -181,8 +189,11 @@ document.addEventListener('pointercancel',e=>strokeEnd(e));
 document.addEventListener('keydown',e=>{
   if(!C) return;
   if(e.key===' '||e.key==='Enter'){ e.preventDefault(); e.stopPropagation(); if(e.repeat) return;
+    if(C.phase==='tteok'){ if(e.key===' ') window.HW_TTEOK.press(); return }
     if(C.phase==='qty') begin(); else if(C.phase==='chop'&&!C.between) cut(C.guides.find(g=>!g.done),.6); else if(C.phase==='heat') fire(); else if(C.phase==='done') close(false); return }
+  if(C.phase==='tteok'&&/^[1-4]$/.test(e.key)&&!e.repeat){ e.preventDefault(); e.stopPropagation(); window.HW_TTEOK.digit(+e.key-1); return }
   if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); if(C.phase==='done'||C.phase==='qty') close(false); else { close(true); API.toast('요리를 그만두고 재료를 돌려받았어요') } }
 },true);
+document.addEventListener('keyup',e=>{ if(C&&e.key===' ') window.HW_TTEOK&&window.HW_TTEOK.release() },true);
 window.HW_COOKCRAFT={open,get state(){return C}};
 })();

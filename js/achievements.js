@@ -86,6 +86,8 @@ const ACH=[
 
   {id:'xm_boss',cat:'battle',name:'눈보라를 가르다',d:'크리스마스 보스 「노엘」 처치 (2026 크리스마스 한정)',g:1,p:st('xmas_boss'),pts:20,gold:1000,title:'눈보라를 가른 자',hidden:true},
   {id:'xm_santa',cat:'me',name:'비밀 산타',d:'비밀 산타 편지 3통 보내기 (2026 크리스마스 한정)',g:3,p:st('xmas_santa'),pts:20,gold:800,title:'비밀 산타',hidden:true},
+  {id:'ny_boss',cat:'battle',name:'신발은 못 준다',d:'신년 보스 「야광귀」 처치 (2027 신년 한정)',g:1,p:st('ny_boss'),pts:20,gold:1000,title:'신발 지킴이',hidden:true},
+  {id:'ny_mo',cat:'me',name:'모 나왔다!',d:'윷점에서 윷이나 모 나오기 (2027 신년 한정)',g:1,p:st('ny_mo'),pts:20,gold:800,title:'윷판의 주인',hidden:true},
   {id:'ex_eden',cat:'battle',name:'원초를 넘어서',d:'극한 레이드 「원초의 백화 에덴」 처치',g:1,p:st('extreme_win'),pts:80,gold:8000,title:'원초를 넘어선 자',hidden:true},
   {id:'legend',cat:'start',name:'HELLO WORLD의 전설',d:'업적 30개 달성',g:30,p:c=>c.doneCount,pts:100,gold:10000,title:'HELLO WORLD의 전설',hidden:true}
 ];

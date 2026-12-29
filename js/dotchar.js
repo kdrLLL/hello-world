@@ -18,6 +18,9 @@ const POSE=[['stand','서기'],['walk','걷기'],['sit','앉기'],['wave','인�
 /* 부위 칸: [부위, 이름, 색들, 그림에서 보여 줄 범위(x,y,한 변)] */
 const CATS=[['skin','피부',['skin'],[8,14,48]],['bang','앞머리',['hair'],[8,12,48]],['side','옆머리',['hair'],[6,16,52]],['back','뒷머리',['hairb'],[0,4,72]],['brow','눈썹',['hair'],[14,32,36]],['eye','눈',['eyec'],[14,34,36]],['mouth','입',[],[20,40,24]],['face','볼 · 점',[],[14,34,36]],['glass','안경',[],[10,24,44]],['hat','모자 · 장식',['hc','c2'],[0,0,64]],
   ['top','상의',['c1','c2'],[8,50,48]],['legs','하의',['c3'],[12,62,40]],['shoe','신발',['c4','c2'],[16,70,32]],['cape','망토 · 등',['cc'],[0,32,64]],['hand','소품',['hc','c2'],[0,0,92]]];
+/* 설빔처럼 상점에서 사는 파츠: 가지고 있거나 이벤트 중일 때만 목록에 보임 (안 샀으면 잠금) */
+const lockOf=(k,v)=>{ const n=D.LOCK&&D.LOCK[k]&&D.LOCK[k][v]; return n&&!(API.invCount&&API.invCount(n)>0)?n:'' };
+const optsOf=k=>D.PARTS[k].o.filter(([v])=>!lockOf(k,v)||(window.HW_NYEV&&window.HW_NYEV.active())||(E.L&&E.L[k]===v));
 const catOf=k=>CATS.find(c=>c[0]===k)||CATS[0];
 /* 고르는 파츠만 보이게 — 나머지는 맨 캐릭터 */
 function iso(k,v){ const L=E.L, plain='#e6dccb', b={...D.BLANK,skin:L.skin,hair:L.hair,hairb:L.hairb,eyec:L.eyec,hc:L.hc,cc:L.cc,c1:plain,c2:plain,c3:'#cfc3b0',c4:'#b9ab96',eye:'none',mouth:'none',brow:'none'};
@@ -53,14 +56,14 @@ function paint(){
   const C=catOf(E.part), pt=$('#dcPt'), px=pt.scrollLeft, old=$('#dcOpts .dc-os'), keep=old&&old.dataset.k===E.part?old.scrollTop:0;
   pt.innerHTML=CATS.map(([k,n])=>`<button class="${k===E.part?'on':''}" aria-pressed="${k===E.part}" data-dcpt="${k}"><canvas data-k="${k}" data-val="${E.L[k]}"></canvas>${n}</button>`).join(''); pt.scrollLeft=px;
   const cols=C[2].map(k=>`<h3>${D.COLS[k].n}</h3><div class="dc-sw">${k==='hairb'?`<button class="dc-same ${E.L.hairb?'':'on'}" aria-pressed="${!E.L.hairb}" data-dccol="hairb" data-v="">앞머리와 같게</button>`:''}${D.COLS[k].l.map(c=>`<button style="--c:${c}" class="${E.L[k]===c?'on':''}" aria-pressed="${E.L[k]===c}" data-dccol="${k}" data-v="${c}" aria-label="${D.COLS[k].n} ${c}"></button>`).join('')}<label class="${!E.L[k]||D.COLS[k].l.includes(E.L[k])?'':'on'}">직접 고르기<input type="color" data-dcpick="${k}" value="${E.L[k]||E.L.hair}"></label></div>`).join('');
-  $('#dcOpts').innerHTML=cols+(C[0]==='skin'?'':`<h3>${C[1]}</h3><div class="dc-os" data-k="${C[0]}">${D.PARTS[C[0]].o.map(([v,n])=>`<button class="dc-o ${E.L[C[0]]===v?'on':''}" aria-pressed="${E.L[C[0]]===v}" data-dcpart="${C[0]}" data-v="${v}"><canvas data-k="${C[0]}" data-val="${v}"></canvas><span>${n}</span></button>`).join('')}</div>`);
+  $('#dcOpts').innerHTML=cols+(C[0]==='skin'?'':`<h3>${C[1]}</h3><div class="dc-os" data-k="${C[0]}">${optsOf(C[0]).map(([v,n])=>`<button class="dc-o ${lockOf(C[0],v)?'lk':''} ${E.L[C[0]]===v?'on':''}" aria-pressed="${E.L[C[0]]===v}" data-dcpart="${C[0]}" data-v="${v}"><canvas data-k="${C[0]}" data-val="${v}"></canvas><span>${lockOf(C[0],v)?'설날 상점':n}</span></button>`).join('')}</div>`);
   const os=$('#dcOpts .dc-os'); if(os) os.scrollTop=keep;
   $('[data-dc=undo]').disabled=!E.U.length; $('[data-dc=redo]').disabled=!E.R.length;
   thumbs(); big();
 }
 const thumbs=()=>document.querySelectorAll('#dcBox canvas[data-k]').forEach(c=>crop(c,c.dataset.k,c.dataset.val));
 const any=(l,x)=>{ const q=l.filter(v=>v!==x); return q[Math.floor(Math.random()*q.length)] };
-function rndPart(){ const C=catOf(E.part), o={...E.L}; if(D.PARTS[C[0]]) o[C[0]]=any(D.PARTS[C[0]].o.map(x=>x[0]),o[C[0]]); C[2].forEach(k=>o[k]=any(D.COLS[k].l,o[k])); change(o) }
+function rndPart(){ const C=catOf(E.part), o={...E.L}; if(D.PARTS[C[0]]) o[C[0]]=any(D.PARTS[C[0]].o.map(x=>x[0]).filter(v=>!lockOf(C[0],v)),o[C[0]]); C[2].forEach(k=>o[k]=any(D.COLS[k].l,o[k])); change(o) }
 function png(){ const c=document.createElement('canvas'), n=12; D.draw(tmp,E.L,{pose:E.pose}); c.width=D.W*n; c.height=D.H*n; const g=c.getContext('2d'); g.imageSmoothingEnabled=false; g.drawImage(tmp,0,0,c.width,c.height);
   c.toBlob(b=>{ if(!b) return say('이미지를 만들지 못했어요'); const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='hello-world-character.png'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); say('캐릭터 이미지를 받았어요 (배경 투명)') }) }
 const big=()=>{ const c=$('#dcBig'); c&&E.L&&D.draw(c,E.L,{pose:E.pose,f:E.f,scale:5}) };
@@ -138,6 +141,7 @@ document.addEventListener('click',e=>{
   if(d.dctab){ E.tab=d.dctab; paint(); if(E.tab==='emb'&&window.renderCustom) window.renderCustom(); return }
   if(d.dcpose){ E.pose=d.dcpose; paint(); return }
   if(d.dcpt){ E.part=d.dcpt; paint(); const q=$(`[data-dcpt="${E.part}"]`), w=$('#dcPt'); w.scrollLeft=q.offsetLeft-w.offsetLeft-(w.clientWidth-q.offsetWidth)/2; return }
+  if(d.dcpart&&lockOf(d.dcpart,d.v)) return say(`「${lockOf(d.dcpart,d.v)}」 — 신년 이벤트의 설날 상점에서 엽전으로 살 수 있어요`);
   if(d.dcpart||d.dccol){ const y=$('#custom')&&$('#custom').scrollTop, Y=scrollY; change({...E.L,[d.dcpart||d.dccol]:d.v}); $('#custom').scrollTop=y; if(scrollY!==Y) scrollTo(0,Y); return }
   if(d.dc==='rnd'){ change(D.random()); return }
   if(d.dc==='rnd1'){ rndPart(); return }

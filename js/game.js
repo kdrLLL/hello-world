@@ -84,6 +84,8 @@ COOP.push({n:'거울 쌍두룡 「디오스」',type:'듀오 레이드',lv:16,si
 COOP.push({n:'눈보라 순록왕 「노엘」',type:'크리스마스 보스',lv:12,size:'1~4인',min:1,diff:'★★★',hp:300,art:3,tint:-15,sat:.5,atk:1,event:'xmas',from:'2026-12-01',until:'2026-12-31'});
 /* 레비아탄 1인 전투 — 혼자서만 (감금 · 행동 불능 없음 · 목록 순서가 저장과 연결돼 있어 맨 뒤에 추가) */
 COOP.push({n:'레비아탄의 그림자 · 단독전',type:'단독 레이드',lv:30,size:'1인 전용',min:1,max:1,diff:'★★★★★★',hp:560,atk:1.35,extreme:true,solo:true,minLv:20});
+/* 신년 보스 — 항상 COOP 맨 뒤에 추가 (번호로 저장되는 곳이 있어 순서를 바꾸지 않음) */
+COOP.push({n:'신발 도둑 「야광귀」',type:'신년 보스',lv:15,size:'1~4인',min:1,diff:'★★★☆',hp:330,art:3,atk:1.2,event:'newyear',from:'2027-01-01',until:'2027-01-17',pats:['nysteal','nymask','nyfire','nyomen','slam','charge']});
 const hwKday=()=>{ const k=new Date(Date.now()+9*3600e3); return k.toISOString().slice(0,10) };
 const hwEvOn=c=>!c||!c.event||((!c.from||hwKday()>=c.from)&&(!c.until||hwKday()<=c.until));
 const hwCoHidden=i=>{ const c=COOP[i]; if(!c) return true; if(c.story) return !(window.HW&&window.HW.isAdmin); return !hwEvOn(c) };
@@ -500,7 +502,7 @@ function hwCraftExp(v){ ACTS.craft.exp+=v; levelCheck('craft'); window.HW_PX&&wi
 /* 요리 효과: 먹으면 일정 시간 능력치가 오름 (한 번에 한 가지 · 새로 먹으면 바뀜) — LGS.food에 저장돼 새로고침해도 유지 */
 function hwFood(){ const f=LGS.food, it=f&&ITEM[f.n]; return it&&it.buff&&f.until>Date.now()?{n:f.n,st:it.buff.st,until:f.until}:null }
 const hwBuffTxt=st=>Object.entries(st).map(([k,v])=>`${HW_SN[k]} +${v}`).join(' · ');
-function hwFoodHTML(){ const F=hwFood(); return F?`<p class="hw-food"><b>${esc(F.n)}</b> 효과 중 — ${hwBuffTxt(F.st)} <span class="mono">${Math.max(1,Math.ceil((F.until-Date.now())/60000))}분 남음</span></p>`:'' }
+function hwFoodHTML(){ const F=hwFood(), Y=hwYut(); return (F?`<p class="hw-food"><b>${esc(F.n)}</b> 효과 중 — ${hwBuffTxt(F.st)} <span class="mono">${Math.max(1,Math.ceil((F.until-Date.now())/60000))}분 남음</span></p>`:'')+(Y?`<p class="hw-food"><b>윷점 「${esc(Y.n)}」</b> — ${hwBuffTxt(Y.st)} <span class="mono">오늘 밤 12시까지</span></p>`:'') }
 function hwTaste(n,who){
   const it=ITEM[n]; if(!it||!it.eat) return; const b0=st; st=Math.min(100,st+it.eat);
   if(it.buff){ LGS.food={n,until:Date.now()+it.buff.m*60000}; lgSave() }
@@ -1343,7 +1345,7 @@ function jobSkPanel(){
 }
 /* 스킬 창의 주사위 줄: 전투와 같은 식 (능력치 20 초과분 · 직업 · 마력 순환 포함) */
 function hwDice(k,st,br,jsk){ const J=window.HW_PX&&window.HW_PX.jobs?window.HW_PX.jobs():{}, tot=(STAT[st]||0)+(eqBonus()[st]||0), r=window.HW_BAL.dice({tot,br,jsk,job:J.c,clv:J.clv,arc:SKLV.p_arcane||0});
-  return `${STAT_N[st][0]} ${tot} → <b>${r.lo} ~ ${r.hi}</b>${tot>20?` <small>(20 초과분 ${window.HW_BAL.rate}% 반영)</small>`:''}${r.b?` <small>(직업 · 패시브 +${r.b})</small>`:''}` }
+  return `${STAT_N[st][0]} ${tot} → <b>${r.lo} ~ ${r.hi}</b>${tot>20?` <small>(20 초과분 ${(window.HW_BAL||{rate:80}).rate}% 반영)</small>`:''}${r.b?` <small>(직업 · 패시브 +${r.b})</small>`:''}` }
 const PV_NX={p_might:L=>`주는 피해 +${L*5}%`,p_luck:L=>`치명타 확률 +${L*3}%`,p_arcane:L=>`마법 주사위 +${L}`,p_iron:L=>`받는 피해 -${Math.min(40,L*4)}%`,p_heal:L=>`회복량 · 수액 +${L*8}%`,p_breath:L=>`턴마다 SP 회복 +${L*3}%p`,p_start:L=>`전투 시작 궁극기 게이지 ${L*10}%`};
 function renderSkillWin(){ setTimeout(jobSkPanel,0);
   $('#skCats').innerHTML='';
@@ -1401,9 +1403,9 @@ function hitBoss(d,ally,remote){
   if(!remote) d=d*100/Math.max(100,(COOP[coSel]||{}).hp||100);   /* 보스 체력이 클수록 한 번에 깎이는 비율이 줄어듦 */
   if(!remote&&window.HW_COOPNET) window.HW_COOPNET.dmg(d);
   boss=Math.max(0,boss-d); updateBars();
-  if(boss<=0){ stopBattle(); window.HW_COOPNET&&window.HW_COOPNET.won(remote); const L19=hwRollLoot(coSel); window.HW_API.addItems(L19.items); window.HW_API.addGold(L19.gold); window.HW_ev&&window.HW_ev('battle_win',1,{co:coSel,solo:!party.some(p=>p&&!p.me),t:bTime}); if(COOP[coSel]&&COOP[coSel].event) window.HW_ev&&window.HW_ev('xmas_boss',1); if(COOP[coSel]&&COOP[coSel].extreme) window.HW_ev&&window.HW_ev('extreme_win',1);
+  if(boss<=0){ stopBattle(); window.HW_COOPNET&&window.HW_COOPNET.won(remote); const L19=hwRollLoot(coSel), FLED=!!window.HW_FLED; if(FLED){ L19.fled=true; L19.gold=Math.round(L19.gold/2); Object.keys(L19.items).forEach(k=>{ L19.items[k]=Math.floor(L19.items[k]/2); if(!L19.items[k]) delete L19.items[k] }) } window.HW_API.addItems(L19.items); window.HW_API.addGold(L19.gold); if(!FLED) window.HW_ev&&window.HW_ev('battle_win',1,{co:coSel,solo:!party.some(p=>p&&!p.me),t:bTime}); if(!FLED&&COOP[coSel]&&COOP[coSel].event) window.HW_ev&&window.HW_ev(COOP[coSel].event==='newyear'?'ny_boss':'xmas_boss',1); if(COOP[coSel]&&COOP[coSel].extreme) window.HW_ev&&window.HW_ev('extreme_win',1);
     addChat({ch:'party',w:(party.find(p=>p&&!p.me)?.name||'SYSTEM'),t:'수고하셨습니다!'});
-    hwShowLoot(coSel,L19,window.HW_PX?window.HW_PX.battleExp(coSel):0,$('#bTimer').firstChild.textContent,()=>window.HW_storyWin&&window.HW_storyWin()||go('coop')) }
+    hwShowLoot(coSel,L19,FLED?0:window.HW_PX?window.HW_PX.battleExp(coSel):0,$('#bTimer').firstChild.textContent,()=>window.HW_storyWin&&window.HW_storyWin()||go('coop')) }
 }
 
 /* ======================= CHARACTER INFO: 스탯 · 인벤토리 · 캐릭터 이미지 ======================= */
@@ -1487,9 +1489,11 @@ const STAT={str:8,agi:6,int:5,vit:7,luk:4}; let STP=6; const STAT0={...STAT}; co
 const STAT_N={str:['근력','검술 주사위'],agi:['민첩','유틸 · 회피 주사위'],int:['지능','마법 · 생명 주사위 · 최대 SP'],vit:['체력','수호 주사위 · 최대 HP · 피해 감소'],luk:['행운','치명타 확률 (1당 1%)']};
 const CAP=40;
 let ciTab='stat',ivCat='전체',ivSel=null,ivSort='기본',ivDir=1;
-function eqBonus(){const b={atk:0,def:0,str:0,agi:0,int:0,vit:0,luk:0,heal:0,grd:0};Object.values(EQ).forEach(n=>{if(n&&ITEM[n])Object.entries(ITEM[n].st||{}).forEach(([k,v])=>b[k]=(b[k]||0)+v)});const F=hwFood();if(F)Object.entries(F.st).forEach(([k,v])=>b[k]=(b[k]||0)+v);return b}
+/* 오늘의 윷점 (js/newyearev.js) — 요리 효과와 따로 더해짐 */
+const hwYut=()=>{ try{ return window.HW_NYEV?window.HW_NYEV.yut():null }catch(e){ return null } };
+function eqBonus(){const b={atk:0,def:0,str:0,agi:0,int:0,vit:0,luk:0,heal:0,grd:0};Object.values(EQ).forEach(n=>{if(n&&ITEM[n])Object.entries(ITEM[n].st||{}).forEach(([k,v])=>b[k]=(b[k]||0)+v)});const F=hwFood();if(F)Object.entries(F.st).forEach(([k,v])=>b[k]=(b[k]||0)+v);const Y=hwYut();if(Y)Object.entries(Y.st).forEach(([k,v])=>b[k]=(b[k]||0)+v);return b}
 /* 전투에 실제로 쓰이는 값만 보여 줌 */
-function derived(){ const B=window.HW_BAL, b=eqBonus(), s=k=>STAT[k]+(b[k]||0), J=window.HW_PX&&window.HW_PX.jobs?window.HW_PX.jobs():{}, r=party[0].role||'딜러', L=k=>SKLV[k]||0, p=v=>`${v>=0?'+':''}${Math.round(v*100)}%`;
+function derived(){ const B=window.HW_BAL; if(!B) return []; const b=eqBonus(), s=k=>STAT[k]+(b[k]||0), J=window.HW_PX&&window.HW_PX.jobs?window.HW_PX.jobs():{}, r=party[0].role||'딜러', L=k=>SKLV[k]||0, p=v=>`${v>=0?'+':''}${Math.round(v*100)}%`;
   const d=B.dice({tot:s('agi'),br:4,job:J.c,clv:J.clv,dodge:true}), dg=Math.max(0,Math.min(1,(d.hi-Math.max(10,d.lo)+1)/(d.hi-d.lo+1)));
   return [['최대 HP',B.hp(s('vit'),r)],['최대 SP',B.sp(s('int'))],['주는 피해',p(B.out(r,L('p_might'))-1)],['타격마다 추가 피해','+'+((b.atk||0)*25).toLocaleString()],
    ['치명타 확률',Math.round(Math.min(1,B.crit(s('luk'),L('p_luck'),J.c,J.clv))*100)+'%'],['회피 성공률',Math.round(dg*100)+'%'],['받는 피해',p(B.take(r,L('p_iron'),b.grd,J.c)-1)],['맞을 때마다 감소','-'+Math.round(B.flat(s('vit'),b.def))],['회복량',p(B.heal(r,L('p_heal'),b.heal,J.c,J.clv)-1)],['턴마다 SP 회복',Math.round((.1+(r==='서포터'?.05:0)+L('p_breath')*.03)*100)+'%']] }
@@ -1515,7 +1519,7 @@ function renderStat(){
       <div class="rl-acts" style="margin-top:12px"><button class="btn ghost sm" id="stReset">분배 초기화</button><button class="btn solid sm" id="stSave">확정</button></div></div>
     <div><div class="lp-head" style="margin:0 0 6px"><span class="eyebrow">DERIVED</span><span class="mono">장비 포함</span></div>
       <div class="dv">${derived().map(([a,v])=>`<div><small>${a}</small><b>${v}</b></div>`).join('')}</div>
-      <p class="mono" style="color:var(--mid);margin-top:10px">※ 스탯은 다이스 전투의 주사위 범위(1+스탯 ~ 6+스탯)에 반영돼요. 장비를 더해 20을 넘으면 넘은 만큼은 ${window.HW_BAL.rate}%만 반영돼요. 기본 스탯은 각각 최대 25.</p></div></div>`;
+      <p class="mono" style="color:var(--mid);margin-top:10px">※ 스탯은 다이스 전투의 주사위 범위(1+스탯 ~ 6+스탯)에 반영돼요. 장비를 더해 20을 넘으면 넘은 만큼은 ${(window.HW_BAL||{rate:80}).rate}%만 반영돼요. 기본 스탯은 각각 최대 25.</p></div></div>`;
 }
 /* 인벤토리 정렬: 기본(획득 순) · 종류 · 이름 · 수량 · 가격, 오름/내림 전환 */
 const IV_SORTS=['기본','종류','이름','수량','가격'];
@@ -3348,7 +3352,7 @@ window.HW_API={
   renderParty:()=>{ try{ renderParty() }catch(e){} try{ renderPartyView() }catch(e){} },
   setCharImg:u=>{ CHARIMG=u||null; window.HW_CHARIMG=CHARIMG; try{ if(u) localStorage.setItem('hw-charimg',u) }catch(e){} try{ renderCiSlot() }catch(e){} window.HW_refreshArt&&window.HW_refreshArt() },
   setMyRole:r=>{ if(!['탱커','딜러','서포터'].includes(r)) return; party[0].role=r; hwChLv(); try{ renderLobbyParty() }catch(e){} try{ if(document.getElementById('coop').classList.contains('on')) renderCoop() }catch(e){} },
-  tbCtx:()=>({co:coSel,coop:COOP[coSel],loadout:[...LOADOUT],db:SKILL_DB,dodge:DODGE,sklv:{...SKLV},tree:TREE,stat:{...STAT},eq:eqBonus(),food:hwFood(),name:(party[0].name||'').replace(/ \(나\)$/,''),role:party[0].role,lv:window.HW_PX?window.HW_PX.lv:party[0].lv,look:window.HW_LOOK&&window.HW_LOOK.get?window.HW_LOOK.get():null,party:party.slice(1).filter(Boolean)}),
+  tbCtx:()=>({co:coSel,coop:COOP[coSel],loadout:[...LOADOUT],db:SKILL_DB,dodge:DODGE,sklv:{...SKLV},tree:TREE,stat:{...STAT},eq:eqBonus(),food:hwFood(),yut:hwYut(),name:(party[0].name||'').replace(/ \(나\)$/,''),role:party[0].role,lv:window.HW_PX?window.HW_PX.lv:party[0].lv,look:window.HW_LOOK&&window.HW_LOOK.get?window.HW_LOOK.get():null,party:party.slice(1).filter(Boolean)}),
   tbWin:()=>{ inBattle=true; boss=.5; hitBoss(1,false,true) },
   tbLose:()=>{ inBattle=true; hp=1; hurt(5) },
   skIcon:k=>skIcon(k),
@@ -3437,6 +3441,34 @@ Object.assign(SPR,{
    +Q(8,9,7,6,'#2c7a47')+Q(8,9,7,1,'#3f9a5c')+Q(11,9,1,6,'#c0392b')+Q(8,11,7,1,'#c0392b')+Q(10,7,2,2,'#c0392b')+Q(12,7,2,2,'#c0392b')
    +Q(4,1,6,6,'#f4f6fb')+Q(4,1,6,1,'#ffffff')+Q(6,1,2,6,'#4a7bd0')+Q(4,3,6,1,'#4a7bd0')+Q(0,15,16,1,'rgba(0,0,0,.25)')
 });
+Object.assign(FURN,{'설날 병풍':{w:3,h:3,n:0,kind:'wall',stand:true},'청사초롱':{w:1,h:2,n:0,kind:'wall'},'복조리':{w:1,h:1,n:0,kind:'wall'}});
+Object.assign(SPR,{
+ /* 네 폭 병풍: 해 · 산 · 매화 · 달 */
+ '설날 병풍':()=>{ const O='#3a1f1a',F='#8f2f2a',P='#f3e6c4',I='#2f4a5a',I2='#4a6a7a',G='#4a7a5a',R='#d8404a',Y='#e6b33c'; let s='';
+   for(let i=0;i<4;i++){ const x=i*12, y=8+(i%2?1:0); s+=Q(x,y,12,39-(i%2),O)+Q(x+1,y+1,10,37-(i%2),F)+Q(x+2,y+3,8,26,P)+Q(x+2,y+31,8,5,I)+Q(x+3,y+33,6,1,Y)+Q(x+1,y+1,1,36,'#b8483e') }
+   return s+Q(5,13,3,3,R)+Q(4,14,5,1,R)+Q(3,26,4,2,I2)+Q(5,24,3,4,I2)+Q(2,28,8,5,G)+Q(2,31,8,2,I2)+Q(3,20,3,1,'#c9b890')
+   +Q(16,20,4,3,I)+Q(17,17,2,3,I)+Q(17,16,2,1,'#ffffff')+Q(15,23,6,4,I)+Q(14,27,8,3,I2)+Q(14,31,8,2,G)+Q(15,29,5,1,'#ffffff')+Q(19,13,2,1,O)+Q(16,14,2,1,O)
+   +Q(28,14,1,19,O)+Q(29,20,3,1,O)+Q(31,17,1,3,O)+Q(26,24,2,1,O)+Q(26,21,1,3,O)+Q(27,12,3,3,R)+Q(28,13,1,1,Y)+Q(31,15,2,2,R)+Q(26,19,2,2,R)+Q(30,22,3,3,R)+Q(31,23,1,1,Y)+Q(27,28,2,2,R)
+   +Q(41,13,4,4,Y)+Q(40,14,6,2,Y)+Q(40,20,1,13,O)+Q(38,19,5,2,G)+Q(41,23,5,2,G)+Q(38,26,3,2,G)+Q(43,28,2,1,'#ffffff')+Q(43,29,1,3,R)+Q(42,28,1,2,'#ffffff')+Q(38,32,8,1,G)+Q(0,47,48,1,'rgba(0,0,0,.25)') },
+ '청사초롱':()=>{ const O='#2a1d1a',R='#d8404a',B='#3a62b8',Y='#ffd24a'; return Q(7,0,2,4,O)+Q(4,3,8,1,O)+Q(3,4,10,2,Y)+Q(3,4,10,1,'#fff0b8')
+   +Q(2,6,12,7,R)+Q(3,6,2,7,'#ee6a6a')+Q(2,13,12,7,B)+Q(3,13,2,7,'#6a8fe0')+Q(6,9,4,7,'#ffe9a0')+Q(7,10,2,5,'#ffffff')+Q(3,20,10,2,Y)+Q(3,21,10,1,'#b8862c')
+   +Q(7,22,2,2,O)+Q(6,24,4,2,R)+Q(6,26,1,4,R)+Q(8,26,1,5,'#ee6a6a')+Q(9,26,1,4,R) },
+ '복조리':()=>{ const D='#a87a3c',L='#e8c98a',M='#c9a05a',R='#d8404a',B='#3a62b8'; return Q(7,0,2,6,D)+Q(7,0,1,6,L)+Q(5,5,6,1,D)+Q(4,6,8,2,M)+Q(3,8,10,3,M)+Q(4,11,8,2,M)+Q(6,13,4,1,D)
+   +[4,6,8,10].map(x=>Q(x,6,1,7,L)).join('')+[7,9,11].map(y=>Q(4,y,8,1,D)).join('')+Q(5,3,6,2,R)+Q(3,4,2,3,R)+Q(11,4,2,3,B)+Q(4,6,1,3,R)+Q(11,6,1,4,B)+Q(7,3,2,2,'#ffd24a') }
+});
+Object.assign(ITEM,{
+ '엽전':{cat:'재료',d:'신년 이벤트 전용 재화. 신년 이벤트 창 › 설날 상점에서 써요. 거래·판매·선물할 수 없어요.',price:0,bound:true},
+ '가래떡':{cat:'재료',d:'야광귀가 신발 자루에 숨겨 둔 말랑한 떡. 버섯과 함께 끓이면 떡국이 돼요.',price:120},
+ '도깨비불씨':{cat:'재료',d:'병 속에서도 꺼지지 않는 파란 불씨. 신년 한정.',price:900},
+ '도깨비불 노리개':{cat:'장비',slot:'acc',st:{luk:4,int:4},d:'도깨비불씨를 담아 매듭을 드리운 노리개. 신년 한정 재료.',price:1800},
+ '복주머니':{cat:'장비',slot:'acc',st:{luk:4,vit:2},d:'복을 담아 허리에 차는 비단 주머니. 신년 한정.',price:1200},
+ '식혜':{cat:'요리',eat:45,use:'스태미나 +45',d:'밥알이 동동 뜬 달콤한 식혜. 신년 한정.',price:90},
+ '약과':{cat:'요리',eat:30,use:'스태미나 +30',d:'꿀에 재운 쫀득한 약과. 신년 한정.',price:60},
+ '설빔 · 갓':{cat:'도구',d:'도트 캐릭터 꾸미기 › 머리 장식에서 고를 수 있어요. 가지고 있는 동안 계속 입을 수 있어요.',price:0,bound:true},
+ '설빔 · 족두리':{cat:'도구',d:'도트 캐릭터 꾸미기 › 머리 장식에서 고를 수 있어요. 가지고 있는 동안 계속 입을 수 있어요.',price:0,bound:true},
+ '설빔 · 색동저고리':{cat:'도구',d:'도트 캐릭터 꾸미기 › 상의에서 고를 수 있어요. 가지고 있는 동안 계속 입을 수 있어요.',price:0,bound:true},
+ '설빔 · 꽃신':{cat:'도구',d:'도트 캐릭터 꾸미기 › 신발에서 고를 수 있어요. 가지고 있는 동안 계속 입을 수 있어요.',price:0,bound:true}
+});
 Object.assign(ITEM,{
  '진저 쿠키':{cat:'요리',eat:30,use:'스태미나 +30',d:'사람 모양으로 구운 생강 쿠키. 크리스마스 한정.',price:60},
  '따뜻한 코코아':{cat:'요리',eat:45,use:'스태미나 +45',d:'마시멜로를 띄운 진한 코코아. 크리스마스 한정.',price:90},
@@ -3485,6 +3517,8 @@ Object.assign(ITEM,{
 Object.assign(SELL,{'아르케 핵석':390,'갑각 호박석':260,'유충 형광석':190,'포식자 혈석':360,'심연 진주석':440,'쌍성 결정':320,'원초의 꽃잎석':2100,'성야의 눈결정':450});
 RECIPES.push(['군주의 비늘 갑주',{'군주의 비늘':3,'미스릴광석':4,'금강석 원석':1}]);
 JEWEL.push(['거울 비늘 팔찌',{'거울 비늘':2,'은광석':2},4]);
+JEWEL.push(['도깨비불 노리개',{'도깨비불씨':2,'은광석':1},4]);
+Object.assign(SELL,{'도깨비불씨':450,'가래떡':50});
 Object.assign(SELL,{'군주의 비늘':1300,'거울 비늘':410});
 RECIPES.push(['혈석 대도',{'포식자 혈석':3,'미스릴광석':2,'석탄':2}],['아르케 수호갑',{'아르케 핵석':3,'미스릴광석':3}],['심연 작살창',{'심연 진주석':3,'은광석':3,'목재':2}],['원초의 검',{'원초의 꽃잎석':2,'금강석 원석':1,'미스릴광석':4}]);
 JEWEL.push(['형광 발찌',{'유충 형광석':2,'은광석':1},3],['호박 갑각 팔찌',{'갑각 호박석':2,'철광석':2},3],['혈석 반지',{'포식자 혈석':2,'금광석':1},4],['아르케 핵 브로치',{'아르케 핵석':2,'금광석':1},4],
@@ -3503,6 +3537,7 @@ const HW_LOOT={
  '하얀 바다의 군주 「레비아탄」':{g:[5000,7000],ore:[['심해 빛비늘',4,6],['군주의 비늘',1,2]],rare:[['심연 진주석',.7,1,3],['원초의 꽃잎석',.25,1,1],['짐승 송곳니',.6,2,4]]},
  '레비아탄의 그림자 · 단독전':{g:[1800,2600],ore:[['심해 빛비늘',2,4]],rare:[['군주의 비늘',.35,1,1],['심연 진주석',.4,1,1],['짐승 송곳니',.5,1,2]]},
  '거울 쌍두룡 「디오스」':{g:[700,1000],ore:[['짐승 송곳니',2,3]],rare:[['쌍성 결정',.8,1,2],['거울 비늘',.5,1,1]]},
+ '신발 도둑 「야광귀」':{g:[450,700],ore:[['짐승 송곳니',1,2]],rare:[['엽전',1,8,14],['가래떡',.8,1,2],['도깨비불씨',.5,1,1]]},
  '눈보라 순록왕 「노엘」':{g:[400,600],ore:[['짐승 송곳니',1,2]],rare:[['눈꽃 결정',1,8,14],['성야의 눈결정',.5,1,1]]}
 };
 const HW_LOOT_MOB={g:[80,160],ore:[['포자 점액',1,2]],rare:[['백화 섬유',.45,1,2],['단단한 갑각',.25,1,1]]};
@@ -3519,7 +3554,7 @@ function hwShowLoot(co,L,exp,time,done){
   const c=COOP[co]||{n:'보스'}; let el=document.getElementById('hwLoot');
   if(!el){ el=document.createElement('div'); el.id='hwLoot'; el.className='hw-loot'; el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true'); el.setAttribute('aria-labelledby','hwLootH'); document.body.appendChild(el) }
   const it=Object.entries(L.items);
-  el.innerHTML=`<div class="hw-loot-card"><small class="mono">${c.story?'STORY BATTLE':c.extreme?'EXTREME RAID':'CO-OP'} RESULT${time?' · '+esc(time):''}</small><h2 id="hwLootH" class="serif">${esc(c.n)} 처치!</h2>
+  el.innerHTML=`<div class="hw-loot-card"><small class="mono">${c.story?'STORY BATTLE':c.extreme?'EXTREME RAID':'CO-OP'} RESULT${time?' · '+esc(time):''}</small><h2 id="hwLootH" class="serif">${esc(c.n)} ${L.fled?'도망!':'처치!'}</h2>${L.fled?'<p class="hw-loot-fled">닭이 울기 전에 잡지 못해 보상을 절반만 받아요</p>':''}
     <div class="hw-loot-sub">획득 보상</div>
     <div class="hw-loot-grid">${it.map(([n,q],i)=>`<div class="hw-loot-it ${L.rare[n]!=null?'rare':''}" style="animation-delay:${i*90}ms"><div class="ph"><span>IT</span></div><b>${esc(n)}</b><em>×${q}</em>${L.rare[n]!=null?`<i>${L.rare[n]<=.15?'아주 희귀':'희귀'} · ${Math.round(L.rare[n]*100)}%</i>`:''}</div>`).join('')}</div>
     <div class="hw-loot-sum"><span><span class="coin"></span> ${fmt(L.gold)} 글라디</span>${exp?`<span>캐릭터 경험치 +${exp}</span>`:''}</div>
@@ -3555,7 +3590,8 @@ RECIPES.push(['격벽 방패',{'철광석':4,'목재':2}],['은빛 철퇴',{'은
 Object.assign(SELL,{'백화 섬유':60,'포자 점액':45,'단단한 갑각':70,'짐승 송곳니':80,'골렘 코어 파편':105,'심해 빛비늘':95,'격벽 방패':140,'은빛 철퇴':340,'흑요석 대방패':670,'미스릴 수호창':1120,'아르케의 방벽':2300,'들풀 손종':130,'은빛 하프':340,'심해 조율종':670,'백화 기록서':1120,'별무리 하프':2300});
 /* buff: 먹으면 m분 동안 st만큼 능력치 상승 */
 [['불꽃 토마토 스튜',{'토마토':2,'버섯':1,'감자':1},2,40,{str:3,atk:3},30,'속이 화끈해지는 붉은 스튜.',240],['바람 은어 덮밥',{'은어':1,'밀':2},2,40,{agi:4},30,'몸이 가벼워지는 산뜻한 덮밥.',240],['든든한 통감자 그라탱',{'감자':3,'밀':1,'양배추':1},2,45,{vit:3,def:4},30,'한 접시면 하루가 든든해요.',250],
- ['별빛 버섯 수프',{'버섯':2,'별가루':1},3,45,{int:3,heal:6},30,'수프 위에 별가루가 천천히 돌아요.',420],['행운의 딸기 파이',{'딸기':2,'밀':2},3,55,{luk:5},30,'한 조각에 딸기가 네 개면 운이 좋대요.',360],['개척단 만찬',{'연어':1,'호박':1,'토마토':1,'옥수수':1},4,80,{str:3,agi:3,int:3,vit:3,luk:3},40,'탐사대가 돌아온 날 함께 먹는 한 상.',620]]
+ ['별빛 버섯 수프',{'버섯':2,'별가루':1},3,45,{int:3,heal:6},30,'수프 위에 별가루가 천천히 돌아요.',420],['행운의 딸기 파이',{'딸기':2,'밀':2},3,55,{luk:5},30,'한 조각에 딸기가 네 개면 운이 좋대요.',360],['개척단 만찬',{'연어':1,'호박':1,'토마토':1,'옥수수':1},4,80,{str:3,agi:3,int:3,vit:3,luk:3},40,'탐사대가 돌아온 날 함께 먹는 한 상.',620],
+ ['떡국',{'가래떡':2,'버섯':1},1,50,{str:2,int:2,vit:4},40,'한 그릇 비우면 한 살 더 먹는 새해 첫 끼. 신년 한정 재료.',300]]
  .forEach(([n,req,lv,eat,bst,m,d,price])=>{ COOK.push([n,req,lv]); ITEM[n]={cat:'요리',eat,buff:{st:bst,m},use:`스태미나 +${eat} · ${m}분 동안 ${hwBuffTxt(bst)}`,d,price} });
 
 /* ---------- 장비 품질: 같은 장비라도 품질에 따라 능력치·가격이 다름 ----------

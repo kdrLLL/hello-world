@@ -1,0 +1,238 @@
+/* ===== HELLO WORLD — 신년 테마 (html.th-ny) · 신년 테마일 때만 불러옴 — 자동 변환 부분은 ny_css.py가 생성 ===== */
+/* ---- ny auto: css/style.css ---- */
+html.th-ny .frame{box-shadow:0 18px 40px -18px rgba(107,31,25,.45),0 0 0 1px rgba(107,31,25,.12)}
+html.th-ny .icon-btn{border-color:rgba(176,50,41,.35)}
+html.th-ny .meter{background:#f3eee1}
+html.th-ny .hdr{border-bottom:1px solid rgba(176,50,41,.25)}
+html.th-ny .res .chip{border-color:rgba(176,50,41,.3)}
+html.th-ny .res .chip i{background:#e3d7bb}
+html.th-ny .c-cap{box-shadow:0 20px 40px -12px rgba(107,31,25,.55)}
+html.th-ny .c-emb{box-shadow:0 10px 30px -10px rgba(107,31,25,.5)}
+html.th-ny .fig{box-shadow:0 10px 30px -14px rgba(107,31,25,.45)}
+html.th-ny .hroom{background-image:linear-gradient(rgba(176,50,41,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(176,50,41,.08) 1px,transparent 1px)}
+html.th-ny .hroom.deco .cell:hover{background:rgba(176,50,41,.1)}
+html.th-ny .hroom .fu{background:#f5f0e5}
+html.th-ny .hroom .fu.floor{background:repeating-linear-gradient(45deg,#f7f4ec 0 6px,#fcfbf8 6px 12px);box-shadow:inset 0 0 0 1.5px rgba(176,50,41,.5)}
+html.th-ny .rl-det .portrait{box-shadow:0 24px 50px -24px rgba(107,31,25,.6)}
+html.th-ny .deal .eyebrow{color:#efe9d9}
+html.th-ny .deal s{color:#e6dcc3}
+html.th-ny .coin{background:#e3d7bb}
+html.th-ny #battle .b-obj{border-color:#dfd0af}
+html.th-ny #battle .b-boss b{text-shadow:0 0 18px rgba(216,199,159,.8)}
+html.th-ny #battle .b-boss .row2{color:#efe9d9}
+html.th-ny #battle .b-enemy{filter:drop-shadow(0 0 40px rgba(214,91,82,.6))}
+html.th-ny #battle .skills{border:1px solid rgba(223,208,175,.4)}
+html.th-ny #battle .sk.ready{box-shadow:0 0 18px rgba(214,91,82,.9)}
+html.th-ny #battle .sk:hover:not(:disabled){outline-color:#dfd0af}
+html.th-ny #battle .dmg{text-shadow:0 2px 10px rgba(176,50,41,.9)}
+html.th-ny .chat{box-shadow:0 18px 40px -18px rgba(107,31,25,.5),0 0 0 1px rgba(176,50,41,.25)}
+html.th-ny .ch-tabs button{color:#efe9d9}
+html.th-ny .ch-peek{color:#f7f3eb}
+html.th-ny body[data-screen=battle] .chat.min .ch-log b{color:#e3d7bb}
+html.th-ny body[data-screen=battle] .chat.min .ch-log .sys{color:#d1c7b1}
+html.th-ny .ps-l{background:rgba(107,31,25,.86)}
+html.th-ny .wf button{border-color:rgba(223,208,175,.35)}
+html.th-ny .st-ch:hover{background:#fcfaf7}
+html.th-ny .st-ch.on{background:#faf8f3}
+html.th-ny .st-hero .eyebrow{color:#f0eadc}
+html.th-ny .st-hero .q{color:#f0eadc}
+html.th-ny .st-node.cur .ic{box-shadow:0 0 0 6px rgba(176,50,41,.14)}
+html.th-ny .lb-story .mono{color:#f0eadc}
+html.th-ny .rd-top small{color:#e3d7bb}
+html.th-ny .rd-por.boss .ph{border-color:#e3d7bb}
+html.th-ny .rd-box.narr{border-top-color:#e3d7bb}
+html.th-ny .rd-box.narr .rd-next{color:#e3d7bb}
+html.th-ny .rd-log p{color:#f6f2e8}
+html.th-ny .rd-log p b{color:#e3d7bb}
+html.th-ny .ch-target{background:#fcfaf7}
+html.th-ny .sc-nav:hover{background:#fcfaf7}
+html.th-ny .sc-nav.on{background:#faf8f3}
+html.th-ny .sc-log li.me b{color:#f0eadc}
+html.th-ny .fr-res{background:#fcfaf7}
+html.th-ny .fm-seed.on{background:#faf8f3}
+/* ---- ny auto: css/hw.css ---- */
+html.th-ny .hw-boot{color:var(--blue,#b03229)}
+html.th-ny .hwp-fig{box-shadow:0 0 0 1px var(--line),6px 6px 0 rgba(176,50,41,.12)}
+html.th-ny .hw-ban{background:var(--blue2,#6b1f19)}
+html.th-ny .hw-ban-card small{color:#f0eadc}
+html.th-ny .hw-gate-card{box-shadow:0 0 0 1px var(--blue,#b03229),10px 10px 0 var(--blue,#b03229)}
+html.th-ny .hw-gate-art::before{background:rgba(107,31,25,.32)}
+html.th-ny .hw-gate-art small{color:#f7f3eb}
+html.th-ny .hw-gate-form>small{color:var(--blue,#b03229)}
+html.th-ny .hw-gate-note{background:#faf8f3;color:var(--blue2,#6b1f19)}
+html.th-ny .hw-gate-in input{border:1.5px solid var(--blue,#b03229)}
+html.th-ny .hw-gate-in input:focus{box-shadow:0 0 0 3px rgba(176,50,41,.2)}
+html.th-ny .hw-gate-admin:hover{color:var(--blue,#b03229)}
+html.th-ny .hw-gate-tabs button[aria-selected=true]{color:var(--blue,#b03229);border-bottom-color:var(--blue,#b03229)}
+html.th-ny .hw-f input:focus{border-color:var(--blue,#b03229);box-shadow:0 0 0 1px var(--blue,#b03229)}
+html.th-ny .hw-f input.hw-code-in{border-color:var(--blue,#b03229)}
+html.th-ny .hw-gate-links button{color:var(--blue,#b03229)}
+html.th-ny .hw-title{background:#faf8f3}
+html.th-ny .ach-t.on small{color:#f0eadc}
+html.th-ny .pl-day.on{background:#faf8f3}
+html.th-ny .pl-q.all{background:#faf8f3}
+html.th-ny .pl-boss-ic{background:linear-gradient(140deg,#6b1f19,#b03229 60%,#d75e56)}
+html.th-ny .pl-rank.me{background:#faf8f3}
+html.th-ny .pl-rank:hover{background:#faf9f7}
+html.th-ny .pl-stats div{background:#faf9f7}
+html.th-ny .pl-gb .pl-post{background:#faf9f7}
+html.th-ny .pl-gift{background:#faf9f7}
+html.th-ny .pl-gift{background:#faf9f7}
+html.th-ny .hwf-cmts{background:#faf9f7}
+html.th-ny .q-tag.q2{color:#b03229;background:#f7f4ec}
+html.th-ny .iv.q2{box-shadow:inset 0 -3px 0 #b03229}
+html.th-ny .q-note.q2{border-left-color:#b03229}
+html.th-ny .tb-hit small{color:#f5f2eb}
+html.th-ny .tb-banner{border-top:1px solid #e3d7bb;border-bottom:1px solid #e3d7bb}
+html.th-ny .tb-banner small{color:#e3d7bb}
+html.th-ny .tb-btn{color:#6b1f19}
+html.th-ny .tb-ring{border:2px solid rgba(227,215,187,.55)}
+html.th-ny .tb-dice small{color:#e3d7bb}
+html.th-ny .tb-die{color:#6b1f19;border:3px solid #6b1f19;box-shadow:0 4px 0 #6b1f19}
+html.th-ny .tb-dice em{color:#f0eadc}
+html.th-ny .tb-card small{color:#b03229}
+html.th-ny .tb-range strong{color:#6b1f19}
+html.th-ny .tb-dico svg{fill:#6b1f19;color:#6b1f19}
+html.th-ny .tb-go{background:#b03229}
+html.th-ny .tb-item{border:1px solid #ddd9d0}
+html.th-ny .tb-item em{color:#b03229}
+html.th-ny .tb-bhead .mono{color:#f0eadc}
+html.th-ny .tb-float{text-shadow:0 2px 0 #6b1f19,0 0 6px rgba(0,0,0,.6)}
+html.th-ny .tb-pav{background:#f7f4ec}
+html.th-ny .tb-pbar i{background:#f5f2eb}
+html.th-ny .tb-pbar.hp i{background:#f5f2eb}
+html.th-ny .tb-pbar span{color:#6b1f19}
+html.th-ny .tb-order small{color:#e3d7bb}
+html.th-ny .tb-log .sys{color:#e3d7bb}
+html.th-ny .tb-bg{background-image:linear-gradient(rgba(227,215,187,.09) 1px,transparent 1px),linear-gradient(90deg,rgba(227,215,187,.09) 1px,transparent 1px),radial-gradient(120% 90% at 70% 40%,var(--t1) 0%,var(--t2) 70%)}
+html.th-ny .hwpx-role button.on{background:var(--blue,#b03229);border-color:var(--blue,#b03229)}
+html.th-ny .hwpx-role button.on small{color:#f0eadc}
+html.th-ny .pl-lv{color:var(--blue,#b03229)}
+html.th-ny .hw-chatpop{box-shadow:0 0 0 1px rgba(176,50,41,.3),0 18px 40px -16px rgba(107,31,25,.55)}
+html.th-ny .hcp-main small{background:var(--blue,#b03229)}
+html.th-ny .hcp-off{border-left:1px solid #edebe5;background:#faf9f7}
+html.th-ny .pm-role button{border:1px solid var(--line,#ddd9d0)}
+html.th-ny .pm-role button.on{background:var(--blue,#b03229);border-color:var(--blue,#b03229)}
+html.th-ny .cd-die{color:#6b1f19;border:3px solid #6b1f19;box-shadow:0 5px 0 #6b1f19}
+html.th-ny .pal-k.k-rug{color:#c84a41}
+html.th-ny .ml-it em{color:var(--blue,#b03229)}
+html.th-ny .ml-it.q2{border-color:#bb372e;box-shadow:inset 3px 0 0 #bb372e}
+html.th-ny .hwpx-jb b i{color:var(--blue,#b03229)}
+html.th-ny .hwpx-jb.on{border-color:var(--blue,#b03229);box-shadow:inset 0 0 0 1px var(--blue,#b03229);background:#fbf9f5}
+html.th-ny .tb-tgt button.all.on{background:#b03229;border-color:#b03229}
+html.th-ny .hw-maint-card small.mono{color:#b03229}
+html.th-ny .hw-maint-card p{color:#452725}
+html.th-ny .jsk-core{color:#6b1f19;box-shadow:0 0 0 4px rgba(6,7,10,.9),0 0 0 6px rgba(255,255,255,.6),0 0 30px rgba(227,215,188,.55)}
+html.th-ny .duo-kind em{color:var(--blue,#b03229)}
+html.th-ny .duo-pl.turn{border-color:var(--blue,#b03229);box-shadow:inset 0 0 0 1px var(--blue,#b03229)}
+html.th-ny .duo-lt.me{background:#fbf9f5}
+html.th-ny .duo-pal.on{border-color:var(--blue,#b03229);box-shadow:inset 0 0 0 1px var(--blue,#b03229)}
+html.th-ny .rep-it.st-check{border-color:#b03229}
+html.th-ny .rep-reply{background:#fbf9f5;border-left:3px solid #b03229}
+html.th-ny .xe-flake{color:#d66057}
+html.th-ny .xe-cur .xe-flake{color:#f1ebdd}
+html.th-ny .co-item .ph .co-cr{background-color:#392524}
+html.th-ny .tb-log{border:1px solid rgba(227,215,187,.22)}
+html.th-ny .tb-dmg div em{background:#dacaa4}
+html.th-ny .hw-raid-tag.duo{background:#8f3c36}
+html.th-ny .sc-wrap{color:#f5f2eb;border:1px solid #491c19}
+html.th-ny .sc-h .eyebrow{color:#e3d7bb}
+html.th-ny .sc-h .mono{color:#a7726e}
+html.th-ny .sc-tick line{stroke:#e3d7bb}
+html.th-ny .sc-ring{stroke:#e3d7bb}
+html.th-ny .sc-spoke{stroke:#e3d7bb}
+html.th-ny .sc-rl{fill:#a7726e}
+html.th-ny .sc-ray{stroke:#f5f2eb}
+html.th-ny .sc-dot{fill:#dacaa4}
+html.th-ny .sc-lb{fill:#f5f2eb}
+html.th-ny .sc-sub{fill:#a7726e}
+html.th-ny .sc-halo{stroke:#dacaa4}
+html.th-ny .sc-legend{color:#d8d0be}
+html.th-ny .sc-legend i{background:#dacaa4}
+html.th-ny .ex-radio{border-left:3px solid #dacaa4;background:rgba(218,202,164,.08)}
+html.th-ny .xp-mem.me{border-color:var(--blue,#b03229)}
+html.th-ny .dm-top li em{background:var(--blue,#b03229)}
+html.th-ny .duo-exmap i.done{background:#dacaa4;border-color:#dacaa4}
+html.th-ny .hwmap-chart{border:1px solid #491c19}
+html.th-ny .tb .tb-side{border:1px solid rgba(227,215,187,.18)}
+html.th-ny .tb-side-tg{border:1px solid rgba(227,215,187,.3);color:#f5f2eb}
+html.th-ny .tb-side-tg b{color:#e3d7bb}
+html.th-ny .tb-side-tg span{color:#f0eadc}
+html.th-ny .ar-tool .search:focus-within{box-shadow:0 0 0 2px rgba(176,50,41,.15)}
+html.th-ny .tb-side-tg b::after{color:rgba(240,234,220,.6)}
+html.th-ny .jw-prog em{background:var(--blue,#b03229)}
+html.th-ny .dh.me span{background:var(--blue,#b03229)}
+html.th-ny .wed-cap{background:#5f1e19}
+html.th-ny .tbm-pad .tbm-go:not(:disabled):not(.back){background:#b03229}
+html.th-ny .tbm-pad .tbm-go:disabled{color:#f5f2eb}
+html.th-ny .tbm-lh button{color:#6b1f19}
+
+/* 2부 — 손으로 만든 신년 테마: 한지 · 쪽빛 · 다홍 · 조각보 · 새해 아침 산수 */
+html.th-ny{
+  --paper:#f5efe1; --paper2:#ebe2cd; --ink:#1c2338; --ink2:#36405a; --mid:#6a6a6c;
+  --line:#d5c8a9; --grid:rgba(120,100,60,.10); --fill:#e8ddc3; --dark:#1b2742; --white:#fffbf1;
+  --blue:#b6322a; --blue2:#8a211d; --sky:#f3d9c4; --glow:rgba(182,50,42,.3);
+  --navy:#1f2d4a; --gold:#d9a93c; --cream:#fbf3e0;
+  --jogak:repeating-linear-gradient(90deg,#c8323c 0 34px,#fbf3e0 34px 52px,#2f6a4c 52px 92px,#e6b33c 92px 112px,#3a62b8 112px 150px,#fbf3e0 150px 162px,#e88aa8 162px 190px,#1f2d4a 190px 200px);
+  --scene:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 1600 900%22 preserveAspectRatio=%22xMidYMax slice%22%3E%3Crect width=%221600%22 height=%22900%22 fill=%22%23f6efdf%22/%3E%3Ccircle cx=%22930%22 cy=%22330%22 r=%22176%22 fill=%22%23efb9a0%22/%3E%3Ccircle cx=%22930%22 cy=%22330%22 r=%22146%22 fill=%22%23d8472f%22/%3E%3Cg fill=%22%23fffaf0%22%3E%3Crect x=%221010%22 y=%22420%22 width=%22300%22 height=%2220%22 rx=%2210%22/%3E%3Crect x=%221064%22 y=%22400%22 width=%22138%22 height=%2220%22 rx=%2210%22/%3E%3Crect x=%221100%22 y=%22440%22 width=%22156%22 height=%2220%22 rx=%2210%22/%3E%3C/g%3E%3Cg fill=%22%23fffaf0%22%3E%3Crect x=%22640%22 y=%22300%22 width=%22230%22 height=%2220%22 rx=%2210%22/%3E%3Crect x=%22681%22 y=%22280%22 width=%22106%22 height=%2220%22 rx=%2210%22/%3E%3Crect x=%22709%22 y=%22320%22 width=%22120%22 height=%2220%22 rx=%2210%22/%3E%3C/g%3E%3Cg fill=%22%23fcf7ec%22%3E%3Crect x=%22120%22 y=%22210%22 width=%22260%22 height=%2220%22 rx=%2210%22/%3E%3Crect x=%22167%22 y=%22190%22 width=%22120%22 height=%2220%22 rx=%2210%22/%3E%3Crect x=%22198%22 y=%22230%22 width=%22135%22 height=%2220%22 rx=%2210%22/%3E%3C/g%3E%3Cg fill=%22%23fcf7ec%22%3E%3Crect x=%221230%22 y=%22150%22 width=%22280%22 height=%2220%22 rx=%2210%22/%3E%3Crect x=%221280%22 y=%22130%22 width=%22129%22 height=%2220%22 rx=%2210%22/%3E%3Crect x=%221314%22 y=%22170%22 width=%22146%22 height=%2220%22 rx=%2210%22/%3E%3C/g%3E%3Cg fill=%22%23fcf7ec%22%3E%3Crect x=%22430%22 y=%22110%22 width=%22200%22 height=%2220%22 rx=%2210%22/%3E%3Crect x=%22466%22 y=%2290%22 width=%2292%22 height=%2220%22 rx=%2210%22/%3E%3Crect x=%22490%22 y=%22130%22 width=%22104%22 height=%2220%22 rx=%2210%22/%3E%3C/g%3E%3Cpath d=%22M0 900L0 640Q33 648 75 658Q120 642 150 580Q196 588 255 598Q318 582 360 490Q404 578 460 588Q520 572 560 570Q612 578 680 588Q752 572 800 450Q846 558 905 568Q968 552 1010 550Q1060 558 1125 568Q1194 552 1240 430Q1288 538 1350 548Q1416 532 1460 530Q1490 648 1530 658Q1572 642 1600 640L1600 900Z%22 fill=%22%23dde3dc%22/%3E%3Cpath d=%22M0 900L0 710Q19 718 45 728Q72 712 90 590Q136 658 195 668Q258 652 300 650Q348 658 410 668Q476 652 520 580Q572 668 640 678Q712 662 760 660Q808 668 870 678Q936 662 980 590Q1026 648 1085 658Q1148 642 1190 640Q1240 648 1305 658Q1374 642 1420 540Q1459 718 1510 728Q1564 712 1600 710L1600 900Z%22 fill=%22%23c9d5d1%22/%3E%3Cg fill=%22%23f1eee2%22%3E%3Crect x=%22560%22 y=%22650%22 width=%22340%22 height=%2220%22 rx=%2210%22/%3E%3Crect x=%22621%22 y=%22630%22 width=%22156%22 height=%2220%22 rx=%2210%22/%3E%3Crect x=%22662%22 y=%22670%22 width=%22177%22 height=%2220%22 rx=%2210%22/%3E%3C/g%3E%3Cg fill=%22%23eef0e6%22%3E%3Crect x=%2260%22 y=%22690%22 width=%22280%22 height=%2220%22 rx=%2210%22/%3E%3Crect x=%22110%22 y=%22670%22 width=%22129%22 height=%2220%22 rx=%2210%22/%3E%3Crect x=%22144%22 y=%22710%22 width=%22146%22 height=%2220%22 rx=%2210%22/%3E%3C/g%3E%3Cpath d=%22M0 900L0 790Q44 798 100 808Q160 792 200 720Q250 758 315 768Q384 752 430 750Q485 758 555 768Q630 752 680 700Q732 758 800 768Q872 752 920 750Q966 758 1025 768Q1088 752 1130 680Q1185 738 1255 748Q1330 732 1380 730Q1428 798 1490 808Q1556 792 1600 790L1600 900Z%22 fill=%22%23afc2c0%22/%3E%3Cpath d=%22M1084 774C1110 766 1126 748 1144 730L1366 730C1384 748 1400 766 1426 774L1420 786L1090 786Z%22 fill=%22%2326324d%22/%3E%3Crect x=%221136%22 y=%22720%22 width=%22238%22 height=%2213%22 rx=%224%22 fill=%22%233b4a6c%22/%3E%3Cpath d=%22M1144 733L1090 780%22 stroke=%22%2343547a%22 stroke-width=%224%22/%3E%3Ccircle cx=%221090%22 cy=%22782%22 r=%226%22 fill=%22%23586a92%22/%3E%3Cpath d=%22M1169 733L1127 780%22 stroke=%22%2343547a%22 stroke-width=%224%22/%3E%3Ccircle cx=%221127%22 cy=%22782%22 r=%226%22 fill=%22%23586a92%22/%3E%3Cpath d=%22M1193 733L1163 780%22 stroke=%22%2343547a%22 stroke-width=%224%22/%3E%3Ccircle cx=%221163%22 cy=%22782%22 r=%226%22 fill=%22%23586a92%22/%3E%3Cpath d=%22M1218 733L1200 780%22 stroke=%22%2343547a%22 stroke-width=%224%22/%3E%3Ccircle cx=%221200%22 cy=%22782%22 r=%226%22 fill=%22%23586a92%22/%3E%3Cpath d=%22M1243 733L1237 780%22 stroke=%22%2343547a%22 stroke-width=%224%22/%3E%3Ccircle cx=%221237%22 cy=%22782%22 r=%226%22 fill=%22%23586a92%22/%3E%3Cpath d=%22M1267 733L1273 780%22 stroke=%22%2343547a%22 stroke-width=%224%22/%3E%3Ccircle cx=%221273%22 cy=%22782%22 r=%226%22 fill=%22%23586a92%22/%3E%3Cpath d=%22M1292 733L1310 780%22 stroke=%22%2343547a%22 stroke-width=%224%22/%3E%3Ccircle cx=%221310%22 cy=%22782%22 r=%226%22 fill=%22%23586a92%22/%3E%3Cpath d=%22M1317 733L1347 780%22 stroke=%22%2343547a%22 stroke-width=%224%22/%3E%3Ccircle cx=%221347%22 cy=%22782%22 r=%226%22 fill=%22%23586a92%22/%3E%3Cpath d=%22M1341 733L1383 780%22 stroke=%22%2343547a%22 stroke-width=%224%22/%3E%3Ccircle cx=%221383%22 cy=%22782%22 r=%226%22 fill=%22%23586a92%22/%3E%3Cpath d=%22M1366 733L1420 780%22 stroke=%22%2343547a%22 stroke-width=%224%22/%3E%3Ccircle cx=%221420%22 cy=%22782%22 r=%226%22 fill=%22%23586a92%22/%3E%3Crect x=%221120%22 y=%22788%22 width=%22270%22 height=%22120%22 fill=%22%23efe4cb%22/%3E%3Crect x=%221116%22 y=%22788%22 width=%22278%22 height=%2210%22 fill=%22%238f3b2f%22/%3E%3Crect x=%221120%22 y=%22788%22 width=%2214%22 height=%22120%22 fill=%22%236b4030%22/%3E%3Crect x=%221199%22 y=%22788%22 width=%2214%22 height=%22120%22 fill=%22%236b4030%22/%3E%3Crect x=%221289%22 y=%22788%22 width=%2214%22 height=%22120%22 fill=%22%236b4030%22/%3E%3Crect x=%221376%22 y=%22788%22 width=%2214%22 height=%22120%22 fill=%22%236b4030%22/%3E%3Cg transform=%22translate(1480 900) scale(1.05)%22%3E%3Cpath d=%22M-10 0C-4 -60 -30 -100 -14 -160C-4 -200 -30 -230 -20 -280L-8 -280C-14 -230 14 -200 6 -156C-4 -100 24 -60 16 0ZM0 -150C30 -160 50 -180 84 -186L84 -178C56 -170 36 -150 4 -138ZM-14 -210C-40 -216 -60 -230 -86 -232L-86 -225C-60 -220 -44 -204 -14 -198Z%22 fill=%22%234a3428%22/%3E%3Cpath d=%22M-80.0 -290C-76.0 -316 -50.0 -324 -40.0 -318C-28 -338 4.0 -332 10.0 -316C34.0 -320 44.0 -302 40.0 -290C10.0 -280 -50.0 -280 -80.0 -290Z%22 fill=%22%232c5a49%22/%3E%3Cpath d=%22M-60.0 -302h36M-18 -314h24%22 stroke=%22%234d8069%22 stroke-width=%225%22 stroke-linecap=%22round%22/%3E%3Cpath d=%22M34.0 -196C38.0 -222 60.0 -230 68.66666666666667 -224C78 -244 106.8 -238 112.0 -222C132.0 -226 142.0 -208 138.0 -196C112.0 -186 60.0 -186 34.0 -196Z%22 fill=%22%232c5a49%22/%3E%3Cpath d=%22M51.333333333333336 -208h31M88 -220h21%22 stroke=%22%234d8069%22 stroke-width=%225%22 stroke-linecap=%22round%22/%3E%3Cpath d=%22M-140.0 -240C-136.0 -266 -116.0 -274 -108.0 -268C-100 -288 -72.8 -282 -68.0 -266C-50.0 -270 -40.0 -252 -44.0 -240C-68.0 -230 -116.0 -230 -140.0 -240Z%22 fill=%22%232c5a49%22/%3E%3Cpath d=%22M-124.0 -252h29M-90 -264h19%22 stroke=%22%234d8069%22 stroke-width=%225%22 stroke-linecap=%22round%22/%3E%3Cpath d=%22M-15.0 -246C-11.0 -272 7.5 -280 15.0 -274C22 -294 48.0 -288 52.5 -272C69.0 -276 79.0 -258 75.0 -246C52.5 -236 7.5 -236 -15.0 -246Z%22 fill=%22%232c5a49%22/%3E%3Cpath d=%22M0.0 -258h27M32 -270h18%22 stroke=%22%234d8069%22 stroke-width=%225%22 stroke-linecap=%22round%22/%3E%3C/g%3E%3Cg transform=%22translate(1050 900) scale(0.72)%22%3E%3Cpath d=%22M-10 0C-4 -60 -30 -100 -14 -160C-4 -200 -30 -230 -20 -280L-8 -280C-14 -230 14 -200 6 -156C-4 -100 24 -60 16 0ZM0 -150C30 -160 50 -180 84 -186L84 -178C56 -170 36 -150 4 -138ZM-14 -210C-40 -216 -60 -230 -86 -232L-86 -225C-60 -220 -44 -204 -14 -198Z%22 fill=%22%234a3428%22/%3E%3Cpath d=%22M-80.0 -290C-76.0 -316 -50.0 -324 -40.0 -318C-28 -338 4.0 -332 10.0 -316C34.0 -320 44.0 -302 40.0 -290C10.0 -280 -50.0 -280 -80.0 -290Z%22 fill=%22%232c5a49%22/%3E%3Cpath d=%22M-60.0 -302h36M-18 -314h24%22 stroke=%22%234d8069%22 stroke-width=%225%22 stroke-linecap=%22round%22/%3E%3Cpath d=%22M34.0 -196C38.0 -222 60.0 -230 68.66666666666667 -224C78 -244 106.8 -238 112.0 -222C132.0 -226 142.0 -208 138.0 -196C112.0 -186 60.0 -186 34.0 -196Z%22 fill=%22%232c5a49%22/%3E%3Cpath d=%22M51.333333333333336 -208h31M88 -220h21%22 stroke=%22%234d8069%22 stroke-width=%225%22 stroke-linecap=%22round%22/%3E%3Cpath d=%22M-140.0 -240C-136.0 -266 -116.0 -274 -108.0 -268C-100 -288 -72.8 -282 -68.0 -266C-50.0 -270 -40.0 -252 -44.0 -240C-68.0 -230 -116.0 -230 -140.0 -240Z%22 fill=%22%232c5a49%22/%3E%3Cpath d=%22M-124.0 -252h29M-90 -264h19%22 stroke=%22%234d8069%22 stroke-width=%225%22 stroke-linecap=%22round%22/%3E%3Cpath d=%22M-15.0 -246C-11.0 -272 7.5 -280 15.0 -274C22 -294 48.0 -288 52.5 -272C69.0 -276 79.0 -258 75.0 -246C52.5 -236 7.5 -236 -15.0 -246Z%22 fill=%22%232c5a49%22/%3E%3Cpath d=%22M0.0 -258h27M32 -270h18%22 stroke=%22%234d8069%22 stroke-width=%225%22 stroke-linecap=%22round%22/%3E%3C/g%3E%3Cg transform=%22translate(560 190) scale(0.8 0.8)%22%3E%3Cpath d=%22M0 0C-14 -22 -44 -40 -78 -42C-56 -30 -44 -18 -34 0C-24 8 -10 8 0 0Z%22 fill=%22%23fffdf6%22/%3E%3Cpath d=%22M-78 -42C-66 -40 -58 -36 -50 -30L-58 -18C-62 -28 -68 -36 -78 -42Z%22 fill=%22%2326324d%22/%3E%3Cpath d=%22M4 0C2 -26 14 -50 40 -64C36 -44 34 -26 24 -2Z%22 fill=%22%23fffdf6%22/%3E%3Cpath d=%22M40 -64C32 -58 26 -52 22 -44L33 -34C35 -46 37 -54 40 -64Z%22 fill=%22%2326324d%22/%3E%3Cpath d=%22M-26 0C-8 -10 22 -10 40 -4C56 -6 66 -12 80 -12L104 -8L80 -6C68 -2 58 6 42 8C20 14 -8 12 -26 0Z%22 fill=%22%23fffdf6%22/%3E%3Cpath d=%22M58 -7C66 -12 72 -13 80 -12L80 -6C70 -3 66 0 60 3Z%22 fill=%22%2326324d%22/%3E%3Ccircle cx=%2279%22 cy=%22-12%22 r=%224%22 fill=%22%23c8323c%22/%3E%3Cpath d=%22M-24 1L-70 12M-22 4L-66 18%22 stroke=%22%2326324d%22 stroke-width=%222.4%22 fill=%22none%22/%3E%3C/g%3E%3Cg transform=%22translate(690 120) scale(0.55 0.55)%22%3E%3Cpath d=%22M0 0C-14 -22 -44 -40 -78 -42C-56 -30 -44 -18 -34 0C-24 8 -10 8 0 0Z%22 fill=%22%23fffdf6%22/%3E%3Cpath d=%22M-78 -42C-66 -40 -58 -36 -50 -30L-58 -18C-62 -28 -68 -36 -78 -42Z%22 fill=%22%2326324d%22/%3E%3Cpath d=%22M4 0C2 -26 14 -50 40 -64C36 -44 34 -26 24 -2Z%22 fill=%22%23fffdf6%22/%3E%3Cpath d=%22M40 -64C32 -58 26 -52 22 -44L33 -34C35 -46 37 -54 40 -64Z%22 fill=%22%2326324d%22/%3E%3Cpath d=%22M-26 0C-8 -10 22 -10 40 -4C56 -6 66 -12 80 -12L104 -8L80 -6C68 -2 58 6 42 8C20 14 -8 12 -26 0Z%22 fill=%22%23fffdf6%22/%3E%3Cpath d=%22M58 -7C66 -12 72 -13 80 -12L80 -6C70 -3 66 0 60 3Z%22 fill=%22%2326324d%22/%3E%3Ccircle cx=%2279%22 cy=%22-12%22 r=%224%22 fill=%22%23c8323c%22/%3E%3Cpath d=%22M-24 1L-70 12M-22 4L-66 18%22 stroke=%22%2326324d%22 stroke-width=%222.4%22 fill=%22none%22/%3E%3C/g%3E%3Cg transform=%22translate(1100 215) scale(-0.5 0.5)%22%3E%3Cpath d=%22M0 0C-14 -22 -44 -40 -78 -42C-56 -30 -44 -18 -34 0C-24 8 -10 8 0 0Z%22 fill=%22%23fffdf6%22/%3E%3Cpath d=%22M-78 -42C-66 -40 -58 -36 -50 -30L-58 -18C-62 -28 -68 -36 -78 -42Z%22 fill=%22%2326324d%22/%3E%3Cpath d=%22M4 0C2 -26 14 -50 40 -64C36 -44 34 -26 24 -2Z%22 fill=%22%23fffdf6%22/%3E%3Cpath d=%22M40 -64C32 -58 26 -52 22 -44L33 -34C35 -46 37 -54 40 -64Z%22 fill=%22%2326324d%22/%3E%3Cpath d=%22M-26 0C-8 -10 22 -10 40 -4C56 -6 66 -12 80 -12L104 -8L80 -6C68 -2 58 6 42 8C20 14 -8 12 -26 0Z%22 fill=%22%23fffdf6%22/%3E%3Cpath d=%22M58 -7C66 -12 72 -13 80 -12L80 -6C70 -3 66 0 60 3Z%22 fill=%22%2326324d%22/%3E%3Ccircle cx=%2279%22 cy=%22-12%22 r=%224%22 fill=%22%23c8323c%22/%3E%3Cpath d=%22M-24 1L-70 12M-22 4L-66 18%22 stroke=%22%2326324d%22 stroke-width=%222.4%22 fill=%22none%22/%3E%3C/g%3E%3C/svg%3E");
+}
+html.th-ny body{background-color:var(--paper)}
+html.th-ny ::selection{background:var(--blue);color:#fff}
+#hwSnow{position:fixed;inset:0;width:100vw;height:100vh;z-index:46;pointer-events:none}
+/* 공통 부품 */
+html.th-ny .btn{background:var(--white)}
+html.th-ny .btn.solid{background:var(--blue);color:#fff8ea;border-color:var(--blue)}
+html.th-ny .btn.solid:hover:not(:disabled){background:var(--blue2)}
+html.th-ny .btn:hover:not(:disabled){color:#fff8ea}
+html.th-ny .tag.inv{color:#fff8ea}
+html.th-ny .meter{background:#e4d8bd}html.th-ny .meter i{background:var(--blue)}
+html.th-ny .h-serif,html.th-ny .pn-h h2{font-family:"Noto Serif KR",serif;font-weight:900}
+html.th-ny .coin,html.th-ny .res .chip i{background:#d9a93c;border-color:#8f6a1c}
+/* 창 — 쪽빛 테두리 + 위쪽 조각보 띠 */
+html.th-ny .modal{border:2px solid var(--navy);box-shadow:0 30px 70px -30px rgba(20,25,45,.7)}
+html.th-ny .pn-h{border-bottom:2px solid var(--navy)}
+html.th-ny .pn-h small{color:var(--blue)}
+/* 헤더 */
+html.th-ny .hdr{background:var(--navy);border-bottom:0;color:var(--cream)}
+html.th-ny .hdr::after{content:"";position:absolute;left:0;right:0;bottom:-8px;height:8px;pointer-events:none;background:var(--jogak)}
+html.th-ny .hdr .brand .mark{background:var(--blue);border-color:var(--gold)}html.th-ny .hdr .brand .mark b{color:#fff8ea}
+html.th-ny .hdr .brand small{color:#ecd08a}
+html.th-ny .hdr .nav::before,html.th-ny .hdr .nav::after{background:var(--gold)}
+html.th-ny .hdr .nav button{color:#cbd2e0}html.th-ny .hdr .nav button:hover{color:#fff}
+html.th-ny .hdr .nav button[aria-current=true]{color:#f5d98f}html.th-ny .hdr .nav button[aria-current=true]::after{background:#f5d98f}
+html.th-ny .hdr .icon-btn{background:transparent;border-color:#5b6b8c;color:var(--cream)}
+html.th-ny .hdr .icon-btn:hover,html.th-ny .hdr .icon-btn[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+html.th-ny .hdr .res .chip{background:#2b3a5a;border-color:#5b6b8c;color:var(--cream)}html.th-ny .hdr .res .online{color:var(--cream)}
+html.th-ny .hdr .nav button .badge,html.th-ny .hdr .icon-btn .badge{background:#d8472f;color:#fff}
+/* 첫 화면 */
+html.th-ny #title{background:var(--paper) var(--scene) center bottom/cover no-repeat;color:var(--ink)}
+html.th-ny .t-left::before{content:"새해 복 많이 받으세요";font:900 clamp(18px,1.8vw,26px)/1.2 "Noto Serif KR",serif;color:var(--blue);margin-bottom:-6px}
+html.th-ny .t-title{font-family:"Noto Serif KR",serif;font-weight:900;color:var(--navy)}
+html.th-ny .t-title em{color:var(--blue);-webkit-text-stroke:0;font-style:normal}
+html.th-ny .t-copy,html.th-ny .t-title .sub,html.th-ny #title .mono,html.th-ny #title .t-foot .links,html.th-ny #title .t-meta{color:var(--ink)}
+html.th-ny #title .t-col .frame{background:#fffaf0}
+/* 로비 — 새해 아침 산수 위에 먹빛 글자 */
+html.th-ny .lb-sky,html.th-ny .lb-sky.ph[data-art]{background:var(--paper) var(--scene) center bottom/cover no-repeat !important}
+html.th-ny #lobby .lp-head{border-color:var(--navy)}html.th-ny #lobby .lp-head .eyebrow,html.th-ny #lobby .mi .lbl{color:var(--blue2)}
+html.th-ny #lobby .slot small,html.th-ny #lobby .mi .t{color:var(--ink2)}
+html.th-ny #lobby .slot.empty b{color:#5c6274}
+html.th-ny #lobby .slot .ph{box-shadow:0 0 0 2px var(--navy)}html.th-ny #lobby .slot.empty .ph{border-color:#8a8f9e;box-shadow:none;background:rgba(255,251,241,.6)}
+html.th-ny #lobby .lb-rail{background:var(--blue)}
+html.th-ny #lobby .mi .n{font:900 clamp(46px,5.2vw,76px)/.85 "Noto Serif KR",serif;color:var(--navy)}
+html.th-ny #lobby .mi:hover .n,html.th-ny #lobby .mi:focus-visible .n{color:var(--blue)}html.th-ny #lobby .mi::after{background:var(--blue)}
+html.th-ny #lobby .mi .t b{color:var(--ink)}
+html.th-ny #lobby .lb-title{font-family:"Noto Serif KR",serif;font-weight:900;color:var(--navy)}html.th-ny #lobby .lb-title .lb-t1{color:var(--blue)}
+html.th-ny #lobby .lb-title small,html.th-ny #lobby .lb-quote,html.th-ny #lobby .lb-sub{color:var(--ink2)}
+html.th-ny #lobby .ladder{color:var(--ink2)}
+html.th-ny #lobby .fig{background:#fffbf1;border-left-color:var(--navy);box-shadow:0 0 0 1px var(--line)}
+html.th-ny #lobby .lb-ov{background:var(--paper);border-top:3px solid var(--navy)}
+html.th-ny #lobby .lb-q,html.th-ny #lobby #lbQuest{background:#fffbf1}
+/* 파란 아이콘 그림 → 다홍 (가구 · 사진 · 보스 그림은 그대로) */
+html.th-ny .ph[data-art^="IT|"],html.th-ny .act .ph,html.th-ny .co-item .ph,html.th-ny .ph[data-art^="LOCKED|"]{filter:hue-rotate(135deg) saturate(.75) brightness(.97)}
+html.th-ny .co-item .ph:has(.co-cr){filter:none}
+html.th-ny .tb-order span.on{background:#ffd54a;color:#2a1c00}html.th-ny .tb-order span.boss.on{background:#ff5a6e;color:#fff}
+/* 설정 미리보기 */
+.xm-prev.ny{background:#f6efdf var(--scene) 60% 62%/cover no-repeat;color:#1f2d4a;border:2px solid #1f2d4a}.xm-prev.ny b,.xm-prev.ny small{align-self:flex-start;background:#fffbf1;padding:2px 8px}
+/* 낚시는 물빛 그대로 */
+html.th-ny .fs-wrap,html.th-ny .fs-game,html.th-ny .fs-spots,html.th-ny body.hw-fishing #lfGame{--blue:#1d3ce0;--blue2:#0b1f8f;--sky:#cddbff;--glow:rgba(29,60,224,.35)}
+@media(max-width:760px){html.th-ny .lb-sky,html.th-ny .lb-sky.ph[data-art],html.th-ny #title{background-position:100% bottom!important}}

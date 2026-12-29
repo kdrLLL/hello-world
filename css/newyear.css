@@ -1,0 +1,84 @@
+/* 2027 신년 이벤트 「신발을 감춰라」 — 창은 hw.css의 .xe 틀을 쓰고 색만 한국풍으로 (한지 · 쪽빛 · 다홍 · 조각보 띠) */
+.xe.ny{background:rgba(10,14,26,.66)}
+.xe.ny .xe-card{background:#f6efe0;color:#241c1a;box-shadow:0 30px 90px -20px rgba(0,0,0,.7),0 0 0 3px #1f2d4a}
+.xe.ny .xe-hd{background:#1f2d4a;color:#f6efe0;overflow:hidden}
+.xe.ny .xe-hd>*:not(.ny-moon):not(.xe-x){position:relative}
+.xe.ny .xe-hd small{color:#e8cf8a;letter-spacing:.04em}
+.xe.ny .xe-hd h2{font:900 clamp(28px,5vw,44px)/1.1 "Noto Serif KR","Nanum Myeongjo",serif;color:#f6efe0;text-shadow:none;letter-spacing:-.01em}
+.ny-moon{position:absolute;right:190px;top:-34px;width:150px;height:150px;border-radius:50%;background:#e8cf8a;opacity:.9}
+.ny-moon::after{content:"";position:absolute;left:-120px;right:-60px;bottom:18px;height:14px;background:#1f2d4a;box-shadow:70px -24px 0 #1f2d4a}
+.ny-coin{width:1em;height:1em;vertical-align:-.14em;color:#b8862c}
+.xe.ny .xe-cur{background:#16213a;box-shadow:inset 0 0 0 1px #e8cf8a}.xe.ny .xe-cur .ny-coin{width:20px;height:20px;color:#e8cf8a}
+/* 조각보: 단색 조각만 이어 붙인 띠 */
+.ny-band{flex:none;height:12px;background:repeating-linear-gradient(90deg,#c8323c 0 34px,#f6efe0 34px 52px,#2f6a4c 52px 92px,#e6b33c 92px 112px,#3a62b8 112px 150px,#f6efe0 150px 162px,#e88aa8 162px 190px,#241c1a 190px 200px)}
+.xe.ny .xe-hd,.xe.ny .xe-tabs{flex:none}
+.xe.ny .xe-tabs{background:#16213a}.xe.ny .xe-tabs button{color:#c3c9d6}.xe.ny .xe-tabs button[aria-selected=true]{color:#fff;border-bottom-color:#e05a5a}
+.xe.ny .xe-body .btn{border-color:#a8242f;color:#a8242f;background:#fffaf0}.xe.ny .xe-body .btn.solid{background:#a8242f;color:#fff6e6}
+.xe.ny .xe-body .ny-coin{color:inherit}
+.xe.ny .xe-mut,.xe.ny .xe-it-t small{color:#6d5c50}
+.xe.ny .xe-day{background:#fffaf0;box-shadow:0 0 0 1px #d8c8a8}.xe.ny .xe-day small{color:#6d5c50}.xe.ny .xe-day.sp{background:#f7dcd2}
+.xe.ny .xe-day.done{background:#a8242f;color:#fff6e6}.xe.ny .xe-day.done small{color:#fff6e6}.xe.ny .xe-day.today{box-shadow:0 0 0 3px #1f2d4a}
+.xe.ny .xe-how,.xe.ny .xe-it{background:#fffaf0;box-shadow:0 0 0 1px #d8c8a8}
+.xe.ny .xe-lim{color:#a8242f!important}
+.xe.ny .xe-boss-fig{background-color:#efe1c3;background-image:none;box-shadow:0 0 0 3px #1f2d4a}
+.xe.ny .eyebrow{color:#a8242f}
+.ny-story{margin:0;padding:12px 14px;border-left:4px solid #1f2d4a;background:#fffaf0;line-height:1.7;font-size:14.5px}
+.ny-dot{width:56px;height:56px;background:#efe1c3;image-rendering:pixelated}
+.ny-ex{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 14px;margin-bottom:10px;background:#e3e9f4;box-shadow:0 0 0 1px #b6c3dc}
+.ny-ex p{margin:0}.ny-ex span{display:block;font-size:13px;color:#4a5570}
+.ny-yut{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:18px;align-items:center}
+.ny-mat{display:flex;justify-content:center;gap:16px;padding:26px 14px;background:#d9c28e;box-shadow:inset 0 0 0 6px #a8242f,inset 0 0 0 8px #d9c28e,inset 0 0 0 10px #1f2d4a}
+.ny-stick{width:34px;height:150px;transform:rotate(calc((var(--i) - 1.5)*5deg))}
+.ny-stick.fly{animation:nyfly 1.4s cubic-bezier(.3,.1,.4,1) calc(var(--i)*60ms) both}
+@keyframes nyfly{0%{transform:translateY(0) rotate(0)}45%{transform:translateY(-70px) rotate(calc(360deg + var(--i)*50deg))}80%{transform:translateY(8px) rotate(calc(720deg + (var(--i) - 1.5)*9deg))}100%{transform:translateY(0) rotate(calc(720deg + (var(--i) - 1.5)*5deg))}}
+.ny-res h3{margin:2px 0 6px;font:900 34px/1.15 "Noto Serif KR","Nanum Myeongjo",serif}
+.ny-res p{margin:0 0 12px;line-height:1.65}
+.ny-buff b{display:block;color:#a8242f;font-size:15.5px}.ny-buff span{font-size:13px;color:#6d5c50}
+.ny-tb{grid-column:1/-1;width:100%;border-collapse:collapse;font-size:14px}
+.ny-tb th{width:52px;font:800 17px "Noto Serif KR",serif;text-align:center}.ny-tb td{padding:7px 8px}.ny-tb td:last-child{text-align:right;white-space:nowrap}
+.ny-tb tr{border-top:1px solid #d8c8a8}.ny-tb tr.on{background:#f7dcd2}
+.xe-lobby.ny-lobby{position:relative;z-index:3;background:#1f2d4a;color:#f6efe0;box-shadow:0 0 0 1px #16213a;border-bottom:8px solid #a8242f}
+.ny-lobby small{color:#e8cf8a;letter-spacing:.02em;font-size:11.5px}.ny-lobby b{font:900 23px/1.25 "Noto Serif KR","Nanum Myeongjo",serif;color:#f6efe0}
+.dc-o.lk{opacity:.6}.dc-o.lk span::before{content:"";display:inline-block;width:8px;height:7px;margin-right:4px;background:currentColor;box-shadow:0 -3px 0 -1.5px currentColor}
+.hw-loot-fled{margin:4px 0 0;color:#a8242f;font-weight:600}
+/* 야광귀 전투 */
+.tb-bg.cny{--t1:#26345a;--t2:#0b1020}
+.tb-sieve{display:flex;align-items:center;gap:8px;width:min(340px,100%);margin-top:6px;padding:7px 12px;background:#e8cf8a;color:#241c1a;text-align:left;border-radius:4px}
+.tb-sieve svg{flex:none;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7}
+.tb-sieve b{font-size:15px;white-space:nowrap}.tb-sieve small{font-size:12px;line-height:1.3}
+.tb-sieve:disabled{background:#4a4f60;color:#d5d9e4;cursor:default}
+.tb.tbm .tb-sieve{width:100%;min-height:44px;margin-top:0;border-radius:6px}.tbm-info .tb-dbf{margin-right:6px}
+.tb-dbf{color:#ffb3a0;font-size:12px;font-weight:700}
+.tb-flee{animation:nyflee 1.5s ease-in forwards}@keyframes nyflee{30%{transform:translateX(-14px)}100%{transform:translateX(120%);opacity:0}}
+@media(max-width:640px){.ny-yut{grid-template-columns:1fr}.ny-mat{gap:12px;padding:20px 10px}.ny-stick{height:120px;width:28px}.ny-moon{display:none}.xe.ny .xe-body .btn.sm{min-height:40px}}
+@media(prefers-reduced-motion:reduce){.ny-stick.fly,.tb-flee{animation:none}}
+/* 전투 결과: 피해 기여 줄 (모양 규칙이 빠져 있던 것) */
+.hw-dmg{display:grid;gap:5px;margin:4px 0 12px}
+.hw-dmg-r{display:grid;grid-template-columns:18px minmax(56px,auto) minmax(40px,1fr) auto;gap:8px;align-items:center;font-size:13px}
+.hw-dmg-r i{height:7px;background:rgba(128,128,150,.28)}.hw-dmg-r i em{display:block;height:100%;background:currentColor}
+/* 테마를 바꿔도 전투의 SP 막대는 HP와 다른 색으로 */
+html[class*="th-"] .tb-pbar.sp i{background:#7dd3c0}
+/* 크리스마스 · 신년 테마: 지금 보는 메뉴의 숫자 배지가 배경색에 묻히던 것 */
+html.th-ny .hdr .nav button[data-badge][aria-current=true]::after,html.th-xmas .hdr .nav button[data-badge][aria-current=true]::after{background:#d8472f;color:#fff}
+/* 떡국 미니게임 */
+.tk-scene,.tk-bowl{display:block;width:100%;max-height:min(38vh,300px);border:2px solid #26324d;background:#f3e6cc}
+.tk-boil{display:grid;grid-template-columns:minmax(0,1fr) 46px;gap:10px}
+.tk-g{position:relative;background:#26324d;border:2px solid #26324d;overflow:hidden}
+.tk-g .z{position:absolute;left:0;right:0;height:28%;background:#4f9f5c}.tk-g .z.on{background:#7fd08a}
+.tk-g b{position:absolute;left:-2px;right:-2px;height:5px;margin-bottom:-2px;background:#fff;box-shadow:0 0 0 2px #d0344f}
+.tk-g span{position:absolute;left:0;right:0;text-align:center;font-size:11px;color:#fff}.tk-g .tkhi{top:3px}.tk-g .tklo{bottom:3px}
+[data-tkpress]{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;min-height:52px;width:100%}
+#hwCook .hwck-tip.ok{color:#2b7a3d;font-weight:700}#hwCook .hwck-tip.bad{color:#c22f3f;font-weight:700}
+.tk-tops{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:8px}
+.tk-tops .btn{display:flex;flex-direction:column;align-items:center;gap:2px;height:auto;min-height:72px;padding:6px 2px;background:#fffaf0;color:#241c1a}
+#hwCook .tk-tops .btn:hover:not(:disabled){background:#f7dcd2;color:#241c1a}
+.tk-tops svg{width:44px;height:38px}.tk-tops span{font-size:13px;font-weight:700}.tk-tops kbd{font:600 10px var(--mono);opacity:.6}
+.tk-next{animation:tkn .7s ease-in-out infinite alternate}@keyframes tkn{to{stroke-width:5.5}}
+.tk-parts{display:flex;gap:8px;margin:10px 0;padding:0;list-style:none}.tk-parts li{flex:1;display:flex;justify-content:space-between;gap:6px;padding:7px 10px;background:rgba(128,128,150,.14);font-size:13px}
+.tk-wish{margin:8px 0;font:700 16px/1.6 "Noto Serif KR",serif;text-align:center}
+.ny-ex.ny-tk{margin:0;background:#f7e6d2;box-shadow:0 0 0 1px #dcbf9c}.ny-ex.ny-tk span{color:#6d5c50}
+.tk-got{text-align:center;margin:6px 0 12px}.tk-got p{margin:0}
+@media(max-height:500px){#hwCook:has(#ckTk) .hwck-steps,#ckTk .eyebrow,#hwCook:has(#ckTk) .hwck-h small{display:none}#hwCook:has(#ckTk) .hwck-card{padding:10px 14px;max-height:calc(100vh - 8px)}#hwCook:has(#ckTk) .hwck-h{margin:0;padding:0}
+ #ckTk .hwck-stage{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:4px 14px;align-content:start}#ckTk .tk-scene,#ckTk .tk-bowl{max-height:200px}#ckTk .hwck-stage>svg,#ckTk .tk-boil{grid-column:1;grid-row:1/span 5}#ckTk .hwck-stage>:not(svg):not(.tk-boil){grid-column:2;margin:0}
+ #ckTk .tk-tops{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}#ckTk .tk-tops .btn{flex-direction:row;min-height:44px;justify-content:center}#ckTk .tk-tops svg{width:30px;height:26px}#hwCook:has(#ckTk) .hwck-foot{margin-top:6px;padding-top:6px}}
+@media(max-width:640px){.tk-parts{flex-direction:column;gap:4px}.tk-tops kbd{display:none}#hwCook [data-ckfire] kbd{display:none}}
